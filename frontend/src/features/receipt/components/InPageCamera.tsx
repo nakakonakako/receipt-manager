@@ -63,8 +63,9 @@ const readImageSize = async (
 }
 
 /**
- * Experimental camera that stays inside the page, so the tab is never sent to
- * the background between shots. Requires a secure context (HTTPS or localhost).
+ * Receipt camera that stays inside the page, so the tab is never sent to the
+ * background between shots and analysis keeps running. Requires a secure
+ * context (HTTPS or localhost).
  */
 export const InPageCamera: React.FC<InPageCameraProps> = ({
   isCombineMode,
