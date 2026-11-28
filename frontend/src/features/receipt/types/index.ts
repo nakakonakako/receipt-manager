@@ -32,11 +32,22 @@ export interface UploadTask {
   previewUrls: string[]
   status: 'idle' | 'analyzing' | 'success' | 'error'
   results: Receipt[]
+  /** Time spent waiting for /analyze, recorded to compare capture flows. */
+  analysisDurationMs?: number
+}
+
+/** Result of the previous save or skip, shown inside the review screen. */
+export interface ReviewNotice {
+  id: number
+  tone: 'success' | 'error'
+  title: string
+  detail?: string
 }
 
 export interface ReceiptReviewWorkspaceProps {
   task: UploadTask
   resultIndex: number
+  notice?: ReviewNotice | null
   onSave: (data: Receipt) => void
   onCancel: () => void
 }

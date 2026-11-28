@@ -6,6 +6,7 @@ import { ReceiptViewer } from './ReceiptViewer'
 export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
   task,
   resultIndex,
+  notice = null,
   onSave,
   onCancel,
 }) => {
@@ -26,21 +27,54 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-center items-center p-0 sm:p-6">
+      {notice?.tone === 'success' && (
+        <div
+          key={notice.id}
+          role="status"
+          className="rm-review-done pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6"
+        >
+          <div className="flex max-w-xs flex-col items-center gap-2 rounded-2xl bg-[var(--rm-surface)] px-8 py-6 text-center shadow-[var(--rm-shadow-popover)]">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-green-600 text-white">
+              <svg aria-hidden="true" className="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="m5 12 4.5 4.5L19 7" />
+              </svg>
+            </span>
+            <span className="text-base font-bold text-[var(--rm-text-primary)]">
+              {notice.title}
+            </span>
+            {notice.detail && (
+              <span className="line-clamp-2 break-all text-sm text-[var(--rm-text-muted)]">
+                {notice.detail}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
       <div className="flex h-full w-full flex-col overflow-hidden bg-[var(--rm-surface-subtle)] shadow-2xl sm:h-[95vh] sm:max-w-[1400px] sm:rounded-xl">
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-4 py-3 sm:px-6 sm:py-4">
-          <div className="flex flex-col">
+          <div className="flex min-w-0 flex-1 flex-col pr-3">
             <span className="text-base font-bold text-[var(--rm-text-primary)] sm:text-lg">
               レシート確認・修正
             </span>
-            <span className="text-xs sm:text-sm text-[var(--rm-text-muted)] mt-0.5">
-              ファイル:{' '}
-              {task.files.length > 1
-                ? `${task.files[0].name} ほか ${task.files.length - 1}件`
-                : task.files[0].name}
-            </span>
+            {notice?.tone === 'error' ? (
+              <span
+                key={notice.id}
+                role="alert"
+                className="mt-0.5 line-clamp-2 text-xs font-semibold text-[var(--rm-danger)] sm:text-sm"
+              >
+                {notice.title}
+              </span>
+            ) : (
+              <span className="mt-0.5 truncate text-xs text-[var(--rm-text-muted)] sm:text-sm">
+                ファイル:{' '}
+                {task.files.length > 1
+                  ? `${task.files[0].name} ほか ${task.files.length - 1}件`
+                  : task.files[0].name}
+              </span>
+            )}
           </div>
-          <div className="flex items-center gap-4 sm:gap-6">
-            <span className="text-xl sm:text-2xl font-bold text-blue-600">
+          <div className="flex shrink-0 items-center gap-4 sm:gap-6">
+            <span className="whitespace-nowrap text-xl font-bold text-blue-600 sm:text-2xl">
               {resultIndex + 1}
               <span className="text-sm sm:text-lg text-[var(--rm-text-muted)]">
                 {' '}
