@@ -71,7 +71,7 @@ Supabase（Auth + Postgres + RLS）
 | フロントエンド | `frontend/` | SPA。機能は `src/features/` 以下 |
 | バックエンド | `backend/app/` | FastAPI。Gemini / Supabase / CSV |
 | DB・Auth | `supabase/` / `db-contracts/` | Supabase設定、アプリ開発用migration files、アプリDB契約。hosted migration inventoryとDev/Prod Writer適用の正本はshared-supabase-db |
-| Nginx | `nginx-config/` | 静的配信 + `/api/` リバースプロキシ |
+| Nginx | `nginx-config/` | 静的配信 + `/api/` リバースプロキシ。HTMLは `Cache-Control: no-cache`（毎回304で再検証）、`/version.json` は `no-store`、ハッシュ付きの `/assets/` は1年 `immutable` で、存在しないファイルは404 |
 | Compose | `docker-compose.production.yml` | 本番 FE + BE |
 | PR品質チェック | `.github/workflows/ci.yml` | `main` 向けPRの作成・更新・再オープン時に frontend ESLint/build/test、backend Ruff check/format、unittest を実行。読み取り権限のみで、Secrets・本番DB・Docker push・deploy は使わない |
 | main後CD | `.github/workflows/deploy.yml` | `main` push / `workflow_dispatch` 後にquality、固定SHAのshared Reader DB契約gate、RPC・AI quota・ACL integrityを通過した場合だけGHCR buildとVPS deploy。本番migration自動適用なし。VPSの `.env` は umask 077・0600確認後に原子的に置換 |
@@ -134,6 +134,8 @@ CSVの上限はヘッダーを含む論理行20,000行、および `csv_text` 20
 GeminiクライアントのHTTPタイムアウトは120秒（SDKの `HttpOptions.timeout` はミリ秒で `120000`）で、`retry_options` 未指定は1回だけ試行します。
 
 `/analyze`、`/search`、`/analyze_csv` は Gemini の直前に `ai_quota` の `claim_ai_request` が `granted` になったときだけモデルを呼びます。日次・同時実行の拒否は日本語の `429`、緊急停止・月次予算・DB 障害などは日本語の `503` です。Gemini が API キー・請求・レート制限（HTTP 401/402/403/429）で拒否したときも同じ `503` で、原因はサーバーログにだけ出します。成功時の応答形は変えません。設定または DB が使えなくても、AI 以外の API は起動したままです。詳細は [spec-ai-quota-database.md](./spec-ai-quota-database.md) です。
+
+ホーム画面に追加したiPhoneのアプリは、切り替えても同じページを再開するため、デプロイ後も古いJSが動き続ける。ビルドごとのIDをバンドルと `/version.json` に埋め込み、アプリが前面に戻ったとき（起動時と15分ごとも）に比較する。新しい版があれば、受付中のレシート・撮影中の画像・入力中の欄・開いたダイアログがない場合だけ前面復帰時に自動で再読み込みし、それ以外は「新しいバージョンがあります」の帯で更新を促す。同じ版のための再読み込みは1回までで、2回目は帯の表示に切り替える。開発サーバーでは検知しない。
 
 リクエスト本体の上限は、フロントのファイルサイズ20MiB、バックエンドの文字数20MiB、nginxの `client_max_body_size 20M` です。開発時のViteプロキシに追加の本体上限はありません。JSON化で引用符や改行、Shift-JISからUTF-8への展開が20MiBを超える場合、フロントは送信前に拒否し、本番nginxは413を返します。nginxの本体上限を20Mより大きくするかは未変更です。
 
@@ -397,6 +399,7 @@ receipt-manager/
 | 日付 | 内容 |
 |------|------|
 | 2026-11-29 | アプリ名を「AI家計簿」に統一し、ホーム画面用アイコン・favicon・Web App Manifestを追加 |
+| 2026-11-29 | デプロイ後にホーム画面のアプリが古い版のまま残る問題に対し、HTMLの再検証キャッシュ、`/version.json` による新しい版の検知と再読み込みを追加 |
 | 2026-11-29 | レシート撮影をページ内カメラに一本化し、撮るたびに逐次キューで解析。撮影直後のプレビューと撮り直しを追加し、確認画面の保存・スキップ結果は通知ではなく画面内に表示 |
 | 2026-11-25 | Codex・Cursor連携、Solサブエージェント、Cursor用検証devserverとPlaywright MCP起動スクリプトを削除し、Claude Codeのみの開発体制に整理 |
 | 2026-11-11 | 履歴画面のスマートフォン操作列を月選択の下に集約し、履歴カードを2行に整理 |
