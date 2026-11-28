@@ -1,10 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 
-type ImageCaptureLike = { takePhoto: () => Promise<Blob> }
-type ImageCaptureConstructor = new (track: MediaStreamTrack) => ImageCaptureLike
-
 type CaptureInfo = {
-  method: 'takePhoto' | 'video frame'
   width: number
   height: number
   bytes: number
@@ -34,9 +30,11 @@ const describeCameraError = (error: unknown): string => {
   return 'カメラを起動できませんでした。'
 }
 
-const getImageCaptureConstructor = (): ImageCaptureConstructor | undefined =>
-  (globalThis as { ImageCapture?: ImageCaptureConstructor }).ImageCapture
-
+/**
+ * Copies the frame on screen at the moment of the tap. ImageCapture.takePhoto
+ * is not used: it re-runs focus and exposure in photo mode and can return a
+ * picture taken seconds after the tap.
+ */
 const grabVideoFrame = (video: HTMLVideoElement): Promise<Blob | null> => {
   const canvas = document.createElement('canvas')
   canvas.width = video.videoWidth
@@ -82,6 +80,7 @@ export const InPageCamera: React.FC<InPageCameraProps> = ({
   const [isCapturing, setIsCapturing] = useState(false)
   const [lastInfo, setLastInfo] = useState<CaptureInfo | null>(null)
   const [confirmedCount, setConfirmedCount] = useState(0)
+  const [flashKey, setFlashKey] = useState(0)
 
   useEffect(() => {
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -126,36 +125,24 @@ export const InPageCamera: React.FC<InPageCameraProps> = ({
 
   const handleShutter = async () => {
     const video = videoRef.current
-    const track = streamRef.current?.getVideoTracks()[0]
-    if (!video || !track || isCapturing) return
+    if (!video || isCapturing) return
     setIsCapturing(true)
+    setFlashKey((key) => key + 1)
     try {
-      let blob: Blob | null = null
-      let method: CaptureInfo['method'] = 'video frame'
-      const ImageCaptureCtor = getImageCaptureConstructor()
-      if (ImageCaptureCtor) {
-        try {
-          blob = await new ImageCaptureCtor(track).takePhoto()
-          method = 'takePhoto'
-        } catch {
-          blob = null
-        }
-      }
-      if (!blob) {
-        blob = await grabVideoFrame(video)
-        method = 'video frame'
-      }
+      // The frame is drawn synchronously here; only JPEG encoding is async.
+      const blob = await grabVideoFrame(video)
       if (!blob) {
         setError('撮影に失敗しました。もう一度お試しください。')
         return
       }
-      const type = blob.type || 'image/jpeg'
-      const file = new File([blob], `camera-${Date.now()}.jpg`, { type })
+      const file = new File([blob], `camera-${Date.now()}.jpg`, {
+        type: blob.type || 'image/jpeg',
+      })
       const hadPendingShot = pendingPreviewUrl !== null
       if (await onCapture(file)) {
         if (hadPendingShot) setConfirmedCount((count) => count + 1)
         const size = await readImageSize(blob)
-        setLastInfo({ method, ...size, bytes: blob.size })
+        setLastInfo({ ...size, bytes: blob.size })
       }
     } finally {
       setIsCapturing(false)
@@ -166,7 +153,7 @@ export const InPageCamera: React.FC<InPageCameraProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
-      <div className="flex items-center justify-between px-4 py-3 text-sm">
+      <div className="flex shrink-0 items-center justify-between px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] text-sm">
         <span className="font-semibold">
           {isCombineMode ? '1件のレシートとして撮影中' : '撮るたびに解析'}
         </span>
@@ -180,55 +167,73 @@ export const InPageCamera: React.FC<InPageCameraProps> = ({
           playsInline
           muted
         />
+        {flashKey > 0 && (
+          <div
+            key={flashKey}
+            aria-hidden="true"
+            className="rm-camera-flash pointer-events-none absolute inset-0 bg-white"
+          />
+        )}
         {error && (
           <div className="absolute inset-x-4 top-4 rounded-md bg-red-700/90 p-3 text-sm">
             {error}
           </div>
         )}
         {import.meta.env.DEV && lastInfo && (
-          <div className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-1 text-xs">
-            {lastInfo.method} {lastInfo.width}×{lastInfo.height}{' '}
+          <div className="absolute right-2 top-2 rounded bg-black/60 px-2 py-1 text-xs">
+            {lastInfo.width}×{lastInfo.height}{' '}
             {(lastInfo.bytes / 1024 / 1024).toFixed(1)}MB
           </div>
         )}
       </div>
 
-      <div className="grid grid-cols-3 items-center gap-3 px-4 py-5">
-        <div className="flex flex-col items-start gap-2">
-          {pendingPreviewUrl && (
+      <div className="shrink-0 space-y-3 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
+        <div className="flex h-14 items-center gap-3">
+          {pendingPreviewUrl ? (
             <>
               <img
                 src={pendingPreviewUrl}
                 alt="直前に撮影した画像"
-                className="h-16 w-12 rounded border border-white/40 object-cover"
+                className="h-14 w-10 shrink-0 rounded border border-white/40 object-cover"
               />
+              <span className="min-w-0 flex-1 truncate text-xs text-white/70">
+                次を撮るとこの画像を確定します
+              </span>
               <button
                 type="button"
                 onClick={onRetake}
-                className="min-h-11 rounded-md bg-white/15 px-3 text-sm font-semibold"
+                className="min-h-11 shrink-0 rounded-md bg-white/15 px-4 text-sm font-semibold"
               >
                 撮り直す
               </button>
             </>
+          ) : (
+            <span className="text-xs text-white/60">
+              撮影した画像はここに表示されます
+            </span>
           )}
         </div>
-        <div className="flex justify-center">
-          <button
-            type="button"
-            aria-label="撮影"
-            onClick={() => void handleShutter()}
-            disabled={!isReady || isCapturing || error !== null}
-            className="h-18 w-18 rounded-full border-4 border-white bg-white/90 transition-transform active:scale-95 disabled:opacity-40"
-          />
-        </div>
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={onFinish}
-            className="min-h-11 rounded-md bg-white px-4 text-sm font-semibold text-black"
-          >
-            終了
-          </button>
+
+        <div className="grid grid-cols-3 items-center">
+          <div />
+          <div className="flex justify-center">
+            <button
+              type="button"
+              aria-label="撮影"
+              onClick={() => void handleShutter()}
+              disabled={!isReady || isCapturing || error !== null}
+              className="h-18 w-18 rounded-full border-4 border-white bg-white/90 transition-transform active:scale-95 disabled:opacity-40"
+            />
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={onFinish}
+              className="min-h-11 rounded-md bg-white px-5 text-sm font-semibold text-black"
+            >
+              終了
+            </button>
+          </div>
         </div>
       </div>
     </div>
