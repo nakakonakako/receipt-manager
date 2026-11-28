@@ -28,7 +28,7 @@ export const Auth: React.FC = () => {
     <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4">
       <div className="bg-white p-8 rounded shadow-md text-center max-w-sm w-full">
         <h2 className="text-2xl font-bold mb-6 text-gray-800">
-          Receipt Manager
+          AI家計簿
         </h2>
         <p className="text-sm text-gray-600 mb-6">
           レシートを記録・管理するためにログインしてください。
