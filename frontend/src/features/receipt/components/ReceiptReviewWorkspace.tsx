@@ -6,6 +6,7 @@ import { ReceiptViewer } from './ReceiptViewer'
 export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
   task,
   resultIndex,
+  notice = null,
   onSave,
   onCancel,
 }) => {
@@ -32,12 +33,23 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
             <span className="text-base font-bold text-[var(--rm-text-primary)] sm:text-lg">
               レシート確認・修正
             </span>
-            <span className="text-xs sm:text-sm text-[var(--rm-text-muted)] mt-0.5">
-              ファイル:{' '}
-              {task.files.length > 1
-                ? `${task.files[0].name} ほか ${task.files.length - 1}件`
-                : task.files[0].name}
-            </span>
+            {notice ? (
+              <span
+                key={notice.id}
+                role="status"
+                className={`mt-0.5 text-xs font-semibold sm:text-sm ${notice.tone === 'success' ? 'text-green-800' : 'text-[var(--rm-danger)]'}`}
+              >
+                {notice.tone === 'success' ? '✓ ' : ''}
+                {notice.text}
+              </span>
+            ) : (
+              <span className="text-xs sm:text-sm text-[var(--rm-text-muted)] mt-0.5">
+                ファイル:{' '}
+                {task.files.length > 1
+                  ? `${task.files[0].name} ほか ${task.files.length - 1}件`
+                  : task.files[0].name}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-4 sm:gap-6">
             <span className="text-xl sm:text-2xl font-bold text-blue-600">

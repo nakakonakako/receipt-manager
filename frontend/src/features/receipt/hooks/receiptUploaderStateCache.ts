@@ -14,6 +14,8 @@ export type ReceiptUploaderState = {
   editingState: ReceiptUploaderEditingState
   isCombineMode: boolean
   cameraFiles: File[]
+  /** Object URLs for `cameraFiles`, released when the shot is discarded. */
+  cameraPreviewUrls: string[]
   cameraDraftTaskId: string | null
 }
 
@@ -39,7 +41,7 @@ export interface ReceiptUploaderStateCache {
     context: ReceiptUploaderRequestContext,
     updater: (state: ReceiptUploaderState) => ReceiptUploaderState
   ) => boolean
-  startAnalysisQueue: (
+  enqueueAnalysis: (
     context: ReceiptUploaderRequestContext,
     taskIds: readonly string[],
     runTask: ReceiptAnalysisRunTask
@@ -51,19 +53,25 @@ const emptyState = (): ReceiptUploaderState => ({
   editingState: null,
   isCombineMode: false,
   cameraFiles: [],
+  cameraPreviewUrls: [],
   cameraDraftTaskId: null,
 })
 
-const getPreviewUrls = (tasks: UploadTask[]): Set<string> =>
-  new Set(tasks.flatMap((task) => task.previewUrls))
+type PreviewOwner = Pick<ReceiptUploaderState, 'tasks' | 'cameraPreviewUrls'>
+
+const getPreviewUrls = (state: PreviewOwner): Set<string> =>
+  new Set([
+    ...state.tasks.flatMap((task) => task.previewUrls),
+    ...state.cameraPreviewUrls,
+  ])
 
 const releaseRemovedPreviewUrls = (
-  previousTasks: UploadTask[],
-  nextTasks: UploadTask[],
+  previousState: PreviewOwner,
+  nextState: PreviewOwner,
   revokeObjectURL: (url: string) => void
 ) => {
-  const nextUrls = getPreviewUrls(nextTasks)
-  for (const url of getPreviewUrls(previousTasks)) {
+  const nextUrls = getPreviewUrls(nextState)
+  for (const url of getPreviewUrls(previousState)) {
     if (!nextUrls.has(url)) {
       revokeObjectURL(url)
     }
@@ -105,7 +113,7 @@ export const createReceiptUploaderStateCache = (
       if (snapshot.ownerUserId === userId) return
 
       analysisQueue.cancel()
-      releaseRemovedPreviewUrls(snapshot.tasks, [], revokeObjectURL)
+      releaseRemovedPreviewUrls(snapshot, emptyState(), revokeObjectURL)
       publish({
         ...emptyState(),
         ownerUserId: userId,
@@ -127,11 +135,7 @@ export const createReceiptUploaderStateCache = (
 
       const previousSnapshot = snapshot
       const nextState = updater(previousSnapshot)
-      releaseRemovedPreviewUrls(
-        previousSnapshot.tasks,
-        nextState.tasks,
-        revokeObjectURL
-      )
+      releaseRemovedPreviewUrls(previousSnapshot, nextState, revokeObjectURL)
       publish({
         ...nextState,
         ownerUserId: previousSnapshot.ownerUserId,
@@ -139,8 +143,8 @@ export const createReceiptUploaderStateCache = (
       })
       return true
     },
-    startAnalysisQueue: (context, taskIds, runTask) => {
-      analysisQueue.start(context, taskIds, runTask)
+    enqueueAnalysis: (context, taskIds, runTask) => {
+      analysisQueue.enqueue(context, taskIds, runTask)
     },
   }
 }
@@ -179,7 +183,7 @@ const isReceiptUploaderStateCache = (
     typeof cache.getRequestContext === 'function' &&
     typeof cache.isCurrent === 'function' &&
     typeof cache.update === 'function' &&
-    typeof cache.startAnalysisQueue === 'function'
+    typeof cache.enqueueAnalysis === 'function'
   )
 }
 

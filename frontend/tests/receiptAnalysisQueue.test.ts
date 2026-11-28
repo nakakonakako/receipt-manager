@@ -42,7 +42,20 @@ describe('receipt analysis queue', () => {
     )
   })
 
-  it('runs the start snapshot one at a time and ignores a later id list until the next start', async () => {
+  it('excludes an unfinished combine draft from idle selection', () => {
+    assert.deepEqual(
+      selectIdleTaskIds(
+        [
+          { id: 'draft', status: 'idle' },
+          { id: 'ready', status: 'idle' },
+        ],
+        'draft'
+      ),
+      ['ready']
+    )
+  })
+
+  it('appends ids enqueued while running and still runs one at a time', async () => {
     const context = { userId: 'user-a', generation: 1 }
     const queue = createReceiptAnalysisQueue(() => true)
     const events: string[] = []
@@ -50,30 +63,35 @@ describe('receipt analysis queue', () => {
     const firstGate = new Promise<void>((resolve) => {
       releaseFirst = resolve
     })
-    const initialIds = ['a', 'b']
-
-    queue.start(context, initialIds, async (taskId) => {
+    const runTask = async (taskId: string) => {
       events.push(`start:${taskId}`)
       if (taskId === 'a') {
         await firstGate
-        events.push('end:a')
       }
-    })
-    initialIds.push('added-after-start')
-    queue.start(context, ['a', 'b', 'c'], async (taskId) => {
-      events.push(`duplicate:${taskId}`)
+      events.push(`end:${taskId}`)
+    }
+
+    queue.enqueue(context, ['a'], runTask)
+    queue.enqueue(context, ['b'], runTask)
+    queue.enqueue(context, ['a', 'b', 'c'], async (taskId) => {
+      events.push(`other-runner:${taskId}`)
     })
 
     assert.deepEqual(events, ['start:a'])
     releaseFirst()
     await flush()
-    assert.deepEqual(events, ['start:a', 'end:a', 'start:b'])
+    assert.deepEqual(events, [
+      'start:a',
+      'end:a',
+      'start:b',
+      'end:b',
+      'start:c',
+      'end:c',
+    ])
 
-    queue.start(context, ['c'], async (taskId) => {
-      events.push(`start:${taskId}`)
-    })
+    queue.enqueue(context, ['d'], runTask)
     await flush()
-    assert.deepEqual(events, ['start:a', 'end:a', 'start:b', 'start:c'])
+    assert.deepEqual(events.slice(-2), ['start:d', 'end:d'])
   })
 
   it('continues the same snapshot after one task fails', async () => {
@@ -81,7 +99,7 @@ describe('receipt analysis queue', () => {
     const queue = createReceiptAnalysisQueue(() => true)
     const started: string[] = []
 
-    queue.start(context, ['a', 'b'], async (taskId) => {
+    queue.enqueue(context, ['a', 'b'], async (taskId) => {
       started.push(taskId)
       if (taskId === 'a') throw new Error('analysis failed')
     })
@@ -102,7 +120,7 @@ describe('receipt analysis queue', () => {
       releaseFirst = resolve
     })
 
-    queue.start(context, ['a', 'b'], async (taskId) => {
+    queue.enqueue(context, ['a', 'b'], async (taskId) => {
       started.push(taskId)
       if (taskId === 'a') await firstGate
     })
@@ -130,13 +148,13 @@ describe('receipt analysis queue', () => {
     })
     const oldContext = current
 
-    queue.start(oldContext, ['old-1', 'old-2'], async (taskId) => {
+    queue.enqueue(oldContext, ['old-1', 'old-2'], async (taskId) => {
       started.push(taskId)
       if (taskId === 'old-1') await oldGate
     })
     current = { userId: 'user-b', generation: 2 }
     queue.cancel()
-    queue.start(current, ['new-1'], async (taskId) => {
+    queue.enqueue(current, ['new-1'], async (taskId) => {
       started.push(taskId)
     })
     releaseOld()
@@ -159,7 +177,7 @@ describe('receipt uploader cache analysis queue', () => {
       releaseFirst = resolve
     })
 
-    cache.startAnalysisQueue(context, ['a', 'b'], async (taskId) => {
+    cache.enqueueAnalysis(context, ['a', 'b'], async (taskId) => {
       started.push(taskId)
       if (taskId === 'a') await firstGate
     })
@@ -183,11 +201,11 @@ describe('receipt uploader cache analysis queue', () => {
       releaseOld = resolve
     })
 
-    cache.startAnalysisQueue(oldContext, ['old-1', 'old-2'], async (taskId) => {
+    cache.enqueueAnalysis(oldContext, ['old-1', 'old-2'], async (taskId) => {
       started.push(taskId)
       if (taskId === 'old-1') await oldGate
     })
-    cache.startAnalysisQueue(oldContext, ['old-1', 'old-2'], async (taskId) => {
+    cache.enqueueAnalysis(oldContext, ['old-1', 'old-2'], async (taskId) => {
       started.push(`duplicate:${taskId}`)
     })
 
@@ -198,7 +216,7 @@ describe('receipt uploader cache analysis queue', () => {
     cache.setOwner('user-b')
     const nextContext = cache.getRequestContext('user-b')
     assert.ok(nextContext)
-    cache.startAnalysisQueue(nextContext, ['new-1'], async (taskId) => {
+    cache.enqueueAnalysis(nextContext, ['new-1'], async (taskId) => {
       started.push(taskId)
     })
     releaseOld()

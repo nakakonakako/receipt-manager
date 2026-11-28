@@ -44,6 +44,7 @@ describe('receipt uploader state cache ownership', () => {
       editingState: { taskId: 'task-a', resultIndex: 0 },
       isCombineMode: true,
       cameraFiles: [new File([], 'camera.jpg')],
+      cameraPreviewUrls: ['blob:camera'],
       cameraDraftTaskId: 'task-a',
     }))
 
@@ -54,7 +55,7 @@ describe('receipt uploader state cache ownership', () => {
 
     cache.setOwner(null)
     assert.deepEqual(cache.getSnapshot().tasks, [])
-    assert.deepEqual(revokedUrls, ['blob:a'])
+    assert.deepEqual(revokedUrls, ['blob:a', 'blob:camera'])
     assert.equal(cache.isCurrent(oldContext), false)
 
     cache.setOwner('user-b')
@@ -106,6 +107,42 @@ describe('receipt uploader state cache ownership', () => {
       tasks: state.tasks.filter((task) => task.id !== 'task-b'),
     }))
     assert.deepEqual(revokedUrls, ['blob:shared'])
+  })
+
+  it('keeps a camera preview that moves into a task and releases a discarded one', () => {
+    const revokedUrls: string[] = []
+    const cache = createReceiptUploaderStateCache((url) =>
+      revokedUrls.push(url)
+    )
+    cache.setOwner('user-a')
+    const context = cache.getRequestContext('user-a')
+    assert.ok(context)
+    const shot = new File([], 'shot.jpg')
+
+    cache.update(context, (state) => ({
+      ...state,
+      cameraFiles: [shot],
+      cameraPreviewUrls: ['blob:kept'],
+    }))
+    cache.update(context, (state) => ({
+      ...state,
+      cameraFiles: [],
+      cameraPreviewUrls: [],
+      tasks: [{ ...createTask('task-a', 'blob:kept'), files: [shot] }],
+    }))
+    assert.deepEqual(revokedUrls, [])
+
+    cache.update(context, (state) => ({
+      ...state,
+      cameraFiles: [shot],
+      cameraPreviewUrls: ['blob:retaken'],
+    }))
+    cache.update(context, (state) => ({
+      ...state,
+      cameraFiles: [],
+      cameraPreviewUrls: [],
+    }))
+    assert.deepEqual(revokedUrls, ['blob:retaken'])
   })
 
   it('publishes auth and task changes to subscribers', () => {

@@ -1,4 +1,5 @@
-import React, { useRef } from 'react'
+import React, { useRef, useState } from 'react'
+import { InPageCamera } from './InPageCamera'
 import { ReceiptReviewWorkspace } from './ReceiptReviewWorkspace'
 import { useReceiptUploader } from '../hooks/useReceiptUploader'
 
@@ -6,21 +7,37 @@ export const ReceiptUploader: React.FC = () => {
   const {
     tasks,
     editingState,
+    reviewNotice,
     isCombineMode,
     setIsCombineMode,
+    cameraDraftTaskId,
     handleFileChange,
-    handleStartAll,
+    handleRetryPending,
     handleStartEdit,
     handleSaveCurrent,
     handleSkipCurrent,
     handleDeleteTask,
+    pendingCapturePreviewUrl,
+    cameraCapturedCount,
     isCameraModalOpen,
+    addCapturedFile,
     handleCameraCapture,
+    handleRetakeCamera,
     handleContinueCamera,
     handleFinishCamera,
   } = useReceiptUploader()
 
   const cameraInputRef = useRef<HTMLInputElement>(null)
+  const [isInPageCameraOpen, setIsInPageCameraOpen] = useState(false)
+  const openNativeCamera = () => {
+    // Give the dialog a moment to close before the file chooser takes over.
+    setTimeout(() => cameraInputRef.current?.click(), 100)
+  }
+
+  const hasFailedTask = tasks.some((task) => task.status === 'error')
+  const hasStrandedIdleTask =
+    !tasks.some((task) => task.status === 'analyzing') &&
+    tasks.some((task) => task.status === 'idle' && task.id !== cameraDraftTaskId)
 
   if (editingState) {
     const task = tasks.find((t) => t.id === editingState.taskId)
@@ -30,6 +47,7 @@ export const ReceiptUploader: React.FC = () => {
           key={`${editingState.taskId}-${editingState.resultIndex}`}
           task={task}
           resultIndex={editingState.resultIndex}
+          notice={reviewNotice}
           onSave={handleSaveCurrent}
           onCancel={handleSkipCurrent}
         />
@@ -85,7 +103,7 @@ export const ReceiptUploader: React.FC = () => {
           </svg>
           <span className="font-semibold text-[var(--rm-text-primary)]">カメラで撮影</span>
           <span className="text-xs text-[var(--rm-text-muted)]">
-            {isCombineMode ? '続けて撮ると1枚に結合' : '1枚ずつ別々に解析'}
+            {isCombineMode ? '撮影を終えたら1件として解析' : '撮るたびに解析'}
           </span>
         </button>
 
@@ -109,13 +127,23 @@ export const ReceiptUploader: React.FC = () => {
         </label>
       </div>
 
-      {tasks.some((t) => t.status === 'idle') && (
+      <div className="-mt-2 flex justify-center">
+        <button
+          type="button"
+          onClick={() => setIsInPageCameraOpen(true)}
+          className="min-h-11 rounded-md px-3 text-sm font-semibold text-[var(--rm-receipt)] underline underline-offset-2 hover:bg-[var(--rm-receipt-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+        >
+          ページ内カメラで撮影（試験中）
+        </button>
+      </div>
+
+      {(hasFailedTask || hasStrandedIdleTask) && (
         <div className="flex justify-center border-t border-[var(--rm-border-subtle)] pt-4 sm:justify-end">
           <button
-            onClick={handleStartAll}
+            onClick={handleRetryPending}
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[var(--rm-receipt)] px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
-            まとめて解析開始
+            {hasFailedTask ? '失敗した分を再解析' : '解析を開始'}
           </button>
         </div>
       )}
@@ -150,7 +178,7 @@ export const ReceiptUploader: React.FC = () => {
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {task.status === 'idle' && (
                     <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-surface-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--rm-text-secondary)]">
-                      解析待ち
+                      {task.id === cameraDraftTaskId ? '撮影中' : '解析待ち'}
                     </span>
                   )}
                   {task.status === 'analyzing' && (
@@ -168,6 +196,12 @@ export const ReceiptUploader: React.FC = () => {
                       失敗
                     </span>
                   )}
+                  {import.meta.env.DEV &&
+                    task.analysisDurationMs !== undefined && (
+                      <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-surface-muted)] px-2 py-0.5 text-xs text-[var(--rm-text-muted)]">
+                        {(task.analysisDurationMs / 1000).toFixed(1)}秒
+                      </span>
+                    )}
                 </div>
               </div>
             </div>
@@ -196,40 +230,69 @@ export const ReceiptUploader: React.FC = () => {
       </div>
 
       {isCameraModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 backdrop-blur-sm px-4">
-          <div className="rm-card flex w-full max-w-sm flex-col items-center p-6 shadow-[var(--rm-shadow-popover)]">
-
-            <h3 className="mb-6 text-xl font-bold text-[var(--rm-text-primary)]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className="rm-card flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col items-center p-5 shadow-[var(--rm-shadow-popover)]">
+            <h3 className="mb-1 text-lg font-bold text-[var(--rm-text-primary)]">
               撮影できました！
             </h3>
+            <p className="mb-3 text-xs text-[var(--rm-text-muted)]">
+              {isCombineMode
+                ? `このレシートの${cameraCapturedCount}枚目です`
+                : '次へ進むとこの画像を解析します'}
+            </p>
 
-            <div className="flex flex-col gap-3 w-full">
+            {pendingCapturePreviewUrl && (
+              <img
+                src={pendingCapturePreviewUrl}
+                alt="撮影した画像のプレビュー"
+                className="mb-4 min-h-0 w-full flex-1 rounded-lg border border-[var(--rm-border-subtle)] object-contain"
+              />
+            )}
+
+            <div className="flex w-full flex-col gap-3">
               <button
                 onClick={() => {
                   handleContinueCamera()
-                  setTimeout(() => cameraInputRef.current?.click(), 100)
+                  openNativeCamera()
                 }}
                 className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-[var(--rm-receipt)] py-3.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
               >
-                <svg aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2l1.2-2h8.6l1.2 2h2A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-9Z" />
-                  <circle cx="12" cy="12.5" r="3.5" strokeWidth="1.7" />
-                </svg>
                 続けて撮影
               </button>
 
-              <button
-                onClick={handleFinishCamera}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] py-3.5 text-base font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-              >
-                <svg aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="m5 12 4.5 4.5L19 7" />
-                </svg>
-                撮影を終了
-              </button>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => {
+                    handleRetakeCamera()
+                    openNativeCamera()
+                  }}
+                  className="flex min-h-12 items-center justify-center rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] py-3 text-sm font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+                >
+                  撮り直す
+                </button>
+                <button
+                  onClick={handleFinishCamera}
+                  className="flex min-h-12 items-center justify-center rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] py-3 text-sm font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+                >
+                  撮影を終了
+                </button>
+              </div>
             </div>
           </div>
         </div>
+      )}
+
+      {isInPageCameraOpen && (
+        <InPageCamera
+          isCombineMode={isCombineMode}
+          pendingPreviewUrl={pendingCapturePreviewUrl}
+          onCapture={addCapturedFile}
+          onRetake={handleRetakeCamera}
+          onFinish={() => {
+            handleFinishCamera()
+            setIsInPageCameraOpen(false)
+          }}
+        />
       )}
     </div>
   )
