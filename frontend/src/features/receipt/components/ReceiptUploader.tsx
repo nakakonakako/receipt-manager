@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { InPageCamera } from './InPageCamera'
 import { ReceiptReviewWorkspace } from './ReceiptReviewWorkspace'
 import { useReceiptUploader } from '../hooks/useReceiptUploader'
@@ -18,22 +18,12 @@ export const ReceiptUploader: React.FC = () => {
     handleSkipCurrent,
     handleDeleteTask,
     pendingCapturePreviewUrl,
-    cameraCapturedCount,
-    isCameraModalOpen,
     addCapturedFile,
-    handleCameraCapture,
     handleRetakeCamera,
-    handleContinueCamera,
     handleFinishCamera,
   } = useReceiptUploader()
 
-  const cameraInputRef = useRef<HTMLInputElement>(null)
   const [isInPageCameraOpen, setIsInPageCameraOpen] = useState(false)
-  const openNativeCamera = () => {
-    // Give the dialog a moment to close before the file chooser takes over.
-    setTimeout(() => cameraInputRef.current?.click(), 100)
-  }
-
   const hasFailedTask = tasks.some((task) => task.status === 'error')
   const hasStrandedIdleTask =
     !tasks.some((task) => task.status === 'analyzing') &&
@@ -83,18 +73,9 @@ export const ReceiptUploader: React.FC = () => {
         </label>
       </div>
 
-      <input
-        type="file"
-        accept="image/*"
-        capture="environment"
-        ref={cameraInputRef}
-        style={{ display: 'none' }}
-        onChange={handleCameraCapture}
-      />
-
       <div className="flex flex-col sm:flex-row gap-4">
         <button
-          onClick={() => cameraInputRef.current?.click()}
+          onClick={() => setIsInPageCameraOpen(true)}
           className={`flex min-h-36 flex-1 flex-col items-center justify-center gap-2 rounded-xl border p-5 text-center text-[var(--rm-receipt)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-receipt)] bg-[var(--rm-receipt-subtle)] hover:bg-blue-100' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
         >
           <svg aria-hidden="true" className="h-9 w-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -127,15 +108,6 @@ export const ReceiptUploader: React.FC = () => {
         </label>
       </div>
 
-      <div className="-mt-2 flex justify-center">
-        <button
-          type="button"
-          onClick={() => setIsInPageCameraOpen(true)}
-          className="min-h-11 rounded-md px-3 text-sm font-semibold text-[var(--rm-receipt)] underline underline-offset-2 hover:bg-[var(--rm-receipt-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-        >
-          ページ内カメラで撮影（試験中）
-        </button>
-      </div>
 
       {(hasFailedTask || hasStrandedIdleTask) && (
         <div className="flex justify-center border-t border-[var(--rm-border-subtle)] pt-4 sm:justify-end">
@@ -228,59 +200,6 @@ export const ReceiptUploader: React.FC = () => {
           </div>
         ))}
       </div>
-
-      {isCameraModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-          <div className="rm-card flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col items-center p-5 shadow-[var(--rm-shadow-popover)]">
-            <h3 className="mb-1 text-lg font-bold text-[var(--rm-text-primary)]">
-              撮影できました！
-            </h3>
-            <p className="mb-3 text-xs text-[var(--rm-text-muted)]">
-              {isCombineMode
-                ? `このレシートの${cameraCapturedCount}枚目です`
-                : '次へ進むとこの画像を解析します'}
-            </p>
-
-            {pendingCapturePreviewUrl && (
-              <img
-                src={pendingCapturePreviewUrl}
-                alt="撮影した画像のプレビュー"
-                className="mb-4 min-h-0 w-full flex-1 rounded-lg border border-[var(--rm-border-subtle)] object-contain"
-              />
-            )}
-
-            <div className="flex w-full flex-col gap-3">
-              <button
-                onClick={() => {
-                  handleContinueCamera()
-                  openNativeCamera()
-                }}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-[var(--rm-receipt)] py-3.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-              >
-                続けて撮影
-              </button>
-
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  onClick={() => {
-                    handleRetakeCamera()
-                    openNativeCamera()
-                  }}
-                  className="flex min-h-12 items-center justify-center rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] py-3 text-sm font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-                >
-                  撮り直す
-                </button>
-                <button
-                  onClick={handleFinishCamera}
-                  className="flex min-h-12 items-center justify-center rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] py-3 text-sm font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-                >
-                  撮影を終了
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {isInPageCameraOpen && (
         <InPageCamera

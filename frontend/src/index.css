@@ -165,3 +165,37 @@ input[type='date'].rm-date-input {
     animation: none;
   }
 }
+
+/* Save/skip confirmation over the review screen; fades out on its own. */
+@keyframes rm-review-done {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  12%,
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.rm-review-done {
+  opacity: 0;
+  animation: rm-review-done 1400ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes rm-review-done {
+    0%,
+    80% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}

@@ -36,10 +36,18 @@ export interface UploadTask {
   analysisDurationMs?: number
 }
 
+/** Result of the previous save or skip, shown inside the review screen. */
+export interface ReviewNotice {
+  id: number
+  tone: 'success' | 'error'
+  title: string
+  detail?: string
+}
+
 export interface ReceiptReviewWorkspaceProps {
   task: UploadTask
   resultIndex: number
-  notice?: { id: number; tone: 'success' | 'error'; text: string } | null
+  notice?: ReviewNotice | null
   onSave: (data: Receipt) => void
   onCancel: () => void
 }

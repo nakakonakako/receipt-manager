@@ -2,7 +2,7 @@ import React, { useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { useApiConfig } from '@/hooks/useApiConfig'
 import { useAuth } from '@/contexts/AuthContext'
-import { type Receipt, type UploadTask } from '../types'
+import { type Receipt, type ReviewNotice, type UploadTask } from '../types'
 import { analyzeReceipt, saveTransaction } from '../api/receiptApi'
 import {
   formatReceiptImagePreflightToast,
@@ -17,12 +17,6 @@ import {
   type ReceiptUploaderRequestContext,
   type ReceiptUploaderState,
 } from './receiptUploaderStateCache'
-
-export type ReviewNotice = {
-  id: number
-  tone: 'success' | 'error'
-  text: string
-}
 
 const sameEditingState = (
   left: ReceiptUploaderEditingState,
@@ -42,13 +36,11 @@ export const useReceiptUploader = () => {
   const tasks = ownedSnapshot?.tasks ?? []
   const editingState = ownedSnapshot?.editingState ?? null
   const isCombineMode = ownedSnapshot?.isCombineMode ?? false
-  const cameraFiles = ownedSnapshot?.cameraFiles ?? []
   const cameraDraftTaskId = ownedSnapshot?.cameraDraftTaskId ?? null
   const requestContext = ownerUserId
     ? receiptUploaderStateCache.getRequestContext(ownerUserId)
     : null
 
-  const [isCameraModalOpen, setIsCameraModalOpen] = useState(false)
   // Shown inside the review screen instead of a toast, which would cover its
   // header and tabs.
   const [reviewNotice, setReviewNotice] = useState<ReviewNotice | null>(null)
@@ -58,20 +50,19 @@ export const useReceiptUploader = () => {
 
   /** Reports a review result where it will not cover the review screen. */
   const announceReviewResult = (
-    tone: ReviewNotice['tone'],
-    text: string,
+    notice: Omit<ReviewNotice, 'id'>,
     context: ReceiptUploaderRequestContext | null
   ) => {
     if (isReviewOpen(context)) {
       setReviewNotice((previous) => ({
+        ...notice,
         id: (previous?.id ?? 0) + 1,
-        tone,
-        text,
       }))
       return
     }
     setReviewNotice(null)
-    if (tone === 'success') toast.success(text)
+    const text = notice.detail ? `${notice.detail} を${notice.title}` : notice.title
+    if (notice.tone === 'success') toast.success(text)
     else toast.error(text)
   }
 
@@ -292,13 +283,6 @@ export const useReceiptUploader = () => {
       results: [],
     }))
 
-  const combineCommittedCount =
-    (cameraDraftTaskId
-      ? tasks.find((task) => task.id === cameraDraftTaskId)?.files.length
-      : 0) ?? 0
-  const cameraCapturedCount = isCombineMode
-    ? combineCommittedCount + cameraFiles.length
-    : cameraFiles.length
 
   /**
    * Confirms the shot awaiting review. Outside combine mode the shot becomes
@@ -422,26 +406,10 @@ export const useReceiptUploader = () => {
     return added
   }
 
-  const handleCameraCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file) return
-    void addCapturedFile(file).then((added) => {
-      if (added) setIsCameraModalOpen(true)
-    })
-  }
-
   /** Throws away the shot awaiting review; nothing has been sent for it. */
   const handleRetakeCamera = () => {
     if (!requestContext) return
     clearPendingCapture(requestContext)
-    setIsCameraModalOpen(false)
-  }
-
-  const handleContinueCamera = () => {
-    if (!requestContext) return
-    commitPendingCapture(requestContext)
-    setIsCameraModalOpen(false)
   }
 
   const handleFinishCamera = () => {
@@ -450,7 +418,6 @@ export const useReceiptUploader = () => {
     if (getOwnedSnapshot(requestContext)?.isCombineMode) {
       finishCombineDraft(requestContext)
     }
-    setIsCameraModalOpen(false)
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -515,6 +482,7 @@ export const useReceiptUploader = () => {
   }
 
   const handleStartEdit = (taskId: string) => {
+    setReviewNotice(null)
     setEditingStateWithCache({ taskId, resultIndex: 0 })
   }
 
@@ -577,7 +545,7 @@ export const useReceiptUploader = () => {
         return
       }
 
-      const savedMessage = `${data.purchase_date} ${data.store_name} を保存しました`
+      const savedDetail = `${data.purchase_date} ${data.store_name}`
       const { taskId, resultIndex } = startingEditingState
       if (resultIndex < currentTask.results.length - 1) {
         setEditingStateWithCache(
@@ -597,7 +565,10 @@ export const useReceiptUploader = () => {
         }
         setEditingStateWithCache(nextEditingState, context)
       }
-      announceReviewResult('success', savedMessage, context)
+      announceReviewResult(
+        { tone: 'success', title: '保存しました', detail: savedDetail },
+        context
+      )
     } catch {
       if (
         !receiptUploaderStateCache.isCurrent(context) ||
@@ -609,8 +580,7 @@ export const useReceiptUploader = () => {
         return
       }
       announceReviewResult(
-        'error',
-        'レシートの保存中にエラーが発生しました。',
+        { tone: 'error', title: 'レシートの保存中にエラーが発生しました。' },
         context
       )
     }
@@ -638,8 +608,7 @@ export const useReceiptUploader = () => {
       setEditingStateWithCache(nextEditingState)
     }
     announceReviewResult(
-      'success',
-      'このレシートの登録をスキップしました',
+      { tone: 'success', title: 'スキップしました' },
       requestContext
     )
   }
@@ -666,12 +635,8 @@ export const useReceiptUploader = () => {
     handleSkipCurrent,
     handleDeleteTask,
     pendingCapturePreviewUrl: ownedSnapshot?.cameraPreviewUrls[0] ?? null,
-    cameraCapturedCount,
-    isCameraModalOpen,
     addCapturedFile,
-    handleCameraCapture,
     handleRetakeCamera,
-    handleContinueCamera,
     handleFinishCamera,
   }
 }
