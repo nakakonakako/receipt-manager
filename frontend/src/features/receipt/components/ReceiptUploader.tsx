@@ -1,8 +1,10 @@
 import { Camera, FolderOpen } from 'lucide-react'
 import React, { useState } from 'react'
 import { InPageCamera } from './InPageCamera'
+import { ManualRegister } from './ManualRegister'
 import { ReceiptReviewWorkspace } from './ReceiptReviewWorkspace'
 import { useReceiptUploader } from '../hooks/useReceiptUploader'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 
 export const ReceiptUploader: React.FC = () => {
   const {
@@ -25,30 +27,47 @@ export const ReceiptUploader: React.FC = () => {
   } = useReceiptUploader()
 
   const [isInPageCameraOpen, setIsInPageCameraOpen] = useState(false)
+  // PCでは左に取り込み、右に確認画面を並べる。スマホは確認画面を全面に重ねる
+  const isWide = useMediaQuery('(min-width: 1024px)')
   const hasFailedTask = tasks.some((task) => task.status === 'error')
   const hasStrandedIdleTask =
     !tasks.some((task) => task.status === 'analyzing') &&
     tasks.some((task) => task.status === 'idle' && task.id !== cameraDraftTaskId)
 
-  if (editingState) {
-    const task = tasks.find((t) => t.id === editingState.taskId)
-    if (task) {
-      return (
-        <ReceiptReviewWorkspace
-          key={`${editingState.taskId}-${editingState.resultIndex}`}
-          task={task}
-          resultIndex={editingState.resultIndex}
-          notice={reviewNotice}
-          onSave={handleSaveCurrent}
-          onCancel={handleSkipCurrent}
-        />
-      )
-    }
-  }
+  const editingTask = editingState
+    ? tasks.find((t) => t.id === editingState.taskId)
+    : undefined
+  const review =
+    editingState && editingTask ? (
+      <ReceiptReviewWorkspace
+        key={`${editingState.taskId}-${editingState.resultIndex}`}
+        task={editingTask}
+        resultIndex={editingState.resultIndex}
+        notice={reviewNotice}
+        onSave={handleSaveCurrent}
+        onCancel={handleSkipCurrent}
+        variant={isWide ? 'inline' : 'modal'}
+      />
+    ) : null
+
+  if (review && !isWide) return review
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 p-1 sm:p-2">
-      <h2 className="text-center text-xl font-bold tracking-tight text-[var(--rm-text-primary)] sm:text-2xl">
+    <div
+      className={
+        isWide
+          ? 'grid h-[calc(100dvh-10.5rem)] min-h-[560px] grid-cols-[minmax(0,24rem)_minmax(0,1fr)] gap-6'
+          : ''
+      }
+    >
+    <div
+      className={
+        isWide
+          ? '-mx-1.5 min-h-0 space-y-6 overflow-y-auto px-1.5 py-1.5 -my-1.5'
+          : 'mx-auto max-w-2xl space-y-6 p-1 sm:p-2'
+      }
+    >
+      <h2 className="text-center lg:text-left text-xl font-bold tracking-tight text-[var(--rm-text-primary)] sm:text-2xl">
         レシート一括登録
       </h2>
 
@@ -74,10 +93,10 @@ export const ReceiptUploader: React.FC = () => {
         </label>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-4">
+      <div className="flex flex-col sm:flex-row lg:flex-col gap-4">
         <button
           onClick={() => setIsInPageCameraOpen(true)}
-          className={`flex min-h-36 flex-1 flex-col items-center justify-center gap-2 rounded-xl border p-5 text-center text-[var(--rm-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
+          className={`flex min-h-36 lg:min-h-28 flex-1 flex-col items-center justify-center gap-2 rounded-xl border p-5 text-center text-[var(--rm-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
         >
           <Camera aria-hidden="true" className="h-9 w-9" strokeWidth={1.75} />
           <span className="font-semibold text-[var(--rm-text-primary)]">カメラで撮影</span>
@@ -87,7 +106,7 @@ export const ReceiptUploader: React.FC = () => {
         </button>
 
         <label
-          className={`flex min-h-36 flex-1 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-5 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
+          className={`flex min-h-36 lg:min-h-28 flex-1 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-5 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
         >
           <FolderOpen aria-hidden="true" className="h-9 w-9 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
           <span className="font-semibold text-[var(--rm-text-primary)]">ファイルを選択</span>
@@ -116,11 +135,15 @@ export const ReceiptUploader: React.FC = () => {
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className="divide-y divide-[var(--rm-border-subtle)]">
         {tasks.map((task) => (
           <div
             key={task.id}
-            className="flex min-w-0 flex-col gap-3 rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] p-3 transition-shadow hover:shadow-sm sm:flex-row sm:items-center sm:gap-0 sm:p-4"
+            className={`flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:gap-0 ${
+              editingState?.taskId === task.id
+                ? '-mx-2 bg-[var(--rm-primary-subtle)] px-2'
+                : ''
+            }`}
           >
             <div className="flex items-center flex-1 min-w-0">
               <div className="relative mr-3 sm:mr-4 shrink-0">
@@ -174,7 +197,7 @@ export const ReceiptUploader: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex shrink-0 justify-end border-t border-[var(--rm-border-subtle)] pt-3 sm:ml-3 sm:border-0 sm:pt-0">
+            <div className="flex shrink-0 justify-end sm:ml-3">
               {(task.status === 'idle' || task.status === 'error') && (
                 <button
                   onClick={() => handleDeleteTask(task.id)}
@@ -208,6 +231,26 @@ export const ReceiptUploader: React.FC = () => {
             setIsInPageCameraOpen(false)
           }}
         />
+      )}
+    </div>
+
+      {isWide && (
+        <div className="relative min-h-0">
+          {/* 確認するレシートがないときは、右側で手動入力できるようにする */}
+          {review ?? (
+            <div className="flex h-full flex-col overflow-hidden rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)]">
+              <div className="shrink-0 border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-6 py-4">
+                <h3 className="text-lg font-bold text-[var(--rm-text-primary)]">手動で入力</h3>
+                <p className="mt-0.5 text-sm text-[var(--rm-text-muted)]">
+                  撮影しないレシートは、ここで内容を入力して保存できます。撮影したレシートの「確認・登録」を押すと、ここに確認画面を表示します。
+                </p>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                <ManualRegister showIntro={false} />
+              </div>
+            </div>
+          )}
+        </div>
       )}
     </div>
   )

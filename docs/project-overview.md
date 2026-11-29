@@ -89,14 +89,14 @@ Supabase（Auth + Postgres + RLS）
 
 ### 4.1 UI タブ（`frontend/src/components/MainLayout.tsx`）
 
-画面全体のナビゲーションは1280px以上でロゴを含む左サイドバーとメイン領域右上のアカウント操作、タブレット幅で上部タブ、スマートフォン幅でプルダウンを表示する試作。各画面内の機能切り替えは従来通り。詳細: [spec-main-navigation.md](./spec-main-navigation.md)。
+画面全体のナビゲーションは、1024px以上で左サイドバー（画面切り替えとアカウント）、1024px未満で細いヘッダーと下部タブバーを表示する。PCでは履歴・登録・統計・チャットを2列で表示する。詳細: [spec-main-navigation.md](./spec-main-navigation.md)。
 
 | タブ | ラベル | ステータス | 概要 |
 |------|--------|------------|------|
 | `register` | 登録 | 現行 | レシート撮影 / 手動入力 / CSV 読込 |
 | `history` | 履歴・管理 | 現行・強化予定 | 月次履歴、編集・削除、店舗・商品・タグ検索 |
 | `chat` | AIチャット | 現行 | 家計データへの自然言語 Q&A |
-| `dashboard` | 統計 | 現行 | 月次カテゴリ円グラフなど |
+| `dashboard` | 統計 | 現行 | 月次のカテゴリ別内訳と店・支払い先別の合計 |
 
 ### 4.2 機能モジュール
 
@@ -106,7 +106,7 @@ Supabase（Auth + Postgres + RLS）
 | CSV | `frontend/src/features/csv/` | 現行 | CSV → 列マッピング（Gemini またはプリセット）→ 月ごとの `/save_csv`。1ファイルはヘッダーを含む論理行20,000行、20MiBまで。日付範囲の制限はなく、複数年を含められる |
 | 履歴 | `frontend/src/features/history/` | 現行・強化予定 | 年別の月選択、月別合計、明細編集削除、入力に応じた全期間検索。上部操作の配置は [履歴ツールバー仕様](./spec-history-toolbar-compact.md)。分類フィルタは [planned-history-category-filter.md](./planned-history-category-filter.md) |
 | AIチャット | `frontend/src/features/search/` | 現行 | `/search` + `chat_messages` 履歴 |
-| ダッシュボード | `frontend/src/features/dashboard/` | 現行 | `main_category` 集計。CSV は「キャッシュレス（未分類）」扱い |
+| ダッシュボード | `frontend/src/features/dashboard/` | 現行 | `main_category` 集計と店・支払い先別の合計（上位10件とその他）を金額の多い順の横棒で表示。CSV は「キャッシュレス（未分類）」扱い |
 
 ### 4.3 バックエンド API（`backend/app/main.py`）
 
@@ -254,7 +254,6 @@ DB は private スキーマ `ai_quota` のみ。FastAPI は専用ロール `ai_q
 | lucide-react（アイコン、ISC） | ^1.83 |
 | Axios | ^1.13 |
 | @supabase/supabase-js | ^2.97 |
-| Recharts | ^3.8（ダッシュボードの円グラフ） |
 | Node（Docker ビルド） | 22-alpine → nginx:alpine |
 
 ### バックエンド
@@ -396,6 +395,8 @@ receipt-manager/
 
 | 日付 | 内容 |
 |------|------|
+| 2026-11-29 | PCとスマホで画面の枠を分離。PCは左サイドバーと2列表示（履歴の明細、登録の確認画面、統計の店別合計、チャットの絞り込みと過去の質問）、スマホは下部タブバー |
+| 2026-11-29 | 履歴・解析待ち・CSVプリセットの一覧を区切り線の行に変更。統計の円グラフを、金額の多い順の1色の横棒と数値の一覧にまとめ、recharts依存を削除 |
 | 2026-11-29 | DESIGN.mdの色・文字を反映。感熱紙寄りの背景と紺1色の操作色に変え、機能ごとの色分けをやめ、BIZ UDPGothicを適用。入力欄の枠をコントラスト3:1に |
 | 2026-11-29 | デザイン方針 `DESIGN.md` を追加し、frontend-designプラグインをリポジトリで有効化。画面内の絵文字と手書きSVGをLucideアイコンに置き換え（CSVプリセットの保存値は絵文字のまま） |
 | 2026-11-29 | 開発用スクリプトを整理。migration・隔離SQLテストの重複、停止済みの `db:*` コマンド、Cursor向けのworktree管理を削除し、`scripts/dev.sh`・`scripts/worktree.sh`・`scripts/check_dev_target.py` にまとめた |

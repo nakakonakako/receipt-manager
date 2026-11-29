@@ -83,11 +83,11 @@ export const CsvUploader: React.FC = () => {
               <div className="h-12 w-full animate-pulse rounded border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-muted)]"></div>
             </div>
           ) : presets.length > 0 ? (
-            <div className="space-y-2">
+            <div className="divide-y divide-[var(--rm-border-subtle)]">
               {presets.map((p) => (
                 <div
                   key={p.id}
-                  className="flex flex-col gap-2 rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)] p-3 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <button

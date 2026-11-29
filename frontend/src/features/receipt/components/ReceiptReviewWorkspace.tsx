@@ -10,7 +10,9 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
   notice = null,
   onSave,
   onCancel,
+  variant = 'modal',
 }) => {
+  const isInline = variant === 'inline'
   const [activeTab, setActiveTab] = useState<'edit' | 'image'>('edit')
 
   const currentReceipt = task.results[resultIndex]
@@ -27,7 +29,13 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-center items-center p-0 sm:p-6">
+    <div
+      className={
+        isInline
+          ? 'relative flex h-full min-h-0 flex-col'
+          : 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-center items-center p-0 sm:p-6'
+      }
+    >
       {notice?.tone === 'success' && (
         <div
           key={notice.id}
@@ -49,7 +57,13 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
           </div>
         </div>
       )}
-      <div className="flex h-full w-full flex-col overflow-hidden bg-[var(--rm-surface-subtle)] shadow-2xl sm:h-[95vh] sm:max-w-[1400px] sm:rounded-xl">
+      <div
+        className={
+          isInline
+            ? 'flex h-full w-full flex-col overflow-hidden rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)]'
+            : 'flex h-full w-full flex-col overflow-hidden bg-[var(--rm-surface-subtle)] shadow-2xl sm:h-[95vh] sm:max-w-[1400px] sm:rounded-xl'
+        }
+      >
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex min-w-0 flex-1 flex-col pr-3">
             <span className="text-base font-bold text-[var(--rm-text-primary)] sm:text-lg">
@@ -90,7 +104,9 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
           </div>
         </div>
 
-        <div className="flex shrink-0 border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] lg:hidden">
+        <div
+          className={`flex shrink-0 border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] ${isInline ? '' : 'lg:hidden'}`}
+        >
           <button
             onClick={() => setActiveTab('edit')}
             aria-pressed={activeTab === 'edit'}
@@ -113,15 +129,21 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-col lg:flex-row flex-1 overflow-hidden p-0 sm:p-4 lg:p-6 gap-0 lg:gap-6">
+        <div
+          className={
+            isInline
+              ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
+              : 'flex flex-col lg:flex-row flex-1 overflow-hidden p-0 sm:p-4 lg:p-6 gap-0 lg:gap-6'
+          }
+        >
           <div
-            className={`${activeTab === 'image' ? 'flex' : 'hidden'} lg:flex w-full lg:w-1/2 h-full flex-col`}
+            className={`${activeTab === 'image' ? 'flex' : 'hidden'} ${isInline ? 'p-4' : 'lg:flex lg:w-1/2'} w-full h-full flex-col`}
           >
             <ReceiptViewer urls={task.previewUrls} />
           </div>
 
           <div
-            className={`${activeTab === 'edit' ? 'flex' : 'hidden'} lg:flex w-full lg:w-1/2 h-full flex-col overflow-y-auto custom-scrollbar p-4 lg:p-0`}
+            className={`${activeTab === 'edit' ? 'flex' : 'hidden'} ${isInline ? '' : 'lg:flex lg:w-1/2 lg:p-0'} w-full h-full flex-col overflow-y-auto custom-scrollbar p-4`}
           >
             <ReceiptEditor
               key={`${task.id}-${resultIndex}`}

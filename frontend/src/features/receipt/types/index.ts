@@ -50,6 +50,8 @@ export interface ReceiptReviewWorkspaceProps {
   notice?: ReviewNotice | null
   onSave: (data: Receipt) => void
   onCancel: () => void
+  /** modal: 画面全体に重ねる（スマホ）。inline: 登録画面の右側に置く（PC） */
+  variant?: 'modal' | 'inline'
 }
 
 export interface ReceiptViewerProps {

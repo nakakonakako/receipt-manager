@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useEffectEvent, useMemo } from 'react'
-import { PieChart, Pie, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import { useApiConfig } from '@/hooks/useApiConfig'
+import { MonthPicker } from '@/components/MonthPicker'
 import {
   fetchAvailableMonths,
   fetchTransactions,
@@ -10,18 +10,16 @@ import type {
   HistoryCsvTransaction,
 } from '@/features/history/types'
 
-const CATEGORY_COLORS: { [key: string]: string } = {
-  食費: '#EF4444',
-  日用品: '#3B82F6',
-  '交通・通信': '#F59E0B',
-  '衣服・美容': '#8B5CF6',
-  '趣味・娯楽': '#EC4899',
-  '医療・健康': '#10B981',
-  '住居・家具': '#F97316',
-  その他: '#6B7280',
-  '消費税・調整額': '#94A3B8',
-  'キャッシュレス（未分類）': '#14B8A6',
-}
+const STORE_LIMIT = 10
+
+const ShareBar: React.FC<{ share: number }> = ({ share }) => (
+  <div aria-hidden="true" className="mt-2 h-2 w-full rounded-full bg-[var(--rm-surface-muted)]">
+    <div
+      className="h-full rounded-full bg-[var(--rm-primary)]"
+      style={{ width: `${Math.max(share * 100, 0.5)}%` }}
+    />
+  </div>
+)
 
 export const DashboardPage: React.FC = () => {
   const { getHeaders } = useApiConfig()
@@ -102,13 +100,25 @@ export const DashboardPage: React.FC = () => {
     })
 
     return Object.entries(categoryMap)
-      .map(([name, value]) => ({
-        name,
-        value,
-        fill: CATEGORY_COLORS[name] || '#CBD5E1',
-      }))
+      .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value)
   }, [receipts, csvData])
+
+  // 店ごとの合計。レシートは店名、キャッシュレスは支払い先でまとめる
+  const storeData = useMemo(() => {
+    const storeMap = new Map<string, { value: number; count: number }>()
+    const add = (name: string, value: number) => {
+      const current = storeMap.get(name) ?? { value: 0, count: 0 }
+      storeMap.set(name, { value: current.value + value, count: current.count + 1 })
+    }
+    receipts.forEach((receipt) => add(receipt.store_name || '店名なし', receipt.total_amount))
+    csvData.forEach((csv) => add(csv.store || '支払い先なし', csv.price))
+    return [...storeMap.entries()]
+      .map(([name, { value, count }]) => ({ name, value, count }))
+      .sort((a, b) => b.value - a.value)
+  }, [receipts, csvData])
+  const topStores = storeData.slice(0, STORE_LIMIT)
+  const otherStores = storeData.slice(STORE_LIMIT)
 
   const totalAmount = chartData.reduce((sum, item) => sum + item.value, 0)
 
@@ -125,28 +135,18 @@ export const DashboardPage: React.FC = () => {
   }
 
   return (
-    <div className="rm-card p-4 sm:p-5 min-h-[600px] flex flex-col max-w-4xl mx-auto">
+    <div className="rm-card p-4 sm:p-5 flex flex-col">
       <div className="flex flex-wrap justify-between items-center gap-3 border-b border-[var(--rm-border-subtle)] pb-3 mb-6">
         <h2 className="text-xl sm:text-2xl font-bold text-[var(--rm-text-primary)]">
           統計ダッシュボード
         </h2>
 
         {allMonths.length > 0 && (
-          <select
+          <MonthPicker
+            months={allMonths}
             value={currentMonth}
-            onChange={(e) => setCurrentMonth(e.target.value)}
-            aria-label="対象月"
-            className="rm-field max-w-full px-3 py-2 text-sm sm:text-base font-medium hover:border-[var(--rm-text-muted)]"
-          >
-            {allMonths.map((m) => {
-              const [y, mo] = m.split('-')
-              return (
-                <option key={m} value={m}>
-                  {`${y}年 ${parseInt(mo)}月`}
-                </option>
-              )
-            })}
-          </select>
+            onChange={setCurrentMonth}
+          />
         )}
       </div>
 
@@ -163,103 +163,83 @@ export const DashboardPage: React.FC = () => {
           この月のデータはありません。
         </div>
       ) : (
-        <div className="space-y-8">
-          <div className="text-center bg-[var(--rm-surface-muted)] rounded-[var(--rm-radius-panel)] p-5 sm:p-6 border border-[var(--rm-border-subtle)]">
-            <p className="text-sm font-semibold text-[var(--rm-text-secondary)] mb-1">
+        <div>
+          <div className="flex items-baseline justify-between gap-3 border-b-2 border-[var(--rm-text-primary)] pb-2">
+            <p className="text-sm font-semibold text-[var(--rm-text-secondary)]">
               月間合計支出
             </p>
-            <p className="text-2xl sm:text-4xl font-bold tracking-tight tabular-nums whitespace-nowrap text-[var(--rm-text-primary)]">
+            <p className="rm-amount text-2xl sm:text-3xl font-bold text-[var(--rm-text-primary)]">
               ¥{totalAmount.toLocaleString()}
             </p>
           </div>
 
-          <div className="h-[340px] w-full min-w-0 sm:h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={chartData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={70}
-                  outerRadius={110}
-                  paddingAngle={2}
-                  dataKey="value"
-                />
-                <Tooltip
-                  contentStyle={{
-                    color: 'var(--rm-text-primary)',
-                    backgroundColor: 'var(--rm-surface)',
-                    border: '1px solid var(--rm-border-subtle)',
-                    borderRadius: 'var(--rm-radius-control)',
-                    boxShadow: 'var(--rm-shadow-popover)',
-                  }}
-                  labelStyle={{ color: 'var(--rm-text-secondary)' }}
-                  itemStyle={{ color: 'var(--rm-text-primary)', fontWeight: 600 }}
-                  formatter={(
-                    value:
-                      | number
-                      | string
-                      | readonly (number | string)[]
-                      | undefined
-                  ) => {
-                    const numericValue =
-                      typeof value === 'number' ? value : Number(value || 0)
-                    return [`¥${numericValue.toLocaleString()}`, '金額']
-                  }}
-                />
-                <Legend
-                  formatter={(value) => (
-                    <span className="text-[var(--rm-text-secondary)]">
-                      {value}
-                    </span>
-                  )}
-                  wrapperStyle={{
-                    color: 'var(--rm-text-secondary)',
-                    fontWeight: 600,
-                    fontSize: '12px',
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="space-y-2">
-            <h3 className="font-bold text-[var(--rm-text-primary)] mb-3 border-b border-[var(--rm-border-subtle)] pb-2">
-              カテゴリ別内訳
-            </h3>
+          <div className="grid gap-2 lg:grid-cols-2 lg:gap-10">
+          <section>
+          <h3 className="mt-6 mb-1 text-sm font-semibold text-[var(--rm-text-secondary)]">
+            カテゴリ別内訳（金額の多い順）
+          </h3>
+          {/* One hue, largest first: parts are compared on a shared baseline. */}
+          <ul className="divide-y divide-[var(--rm-border-subtle)]">
             {chartData.map((item) => {
-              const percentage =
-                totalAmount > 0
-                  ? ((item.value / totalAmount) * 100).toFixed(1)
-                  : '0.0'
+              const share = totalAmount > 0 ? item.value / totalAmount : 0
               return (
-                <div
-                  key={item.name}
-                  className="flex min-w-0 justify-between items-center gap-3 p-3 bg-[var(--rm-surface)] border border-[var(--rm-border-subtle)] rounded-[var(--rm-radius-card)] hover:bg-[var(--rm-surface-subtle)] transition-colors"
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <span
-                      className="w-3 h-3 shrink-0 rounded-full"
-                      style={{
-                        backgroundColor:
-                          CATEGORY_COLORS[item.name] || '#CBD5E1',
-                      }}
-                    ></span>
+                <li key={item.name} className="py-3">
+                  <div className="flex min-w-0 items-baseline justify-between gap-3">
                     <span className="min-w-0 break-words font-semibold text-[var(--rm-text-primary)]">
                       {item.name}
                     </span>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-                    <span className="text-[var(--rm-text-secondary)] text-sm font-semibold w-12 text-right tabular-nums">
-                      {percentage}%
+                    <span className="flex shrink-0 items-baseline gap-3">
+                      <span className="rm-amount w-14 text-right text-sm text-[var(--rm-text-muted)]">
+                        {(share * 100).toFixed(1)}%
+                      </span>
+                      <span className="rm-amount text-right font-bold text-[var(--rm-text-primary)]">
+                        ¥{item.value.toLocaleString()}
+                      </span>
                     </span>
-                    <span className="text-right text-[13px] sm:text-base font-bold tabular-nums whitespace-nowrap text-[var(--rm-text-primary)]">
-                      ¥{item.value.toLocaleString()}
-                    </span>
                   </div>
-                </div>
+                  <ShareBar share={share} />
+                </li>
               )
             })}
+          </ul>
+          </section>
+
+          <section>
+            <h3 className="mt-6 mb-1 text-sm font-semibold text-[var(--rm-text-secondary)]">
+              店・支払い先別（金額の多い順）
+            </h3>
+            <ul className="divide-y divide-[var(--rm-border-subtle)]">
+              {topStores.map((store) => {
+                const share = totalAmount > 0 ? store.value / totalAmount : 0
+                return (
+                  <li key={store.name} className="py-3">
+                    <div className="flex min-w-0 items-baseline justify-between gap-3">
+                      <span className="min-w-0 break-words font-semibold text-[var(--rm-text-primary)]">
+                        {store.name}
+                      </span>
+                      <span className="flex shrink-0 items-baseline gap-3">
+                        <span className="rm-amount w-14 text-right text-sm text-[var(--rm-text-muted)]">
+                          {store.count}件
+                        </span>
+                        <span className="rm-amount text-right font-bold text-[var(--rm-text-primary)]">
+                          ¥{store.value.toLocaleString()}
+                        </span>
+                      </span>
+                    </div>
+                    <ShareBar share={share} />
+                  </li>
+                )
+              })}
+              {otherStores.length > 0 && (
+                <li className="flex items-baseline justify-between gap-3 py-3 text-sm text-[var(--rm-text-secondary)]">
+                  <span>ほか{otherStores.length}件</span>
+                  <span className="rm-amount">
+                    ¥{otherStores.reduce((sum, store) => sum + store.value, 0).toLocaleString()}
+                  </span>
+                </li>
+              )}
+            </ul>
+          </section>
           </div>
         </div>
       )}

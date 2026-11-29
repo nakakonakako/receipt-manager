@@ -34,7 +34,6 @@ export const useHistory = () => {
   const [expandedReceiptId, setExpandedReceiptId] = useState<string | null>(
     null
   )
-  const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false)
 
   const [receiptMonths, setReceiptMonths] = useState<string[]>([])
   const [csvMonths, setCsvMonths] = useState<string[]>([])
@@ -384,8 +383,6 @@ export const useHistory = () => {
     openEditCsv,
     executeEdit,
     isSaving,
-    isMonthDropdownOpen,
-    setIsMonthDropdownOpen,
     isFetchingMonth,
   }
 }
