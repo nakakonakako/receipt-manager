@@ -135,7 +135,7 @@ export const ChatInterface: React.FC = () => {
   )
 
   return (
-    <div className="rm-card flex flex-col h-[600px] sm:h-auto sm:flex-1 sm:min-h-0 overflow-hidden relative">
+    <div className="rm-card flex flex-col flex-1 min-h-0 overflow-hidden relative">
       <div className="bg-[var(--rm-surface-muted)] border-b border-[var(--rm-border-subtle)] p-4 text-[var(--rm-text-primary)] font-semibold flex justify-between items-center shrink-0 z-10">
         <span>家計簿AIチャット</span>
       </div>
