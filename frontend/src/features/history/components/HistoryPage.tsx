@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Pencil, Sea
 import React, { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { useHistory } from '../hooks/useHistory'
+import { HistoryDetailPanel } from './HistoryDetailPanel'
 import { HistoryEditModal } from './HistoryEditModal'
 
 const MonthChevron: React.FC<{ direction: 'left' | 'right' }> = ({
@@ -91,7 +92,8 @@ export const HistoryPage: React.FC = () => {
   }
 
   return (
-    <div className="rm-card p-4 min-h-[600px] flex flex-col max-w-4xl mx-auto">
+    <div className="lg:grid lg:h-[calc(100dvh-3rem)] lg:grid-cols-2 lg:gap-5">
+    <div className="rm-card p-4 min-h-[600px] lg:min-h-0 flex flex-col">
       {searchScope === 'current' ? (
         <p className="flex flex-col text-xs font-semibold text-[var(--rm-text-secondary)] text-center">
           {formattedCurrentMonth}の
@@ -113,7 +115,7 @@ export const HistoryPage: React.FC = () => {
         aria-hidden="true"
         className="border-t border-[var(--rm-border-subtle)] mt-2"
       />
-      <div className="flex flex-wrap sm:grid sm:grid-cols-1 lg:grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-2 my-2">
+      <div className="flex flex-wrap sm:grid sm:grid-cols-1 lg:flex items-center gap-1 sm:gap-2 my-2">
         <div className="flex bg-[var(--rm-surface-muted)] ring-1 ring-inset ring-[var(--rm-border-subtle)] h-11 p-0 sm:ring-0 sm:border sm:border-[var(--rm-border-subtle)] sm:p-0.5 sm:h-9 rounded-xl w-fit sm:w-auto lg:w-fit shrink-0 whitespace-nowrap">
           <button
             onClick={() => setActiveTab('receipts')}
@@ -137,7 +139,7 @@ export const HistoryPage: React.FC = () => {
           </button>
         </div>
         {searchScope === 'current' && (
-          <div className="order-first sm:order-none w-full sm:w-auto mb-3 sm:mb-0 flex items-center justify-center gap-2 relative z-20">
+          <div className="order-first sm:order-none lg:order-first w-full sm:w-auto lg:w-full mb-3 sm:mb-0 lg:mb-1 flex items-center justify-center gap-2 relative z-20">
             <button
               onClick={handlePrevMonth}
               disabled={currentIndex >= allMonths.length - 1}
@@ -230,7 +232,7 @@ export const HistoryPage: React.FC = () => {
             </button>
           </div>
         )}
-        <div className="flex justify-end gap-1 sm:gap-2 ml-auto sm:ml-0 lg:col-start-3">
+        <div className="flex justify-end gap-1 sm:gap-2 ml-auto sm:ml-0 lg:ml-auto">
           <button
             type="button"
             onClick={() => {
@@ -342,9 +344,11 @@ export const HistoryPage: React.FC = () => {
                     receiptCardRefs.current[receipt.id] = el
                   }}
                   className={
-                    expandedReceiptId === receipt.id && submittedQuery
-                      ? 'bg-[var(--rm-primary-subtle)]'
-                      : 'bg-[var(--rm-surface)]'
+                    expandedReceiptId !== receipt.id
+                      ? 'bg-[var(--rm-surface)]'
+                      : submittedQuery
+                        ? 'bg-[var(--rm-primary-subtle)]'
+                        : 'bg-[var(--rm-surface)] lg:bg-[var(--rm-primary-subtle)]'
                   }
                 >
                   <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-1 py-2 sm:flex sm:gap-3 sm:px-2 sm:py-2.5">
@@ -380,14 +384,14 @@ export const HistoryPage: React.FC = () => {
                     <span className="pointer-events-none relative rm-amount font-bold text-[var(--rm-text-primary)] text-right text-lg pr-[14px] sm:pr-0 sm:min-w-24 sm:order-3">
                       ¥{receipt.total_amount.toLocaleString()}
                     </span>
-                    <span aria-hidden="true" className={`pointer-events-none relative hidden sm:block sm:order-5 sm:-ml-1 text-[var(--rm-text-muted)] text-xs w-4 text-center transition-transform duration-300 ${expandedReceiptId === receipt.id ? 'rotate-180' : ''}`}>
+                    <span aria-hidden="true" className={`pointer-events-none relative hidden sm:block lg:hidden sm:order-5 sm:-ml-1 text-[var(--rm-text-muted)] text-xs w-4 text-center transition-transform duration-300 ${expandedReceiptId === receipt.id ? 'rotate-180' : ''}`}>
                       <ChevronDown aria-hidden="true" className="h-4 w-4" />
                     </span>
                   </div>
 
                   {expandedReceiptId === receipt.id &&
                     receipt.receipt_items.length > 0 && (
-                      <div className="p-4 bg-[var(--rm-surface-subtle)] border-t border-[var(--rm-border-subtle)] text-sm">
+                      <div className="p-4 bg-[var(--rm-surface-subtle)] border-t border-[var(--rm-border-subtle)] text-sm lg:hidden">
                         <ul className="space-y-2">
                           {receipt.receipt_items.map((item) => (
                             <li
@@ -481,7 +485,7 @@ export const HistoryPage: React.FC = () => {
       </div>
 
       {searchScope === 'current' && (
-        <div className="flex items-center justify-between bg-[var(--rm-surface-subtle)] p-2.5 rounded-[var(--rm-radius-panel)] mt-4 border border-[var(--rm-border-subtle)]">
+        <div className="flex lg:hidden items-center justify-between bg-[var(--rm-surface-subtle)] p-2.5 rounded-[var(--rm-radius-panel)] mt-4 border border-[var(--rm-border-subtle)]">
           <Button
             variant="secondary"
             onClick={handlePrevMonth}
@@ -505,6 +509,22 @@ export const HistoryPage: React.FC = () => {
           </Button>
         </div>
       )}
+
+    </div>
+
+      {/* PCでは右側に明細を出す。スマホは一覧の行を開いて見る */}
+      <aside aria-label="明細" className="hidden lg:flex rm-card p-5 min-h-0 flex-col">
+        <HistoryDetailPanel
+          activeTab={activeTab}
+          receipt={
+            filteredReceipts.find((receipt) => receipt.id === expandedReceiptId) ?? null
+          }
+          csvTransactions={viewStatus === 'ready' ? filteredCsv : []}
+          highlightedItemName={submittedQuery}
+          onEditReceipt={openEditReceipt}
+          onDeleteReceipt={requestDeleteReceipt}
+        />
+      </aside>
 
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--rm-scrim)] backdrop-blur-sm px-4">
