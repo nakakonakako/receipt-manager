@@ -106,7 +106,7 @@ Supabase（Auth + Postgres + RLS）
 | CSV | `frontend/src/features/csv/` | 現行 | CSV → 列マッピング（Gemini またはプリセット）→ 月ごとの `/save_csv`。1ファイルはヘッダーを含む論理行20,000行、20MiBまで。日付範囲の制限はなく、複数年を含められる |
 | 履歴 | `frontend/src/features/history/` | 現行・強化予定 | 年別の月選択、月別合計、明細編集削除、入力に応じた全期間検索。上部操作の配置は [履歴ツールバー仕様](./spec-history-toolbar-compact.md)。分類フィルタは [planned-history-category-filter.md](./planned-history-category-filter.md) |
 | AIチャット | `frontend/src/features/search/` | 現行 | `/search` + `chat_messages` 履歴 |
-| ダッシュボード | `frontend/src/features/dashboard/` | 現行 | `main_category` 集計。CSV は「キャッシュレス（未分類）」扱い |
+| ダッシュボード | `frontend/src/features/dashboard/` | 現行 | `main_category` 集計を金額の多い順の横棒で表示。CSV は「キャッシュレス（未分類）」扱い |
 
 ### 4.3 バックエンド API（`backend/app/main.py`）
 
@@ -253,7 +253,6 @@ DB は private スキーマ `ai_quota` のみ。FastAPI は専用ロール `ai_q
 | lucide-react（アイコン、ISC） | ^1.83 |
 | Axios | ^1.13 |
 | @supabase/supabase-js | ^2.97 |
-| Recharts | ^3.8（ダッシュボードの円グラフ） |
 | Node（Docker ビルド） | 22-alpine → nginx:alpine |
 
 ### バックエンド
@@ -399,6 +398,7 @@ receipt-manager/
 
 | 日付 | 内容 |
 |------|------|
+| 2026-11-29 | 履歴・解析待ち・CSVプリセットの一覧を区切り線の行に変更。統計の円グラフを、金額の多い順の1色の横棒と数値の一覧にまとめ、recharts依存を削除 |
 | 2026-11-29 | DESIGN.mdの色・文字を反映。感熱紙寄りの背景と紺1色の操作色に変え、機能ごとの色分けをやめ、BIZ UDPGothicを適用。入力欄の枠をコントラスト3:1に |
 | 2026-11-29 | デザイン方針 `DESIGN.md` を追加し、frontend-designプラグインをリポジトリで有効化。画面内の絵文字と手書きSVGをLucideアイコンに置き換え（CSVプリセットの保存値は絵文字のまま） |
 | 2026-11-29 | アプリ名を「AI家計簿」に統一し、ホーム画面用アイコン・favicon・Web App Manifestを追加 |

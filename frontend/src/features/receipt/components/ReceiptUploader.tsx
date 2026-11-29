@@ -116,11 +116,11 @@ export const ReceiptUploader: React.FC = () => {
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className="divide-y divide-[var(--rm-border-subtle)]">
         {tasks.map((task) => (
           <div
             key={task.id}
-            className="flex min-w-0 flex-col gap-3 rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] p-3 transition-shadow hover:shadow-sm sm:flex-row sm:items-center sm:gap-0 sm:p-4"
+            className="flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:gap-0"
           >
             <div className="flex items-center flex-1 min-w-0">
               <div className="relative mr-3 sm:mr-4 shrink-0">
@@ -174,7 +174,7 @@ export const ReceiptUploader: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex shrink-0 justify-end border-t border-[var(--rm-border-subtle)] pt-3 sm:ml-3 sm:border-0 sm:pt-0">
+            <div className="flex shrink-0 justify-end sm:ml-3">
               {(task.status === 'idle' || task.status === 'error') && (
                 <button
                   onClick={() => handleDeleteTask(task.id)}
