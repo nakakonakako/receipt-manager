@@ -56,6 +56,6 @@ trigger関数は`SECURITY DEFINER`、所有者`postgres`、空の`search_path`�
 
 ## 6. 検証
 
-`scripts/run-price-memo-private-broadcast-sql-tests.sh` は、専用名の新規loopback PostgreSQL DBだけを許可する。テスト用の`realtime.send()`実装はローカルDB内にBroadcast行を記録し、RLSによるtopic分離、未認証受信拒否、クライアントINSERT拒否、4表のDML、所有者変更、CASCADE、一括削除、send失敗時のDML継続、transaction rollbackを検証する。
+shared-supabase-db の `npm run test:sql:private-broadcast` は、専用名の新規loopback PostgreSQL DBだけを許可する。テスト用の`realtime.send()`実装はローカルDB内にBroadcast行を記録し、RLSによるtopic分離、未認証受信拒否、クライアントINSERT拒否、4表のDML、所有者変更、CASCADE、一括削除、send失敗時のDML継続、transaction rollbackを検証する。
 
 この隔離SQLテストはPostgreSQLポリシーとtriggerの検証であり、Supabase Realtimeサーバーへの実WebSocket購読を検証するものではない。本番反映前にprice-memoクライアントとのprivate channel統合確認を別途行う。

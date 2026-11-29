@@ -2,8 +2,7 @@
 
 The shared database migration inventory and full production history belong to
 `shared-supabase-db`. Receipt Manager keeps its application DB contract in
-`db-contracts/receipt-manager.json`; its local `supabase/migrations/` files are
-not used as the full production migration inventory.
+`db-contracts/receipt-manager.json` and keeps no migration files of its own.
 
 Receipt Manager's production deployment runs the pinned shared Consumer Reader
 gate, which requires Production DB identity, shared history `IN_SYNC`, and a
