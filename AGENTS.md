@@ -31,134 +31,48 @@ Do NOT introduce Feature B responsibilities here:
 
 ## Stack
 
-Frontend:
-- React
-- TypeScript
-- Vite
-- Tailwind CSS
-- Supabase client
+Frontend: React, TypeScript, Vite, Tailwind CSS, Supabase client.
+Backend: Python, FastAPI, Supabase, Gemini (google-genai), uv.
 
-Backend:
-- Python
-- FastAPI
-- Supabase
-- Gemini / google-genai
-- uv
+## Development
 
-## Verification
-
-After implementation, run the standard quality check from the repository root as a rule:
-
-    npm run check
-
-If a quality check fails, fix the cause in the code rather than disabling the check or rule.
-Run individual checks additionally when needed to investigate a failure.
+- `npm run dev` starts Vite (`:5174`) and FastAPI (`:8000`) via `scripts/dev.sh`.
+  It first checks that both point at the development Supabase project and
+  refuses to start otherwise.
+- `npm run check` is the standard quality check. Run it after every change. If
+  it fails, fix the cause instead of disabling a check or rule.
+- Development env files live outside Git in
+  `~/.config/receipt-manager/development/` and are symlinked into each checkout.
+  Never commit secrets, and do not link `.env.ai-quota`, CA files,
+  `service_account.json`, or production settings into worktrees.
+- Create extra worktrees with
+  `scripts/worktree.sh create <task> --branch <branch>` (under
+  `~/worktrees/receipt-manager/`); prepare an existing one with
+  `scripts/worktree.sh setup <path>`; remove one with `git worktree remove`.
+  Claude Code desktop session worktrees under `.claude/worktrees/` are managed
+  by the app.
 
 ## Database safety
 
-Do not run `npm run db:push`. The command is disabled and exits before
-environment preparation, password prompts, or Supabase CLI calls. It does not
-connect to a hosted database or apply migrations.
-
-shared-supabase-db owns the hosted migration inventory and Dev/Prod Writer
-application. receipt-manager owns application development and DB contract
-verification. Its legacy production apply and one-time Reader bootstrap
-workflows are removed. Do not apply migrations to a linked hosted project from
-this repository. New hosted migrations belong in shared-supabase-db and require
-separate approval there. Production app deployment runs only the pinned shared
-Reader gate and read-only integrity checks, and never applies migrations.
-
-Use `npm run db:plan` to find the official Reader-only DB check workflow (run it
-with `target=dev`):
-https://github.com/nakakonakako/shared-supabase-db/actions/workflows/db-check.yml
-The local command does not query the Dev database and must not be described as
-a successful history check. `npm run db:list` lists receipt-manager's local
-migration files only. shared-supabase-db's `db-check.yml` is the official Dev
-and Prod check, and its protected Writer workflows own Dev and Prod migration
-application. A successful `db-check.yml` run can still report `PENDING` history,
-so read the history result in the job summary. Writer applies are gated by
-Environment approval; there are no separate Writer enable flags. Dev and Prod
-`PENDING` migration applies with Reader postflight succeeded on 2026-11-23.
-Every hosted apply still requires separate approval.
-
-Keep the existing receipt-manager Production Writer Secret until both apps' DB
-compatibility and production deployment success, and an audit confirming no old
-Writer reference paths, are confirmed. The shared Production `PENDING` apply and
-Reader postflight have succeeded. Deletion still requires separate approval. Do
-not print credential values. Disabling `db:push` does not delete that retained Secret. The Dev
-database password has been rotated and the old local Writer password removed.
-
-## Git worktree and environment files
-
-- The normal checkout is `~/web/receipt-manager`; additional worktrees belong
-  under `~/worktrees/receipt-manager/<task-name>`.
-- Create, list, inspect/reuse, and remove worktrees with `scripts/worktree.sh`.
-  Run `scripts/worktree.sh list` before creating a worktree for an existing
-  branch. If that branch is already checked out, inspect the listed worktree
-  and reuse it; never force a second checkout.
-- Create new worktrees with an explicit branch and base, for example
-  `scripts/worktree.sh create <task> --branch <branch> --base origin/main`.
-  Reuse an existing path with `scripts/worktree.sh reuse <path>`.
-- Managed environment links must be direct absolute symlinks to the exact
-  configured source path. Setup validates them before dependencies and after
-  link creation; see `docs/worktree-development.md`.
-- Development environment files stay outside Git under
-  `~/.config/receipt-manager/<environment>/` and are linked into worktrees by
-  the setup command. For initial migration from `~/web/receipt-manager`, first
-  run `bash scripts/dev-env.sh migrate --preview`, then explicitly select only
-  reviewed development files with `migrate --apply <relative-file> [...]`.
-  Migration copies into new mode-0600 files under mode-0700 directories,
-  retains every source, and never prints values or replaces a destination.
-  Existing `.env.local` files and Vite key overlaps are reported by name only.
-  Daily `npm run dev` validates required Supabase settings and checks the
-  effective frontend and backend URLs against the approved development project
-  ref; ambiguous URL overrides fail closed. It checks backend `uvicorn` when
-  `backend/.venv` is present without running `npm ci` or `uv sync` when healthy,
-  and prepares missing links without replacing local
-  files. It checks the configured Vite/API ports before launch and supervises
-  only the process groups it starts; occupied ports are never reassigned or
-  killed.
-  Worktree setup manages `backend/.venv` with relocation detection and safe
-  repair; see `docs/spec-worktree-runtime.md`.
-  The allowed development Supabase project ref is fixed in
-  `scripts/supabase-target.py`. `npm run db:plan` links to the shared Reader-only
-  workflow and explicitly reports that it did not check Dev DB history.
-  `npm run db:list` shows local receipt-manager files only and links to the same
-  workflow for the official inventory/history. Neither command reads DB
-  credentials, prepares Supabase CLI state, or connects remotely. The legacy
-  local `npm run db:push` exits before environment preparation or any Supabase
-  CLI call. shared-supabase-db owns the hosted migration inventory, Reader plan
-  checks, and protected Dev/Prod Writer application. receipt-manager owns app
-  development and DB contract verification. Its legacy production apply and
-  Reader bootstrap paths are removed. Production deployment uses the pinned
-  shared Reader gate and read-only integrity checks, and never applies
-  migrations. Dev/Prod `PENDING` applies succeeded on 2026-11-23. Outside these
-  explicit DB commands, setup, `npm run dev`, and `npm run check` do not link to Supabase or access a remote
-  database.
-  A symlink makes its target readable to any agent trusted with that workspace,
-  so provide only the development credentials required by the task.
-- `.env.ai-quota`, `secrets/ai-quota-ca/`, `service_account.json`, and
-  production settings are excluded from the standard setup. Do not link these
-  into agent workspaces.
-- `scripts/worktree.sh remove <path>` is an explicit, interactive operation for
-  clean worktrees under `~/worktrees/receipt-manager/`. It never forces removal
-  or deletes the branch. Check for active sessions and development servers
-  first. Worktrees under `/tmp` or `~/web` are not migrated or removed
-  automatically.
-- Claude Code desktop session worktrees under `.claude/worktrees/` are managed
-  by the app. `scripts/worktree.sh` does not create or remove them.
-- New branches based on `origin/main` fetch and validate the remote ref in
-  `scripts/worktree.sh create`; failed fetches stop creation instead of falling
-  back to a stale ref. Explicit bases and existing local branches do not fetch.
-  Existing worktrees are reused without fetching or changing their branch.
+- shared-supabase-db owns all migrations and applies them to Dev/Prod through
+  its protected workflows. This repository has no migration files and must not
+  apply migrations or write to a hosted database.
+- Check the Dev or Prod database with shared-supabase-db's read-only
+  `db-check.yml` workflow. A successful run can still report `PENDING`, so read
+  the history result in its summary.
+- This repository owns its app DB contract in `db-contracts/` and the read-only
+  diagnostics in `supabase/diagnostics/` that the production deploy runs.
+- Keep the legacy receipt-manager Production Writer Secret until both apps'
+  production deployments and an audit for old Writer references are confirmed;
+  deleting it needs separate approval. Never print credential values.
 
 ## Implementation rules
 
 - Never introduce TypeScript `any`.
 - Follow existing architecture and naming before adding abstractions.
 - Prefer small focused changes.
-- Do not silently change API contracts.
-- When changing an API contract, inspect both frontend and backend consumers.
+- Do not silently change API contracts. When changing one, inspect both
+  frontend and backend consumers.
 
 ## Commit subjects
 
@@ -171,27 +85,13 @@ database password has been rotated and the old local Writer password removed.
 
 When changing frontend UI:
 
-- Verify the rendered application when the change can affect layout,
-  responsive behavior, styling, or user interaction.
-- Choose the most appropriate browser tool for the task.
-- Do not use both Computer Use and Playwright unnecessarily.
-- Prefer Playwright when DOM structure, element dimensions,
-  overflow, responsive behavior, or deterministic interaction needs inspection.
-- Prefer Computer Use when visual appearance or behavior is best judged
-  from the rendered screen.
-- Use both only when one tool alone is insufficient.
-- For simple non-visual changes, browser verification is not required
-  unless there is a specific reason.
-- After fixing a visual or interaction bug, verify the affected screen
-  before considering the task complete.
-- When changing shared layout, form, or responsive styles,
-  check other screens that reuse the affected component or CSS.
-- Verify against the human development server from `npm run dev`
-  (`http://localhost:5174/`) on desktop and mobile viewports. Do not stop or
-  replace a server the session did not start.
-- Use the browser tools available in the current Claude Code session. Do not
-  inspect, copy, or log browser profile/auth state and do not automate Google
-  OAuth. If authenticated screens need a manual login, ask the human and do not
-  report readiness until they confirm it.
+- Verify the rendered app when the change can affect layout, responsive
+  behavior, styling, or interaction, on desktop and mobile viewports, against
+  `npm run dev` (`http://localhost:5174/`). Do not stop a server the session
+  did not start.
+- When changing shared layout, form, or responsive styles, check the other
+  screens that reuse them.
+- Do not inspect, copy, or log browser profile/auth state, and do not automate
+  Google OAuth. If a screen needs a manual login, ask the human.
 - If browser operation is unavailable, report UI behavior as UNCONFIRMED with
   the cause; never claim PASS.

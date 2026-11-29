@@ -154,7 +154,7 @@ GeminiクライアントのHTTPタイムアウトは120秒（SDKの `HttpOptions
 
 ## 5. データモデル（Supabase）
 
-hosted migration inventoryとDev/Prod Writer適用の正本は `shared-supabase-db/supabase/migrations/`。このリポジトリのmigration filesはアプリ開発用であり、DB全体の履歴判定には使わない。旧ローカルDev適用コマンド `npm run db:push` は停止済みで、DB接続やSupabase CLI呼び出しの前に終了する。shared WriterによるDev/ProdのPENDING migration実適用は2026-11-23に成功しており、適用の許可はEnvironment承認で行う。本番アプリdeployは固定SHAのshared Reader gateと読み取り専用integrityだけを実行し、migrationを適用しない。receipt-managerのDB契約は `db-contracts/receipt-manager.json`。
+migrationとDev/Prodへの適用は `shared-supabase-db/supabase/migrations/` が正本で、このリポジトリはmigrationファイルを持たない。shared WriterによるDev/ProdのPENDING migration実適用は2026-11-23に成功しており、適用の許可はEnvironment承認で行う。本番アプリdeployは固定SHAのshared Reader gateと読み取り専用integrityだけを実行し、migrationを適用しない。receipt-managerのDB契約は `db-contracts/receipt-manager.json`。
 public data tableはRLS有効。各テーブルは概ね `user_id` → `auth.users` でユーザー分離。
 
 本番deployは固定SHAの共通Reader actionでProduction DB identity、shared履歴の `IN_SYNC`、対象commitのreceipt-manager DB契約を確認し、RPC・AI quota・ACL integrityも読み取り専用で検証する。`PENDING`、`REMOTE_ONLY`、不一致、実行エラーで停止する。Dev/ProdのReader検証とWriter資格情報のread-only接続・identity probeは成功済み。旧Production apply/bootstrap経路は撤去済み。receipt-managerの旧Production Writer Secretは、shared ProductionのPENDING実適用、Reader postflight、両アプリのDB互換性と本番配信成功、旧Writer参照経路がないことの再監査が終わるまで保持し、その後の削除も別途承認が必要。手順と現在の状態は [production-database-migration-gate.md](./production-database-migration-gate.md) を参照。
@@ -180,13 +180,13 @@ public data tableはRLS有効。各テーブルは概ね `user_id` → `auth.use
 | `price_records (user_id, receipt_item_id)` | `receipt_items (user_id, id)` | SET NULL (`receipt_item_id` のみ)。列は NULL 可（MATCH SIMPLE）。`user_id` は NOT NULL のまま |
 | `receipt_items (user_id, receipt_id)` | `receipts (user_id, id)` | CASCADE |
 
-- 正本: `supabase/migrations/20261009010000_owner_composite_foreign_keys.sql`
+- 正本: shared-supabase-db の `supabase/migrations/20261009010000_owner_composite_foreign_keys.sql`
 - 適用前診断（件数のみ、読み取り専用）: `supabase/diagnostics/owner_fk_integrity.sql`
 - 不整合または欠損参照がある場合、制約変更の前に失敗する。行の修復・削除・付け替えはしない。失敗時はマイグレーション全体がロールバックされ、以前の外部キーが残る。
 
 ### 5.2 価格比較アプリの原子的な更新 RPC
 
-`supabase/migrations/20261010010000_s1_08_atomic_price_operations.sql` は、price-memo が使う2つの `SECURITY INVOKER` RPC を追加する。どちらも `auth.uid()` と既存 RLS を使い、`authenticated` のみに実行権限を与える。
+shared-supabase-db の `supabase/migrations/20261010010000_s1_08_atomic_price_operations.sql` は、price-memo が使う2つの `SECURITY INVOKER` RPC を追加する。どちらも `auth.uid()` と既存 RLS を使い、`authenticated` のみに実行権限を与える。
 
 - `rename_price_store(p_store_id, p_name)` は所有店舗をロックし、店舗名と同じ旧名を持つ所有者の価格記録を原子的に更新する。実際に名前が変わった場合だけ記録の `updated_at` も更新し、新しい店舗行を返す。
 - `reorder_price_memo_items(p_expected_folder_ids, p_folder_ids)` は現在順（`sort_order, created_at, id`）と希望順を比較し、古い一覧なら `PM001` で失敗する。短時間のテーブル書き込みロックで他の追加・削除・並び替えと直列化し、全件を一括更新する。
@@ -203,12 +203,13 @@ DB は private スキーマ `ai_quota` のみ。FastAPI は専用ロール `ai_q
 | `ai_quota.requests` | 冪等 `request_id` 単位の試行履歴（プロンプト・画像・CSV・モデル出力は保存しない）。未知利用の `unknown_at` を保持する |
 | RPC | `claim_ai_request` / `renew_ai_lease` / `finish_ai_request`（`ai_quota_backend` のみ `EXECUTE`） |
 
-- 正本: `supabase/migrations/20261014120000_s1_06_ai_quota_foundation.sql`
+- 正本: shared-supabase-db の `supabase/migrations/20261014120000_s1_06_ai_quota_foundation.sql`
 - 仕様: [spec-ai-quota-database.md](./spec-ai-quota-database.md)
 - 未知利用ブレーカーの初期閾値は 3。同一 JST 日の未解決 `unknown_usage` だけを数え、日付境界で解除する。行は残し、日次回数は claim 日のまま。緊急停止と計測済み月額 800 円上限は維持する
+- Gemini が生成前に断った 4xx（408・499 を除く。429 を含む）は 0 トークンの失敗として記録し、ブレーカーに数えない。5xx・タイムアウト・その他は未知利用のまま
 - 適用前の読み取り専用権限 preflight: `supabase/diagnostics/preflight_ai_quota_migration_privileges.sql`。初回適用前だけ。`ai_quota_owner` または `ai_quota_backend` が既にある場合は不足として止め、マイグレーション自身も既存ロールを流用・変更しない。実行者は対象データベースの `CREATE` を owner ロールへ一時付与できる必要があり、読み取り専用のカタログ確認はその付与の成功を完全には証明できない。`rolcreaterole` や `CREATE WITH GRANT OPTION` だけでは本番適用を証明できない。このSQLは初回適用前の読み取り専用確認であり、hosted DBへの適用経路ではない。現行の本番deployは `verify_s1_06_ai_quota_integrity.sql` を含む読み取り専用integrityを実行する。hosted migrationの適用はshared-supabase-dbのWriter運用に従い、preflight成功は適用を証明しない
 - 本番読み取り専用検証: `supabase/diagnostics/verify_s1_06_ai_quota_integrity.sql`（deploy workflowでS1-08/S1-F01と併走）
-- 隔離 SQL テスト: `scripts/run-ai-quota-sql-tests.sh`
+- 隔離 SQL テスト: shared-supabase-db の `npm run test:sql:ai-quota`
 - `ai_quota_backend` のパスワードは、認可された Supabase データベース管理者の psql で `\password ai_quota_backend` を実行し、エコーなしプロンプトで設定する。入力した値はセキュアなエディタで VPS の `.env.ai-quota`（`0600`）へ直接書き写す。シェルコマンド、SQL 履歴、ログ、リポジトリ、GitHub または VPS のデプロイ用環境変数には置かない。手順は [spec-ai-quota-database.md](./spec-ai-quota-database.md)
 
 ### 5.4 S1 F-01 テーブル権限
@@ -223,7 +224,7 @@ DB は private スキーマ `ai_quota` のみ。FastAPI は専用ロール `ai_q
 
 `20261016100000_delete_my_price_memo_data.sql` は `public.delete_my_price_memo_data()` を追加する。引数を受け取らず `auth.uid()` がNULLなら拒否し、`SECURITY INVOKER` と既存RLSのもとで本人の `price_memo_items`、`price_records`、`price_folders`、`price_stores` だけを1回のRPC内で削除する。Authアカウント、レシート関連テーブル、他ユーザーの行は対象外。`PUBLIC`、`anon`、`service_role` の実行権限を取り消し、`authenticated` のみに付与する。
 
-- 隔離SQLテスト: `scripts/run-price-memo-data-deletion-sql-tests.sh`。名前が指定条件に一致するlocalhost上の新規使い捨てPostgreSQL DBだけで実行する。ユーザー分離、未認証拒否、途中失敗のロールバック、Auth/receiptデータの維持、空データの成功、関数権限を確認する。
+- 隔離SQLテスト: shared-supabase-db の `npm run test:sql:data-deletion`。名前が指定条件に一致するlocalhost上の新規使い捨てPostgreSQL DBだけで実行する。ユーザー分離、未認証拒否、途中失敗のロールバック、Auth/receiptデータの維持、空データの成功、関数権限を確認する。
 - 本マイグレーションを本番へ適用する場合はshared-supabase-dbのmigration運用に従う。price-memo側のUIを利用する前に、このmigrationが反映済みであることを確認する。
 
 ### 5.6 price-memo Private Broadcast 通知
@@ -233,7 +234,7 @@ DB は private スキーマ `ai_quota` のみ。FastAPI は専用ロール `ai_q
 - `realtime.messages` に `authenticated` / `extension='broadcast'` / `auth.uid()` とtopic完全一致のSELECTポリシーのみ追加。クライアント送信権限、対象表Publication、既存RLS変更、Realtimeの全体Public access設定変更は行わない
 - 4表の行triggerはINSERT/UPDATE/DELETEを処理し、所有者変更では旧・新ユーザーへ通知。フォルダCASCADEと `delete_my_price_memo_data()` の削除も子表を含め通知
 - `realtime.send()` の失敗はSQLSTATEを警告記録して元のDMLを継続。切断・欠落時の再取得はprice-memo側の責務
-- 隔離SQLテスト: `scripts/run-price-memo-private-broadcast-sql-tests.sh`。実Supabase RealtimeサーバーとのWebSocket結合テストではない
+- 隔離SQLテスト: shared-supabase-db の `npm run test:sql:private-broadcast`。実Supabase RealtimeサーバーとのWebSocket結合テストではない
 - 本マイグレーションを本番へ適用する場合はshared-supabase-dbのmigration運用に従う。本番適用前にRealtime設定・既存policy・権限とprice-memo側private購読を確認する。ロールバックは通知trigger・関数・policyを削除するforward migrationで行う
 
 ---
@@ -280,7 +281,6 @@ DB は private スキーマ `ai_quota` のみ。FastAPI は専用ロール `ai_q
 | GitHub Actions | `main` push / `workflow_dispatch` で quality、固定SHAのshared Reader gate、読み取り専用integrityの後にGHCR pushとVPS deploy。migrationは適用しない |
 | 共有DB運用 | hosted Dev/ProdのReader確認、Writer identity probe、承認付きmigration適用は `shared-supabase-db` の手動workflow。receipt-managerに本番apply/bootstrap workflowはない |
 | 品質チェック | リポジトリルートで `npm run check` |
-| Supabase CLI | hosted inventoryとDev/Prod Writer適用は `shared-supabase-db` が所有。receipt-manager の `db:plan` はReader workflowへ案内し、`db:list` はローカルmigrationファイルのみ表示。`db:push` は停止 |
 
 ※ `gspread` は依存に残っているが、アプリ本体からは未使用。
 
@@ -293,23 +293,21 @@ DB は private スキーマ `ai_quota` のみ。FastAPI は専用ロール `ai_q
 リポジトリルート:
 
 ```bash
-npm run dev
-# FRONT: Vite（frontend）
-# BACK:  uv run uvicorn app.main:app --reload（backend）
+npm run dev   # scripts/dev.sh: Vite :5174 と uvicorn :8000 を同時に起動し、片方が止まるかCtrl+Cで両方止める
+npm run check # scripts のテスト、frontend の lint・test・build、backend の ruff・unittest
 ```
 
 - 開発環境は Vite `5174` → FastAPI `8000` の固定構成。UI検証もこの開発サーバーで行う
-- `scripts/worktree.sh remove` は確認プロンプト前と削除直前に `/proc` のcwdを検査し、対象worktree内の稼働プロセスや検査不能な同一ユーザーPIDがあれば削除を拒否する。cwdを読めず関連を確認できないPIDは検出限界として扱う。詳細は [worktree-development.md](./worktree-development.md)
-- `npm run dev` は起動前に、固定された開発Supabase refとVite・backend双方の実効URLを照合。URLのプロセス環境変数上書き、Viteの優先dotenvファイル、backend dotenv内の不一致・曖昧な設定では値を表示せず停止
+- `npm run dev` は起動前に `scripts/check_dev_target.py` で、frontend（Viteの読み込み順で最後に効く値）とbackendのSupabase URLが固定の開発プロジェクトを指しているかを確認する。シェルでURLを上書きしている場合や本番を指している場合は、値を表示せずに止まる
 - ブラウザからの API 呼び出しは同一オリジンの `/api`（Vite / nginx 経由）のみ。FastAPI は CORS を有効化しない
-- Dev DB 計画確認: `shared-supabase-db` の[Reader専用workflow](https://github.com/nakakonakako/shared-supabase-db/actions/workflows/db-check.yml)（`target=dev`）が正式経路。`npm run db:plan` はこのworkflowへ案内し、ローカルからDB履歴を確認しない。`npm run db:list` はreceipt-manager内のファイル一覧のみを表示
-- Dev/Prod DB migrationの正本と適用: `shared-supabase-db` がhosted migration inventoryを所有し、Reader workflow（`db-check.yml`）で確認、Environment承認付きのWriter workflowでDev/Prodへ適用する。Writer enable flagは廃止済みで、Dev/ProdのPENDING実適用は2026-11-23に成功。receipt-managerはアプリ開発とDB契約検証を担当し、旧 `npm run db:push` は停止
+- Dev DB 計画確認: `shared-supabase-db` の[Reader専用workflow](https://github.com/nakakonakako/shared-supabase-db/actions/workflows/db-check.yml)（`target=dev`）で確認する
+- Dev/Prod DB migrationの正本と適用: `shared-supabase-db` がhosted migration inventoryを所有し、Reader workflow（`db-check.yml`）で確認、Environment承認付きのWriter workflowでDev/Prodへ適用する。Writer enable flagは廃止済みで、Dev/ProdのPENDING実適用は2026-11-23に成功。receipt-managerはアプリ開発とDB契約（`db-contracts/`）を担当する
 
 ### 7.2 環境変数
 
 開発エージェントは Claude Code のみを使い、Codex・Cursor への委譲は行わない。ブラウザーを利用できない場合は UI 検証を未確認として報告する。
 
-追加worktreeの保存先、開発設定のsymlink、依存関係セットアップの手順は [worktree-development.md](./worktree-development.md) を参照。`.env.ai-quota`、CA、service account、本番設定は標準worktreeセットアップの対象外。
+開発設定は `~/.config/receipt-manager/development/` に置き、Git管理しない。`scripts/worktree.sh create <task> --branch <branch>` で `~/worktrees/receipt-manager/<task>` にworktreeを作り、`frontend/.env` などをそこへのsymlinkにして、frontendとbackendの依存関係を入れる。既存のworktreeは `scripts/worktree.sh setup <path>`、削除は `git worktree remove`。`.env.ai-quota`、CA、service account、本番設定はリンクしない。
 
 **フロント（`frontend/.env`、Docker ビルド時に焼込）**
 
@@ -370,9 +368,9 @@ receipt-manager/
 │       ├── main.py
 │       ├── schemas/
 │       └── services/      # gemini, supabase, csv
-├── supabase/migrations/
-├── supabase/diagnostics/
-├── supabase/tests/ai_quota/
+├── supabase/diagnostics/  # 本番deploy時の読み取り専用診断SQL
+├── db-contracts/          # shared-supabase-dbが検証するアプリDB契約
+├── scripts/               # dev.sh / worktree.sh / deploy用の検査
 ├── nginx-config/
 ├── docs/              # 本ドキュメント群
 └── docker-compose.production.yml
@@ -388,7 +386,6 @@ receipt-manager/
 | [spec-split-receipt-and-unit-price.md](./spec-split-receipt-and-unit-price.md) | A/B 分離・メモ削除・カテゴリ方針 |
 | [planned-history-category-filter.md](./planned-history-category-filter.md) | 予定: 履歴の分類フィルタ構想 |
 | [spec-ai-quota-database.md](./spec-ai-quota-database.md) | Gemini 利用枠 DB と FastAPI の3エンドポイント統合 |
-| [spec-worktree-runtime.md](./spec-worktree-runtime.md) | worktree仮想環境管理と開発DB dry-run |
 | [spec-price-memo-realtime.md](./spec-price-memo-realtime.md) | price-memo向けPrivate Broadcast通知のtopic・認可・trigger契約 |
 
 新規の仕様・設計メモを足したら、上記索引と本節にも行を追加する。
@@ -400,6 +397,7 @@ receipt-manager/
 | 日付 | 内容 |
 |------|------|
 | 2026-11-29 | デザイン方針 `DESIGN.md` を追加し、frontend-designプラグインをリポジトリで有効化。画面内の絵文字と手書きSVGをLucideアイコンに置き換え（CSVプリセットの保存値は絵文字のまま） |
+| 2026-11-29 | 開発用スクリプトを整理。migration・隔離SQLテストの重複、停止済みの `db:*` コマンド、Cursor向けのworktree管理を削除し、`scripts/dev.sh`・`scripts/worktree.sh`・`scripts/check_dev_target.py` にまとめた |
 | 2026-11-29 | アプリ名を「AI家計簿」に統一し、ホーム画面用アイコン・favicon・Web App Manifestを追加 |
 | 2026-11-29 | デプロイ後にホーム画面のアプリが古い版のまま残る問題に対し、HTMLの再検証キャッシュ、`/version.json` による新しい版の検知と再読み込みを追加 |
 | 2026-11-29 | レシート撮影をページ内カメラに一本化し、撮るたびに逐次キューで解析。撮影直後のプレビューと撮り直しを追加し、確認画面の保存・スキップ結果は通知ではなく画面内に表示 |

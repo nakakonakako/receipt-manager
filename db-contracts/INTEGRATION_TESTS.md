@@ -16,7 +16,7 @@
 - RPC実動作: `claim_ai_request`のgranted/rejected/idempotent、user/global daily limits、同時実行・緊急停止・monthly cap・unknown usage breaker、request idempotency
 - `renew_ai_lease`のactive/expiry判定、`finish_ai_request`のusage有無・token/cost精算・finish conflictと再試行
 - 並行claimの直列化と単一grant、DB例外/DB未設定時のfail-closed、AI quota障害がAI以外のAPIを停止しないこと
-- `settings` singletonとdefaults/check constraints、`requests`状態とtoken/usage shape、未知利用部分indexとそのpredicate。既存の`supabase/tests/ai_quota/`隔離SQL suiteを継続し、使い捨てクラスタだけで実行する
+- `settings` singletonとdefaults/check constraints、`requests`状態とtoken/usage shape、未知利用部分indexとそのpredicate。shared-supabase-db の`supabase/tests/ai_quota/`隔離SQL suiteを継続し、使い捨てクラスタだけで実行する
 
 ## v1と既存診断の保証範囲
 
@@ -45,11 +45,11 @@ v1では以下を契約として検証できない。検証済みの代替条件
 - Supabase Python clientのCRUD / select / join: `backend/app/services/supabase_service.py`
 - 要確認の型注釈不一致: `backend/app/main.py`のDELETE path parameterはUUID文字列を受ける一方、`supabase_service.py`の`delete_receipt` / `delete_csv_transaction`は`int`注釈。DB列はmigration上uuidで、今回はアプリコードを変更せず契約もuuidとして宣言
 - AI quota接続・許可RPC・bind parameter SQL: `backend/app/services/ai_quota_db.py`; configは`backend/app/services/ai_quota_config.py`
-- public table columns / 初期RLS / Auth FK / ACL: `supabase/migrations/20260824183225_remote_schema.sql`
-- receipt itemの旧column削除: `supabase/migrations/20260825100000_remove_memo_and_is_comparable.sql`
-- receipt owner composite FK / unique: `supabase/migrations/20261009010000_owner_composite_foreign_keys.sql`
-- public table over-privilege revoke: `supabase/migrations/20261015120000_s1_f01_revoke_excess_table_privileges.sql`; read-only check: `supabase/diagnostics/verify_s1_f01_acl_integrity.sql`
-- AI quota schema, tables, RPCs, grants: `supabase/migrations/20261014120000_s1_06_ai_quota_foundation.sql`; read-only check: `supabase/diagnostics/verify_s1_06_ai_quota_integrity.sql`; isolated SQL: `supabase/tests/ai_quota/`
+- public table columns / 初期RLS / Auth FK / ACL: shared-supabase-db の `supabase/migrations/20260824183225_remote_schema.sql`
+- receipt itemの旧column削除: shared-supabase-db の `supabase/migrations/20260825100000_remove_memo_and_is_comparable.sql`
+- receipt owner composite FK / unique: shared-supabase-db の `supabase/migrations/20261009010000_owner_composite_foreign_keys.sql`
+- public table over-privilege revoke: shared-supabase-db の `supabase/migrations/20261015120000_s1_f01_revoke_excess_table_privileges.sql`; read-only check: `supabase/diagnostics/verify_s1_f01_acl_integrity.sql`
+- AI quota schema, tables, RPCs, grants: shared-supabase-db の `supabase/migrations/20261014120000_s1_06_ai_quota_foundation.sql`; read-only check: `supabase/diagnostics/verify_s1_06_ai_quota_integrity.sql`; isolated SQL: `supabase/tests/ai_quota/`
 - App-level quota orchestration and actual endpoint use: `backend/app/services/ai_quota_guard.py`, `backend/app/main.py`
 
 契約形式検証にはshared-supabase-db commit `0b85bc11ef7e23011204cc4d59509de38dab4d95`の検証器を固定SHAで使用する。形式検証のみであり、DB接続やcatalog verificationの結果ではない。
