@@ -57,7 +57,7 @@ export const RegisterPage = () => {
         )}
       </div>
 
-      <p className="text-center text-sm text-[var(--rm-text-muted)]">
+      <p className="text-center text-sm text-[var(--rm-text-muted)] lg:hidden">
         {inputType === 'camera' && (
           <>
             カメラで撮影したレシート画像から
