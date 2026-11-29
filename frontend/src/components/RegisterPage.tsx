@@ -3,48 +3,43 @@ import { ReceiptUploader } from '@/features/receipt/components/ReceiptUploader'
 import { CsvUploader } from '@/features/csv/components/CsvUploader'
 import { ManualRegister } from '@/features/receipt/components/ManualRegister'
 
+type InputType = 'camera' | 'manual' | 'csv'
+
+const INPUT_TYPES: { key: InputType; label: string }[] = [
+  { key: 'camera', label: 'レシート撮影' },
+  { key: 'manual', label: '手動入力' },
+  { key: 'csv', label: 'CSV読込' },
+]
+
 export const RegisterPage = () => {
-  const [inputType, setInputType] = useState<'camera' | 'csv' | 'manual'>(
-    'camera'
-  )
+  const [inputType, setInputType] = useState<InputType>('camera')
 
   return (
     <div className="space-y-6">
-      <div className="flex rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-1 shadow-sm">
-        <button
-          onClick={() => setInputType('camera')}
-          aria-pressed={inputType === 'camera'}
-          className={`min-h-11 flex-1 rounded-lg px-2 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
-            inputType === 'camera'
-              ? 'bg-[var(--rm-surface)] text-[var(--rm-primary)] shadow-sm'
-              : 'text-[var(--rm-text-secondary)] hover:bg-white/70 hover:text-[var(--rm-text-primary)]'
-          }`}
-        >
-          レシート撮影
-        </button>
-        <button
-          onClick={() => setInputType('manual')}
-          aria-pressed={inputType === 'manual'}
-          className={`min-h-11 flex-1 rounded-lg px-2 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
-            inputType === 'manual'
-              ? 'bg-[var(--rm-surface)] text-[var(--rm-primary)] shadow-sm'
-              : 'text-[var(--rm-text-secondary)] hover:bg-white/70 hover:text-[var(--rm-text-primary)]'
-          }`}
-        >
-          手動入力
-        </button>
-
-        <button
-          onClick={() => setInputType('csv')}
-          aria-pressed={inputType === 'csv'}
-          className={`min-h-11 flex-1 rounded-lg px-2 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
-            inputType === 'csv'
-              ? 'bg-[var(--rm-surface)] text-[var(--rm-primary)] shadow-sm'
-              : 'text-[var(--rm-text-secondary)] hover:bg-white/70 hover:text-[var(--rm-text-primary)]'
-          }`}
-        >
-          CSV読込
-        </button>
+      <div className="relative flex rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-1 shadow-sm">
+        {/* 選択中の白い面を滑らせて移す */}
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-lg bg-[var(--rm-surface)] shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
+          style={{
+            transform: `translateX(${INPUT_TYPES.findIndex((type) => type.key === inputType) * 100}%)`,
+          }}
+        />
+        {INPUT_TYPES.map((type) => (
+          <button
+            key={type.key}
+            type="button"
+            onClick={() => setInputType(type.key)}
+            aria-pressed={inputType === type.key}
+            className={`relative min-h-11 flex-1 rounded-lg px-2 py-2 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+              inputType === type.key
+                ? 'text-[var(--rm-primary)]'
+                : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)]'
+            }`}
+          >
+            {type.label}
+          </button>
+        ))}
       </div>
 
       <div className="rm-card min-w-0 p-3 sm:p-5">

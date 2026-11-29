@@ -62,7 +62,7 @@ export const ReceiptUploader: React.FC = () => {
     <div
       className={
         isWide
-          ? 'min-h-0 space-y-6 overflow-y-auto pr-1'
+          ? '-mx-1.5 min-h-0 space-y-6 overflow-y-auto px-1.5 py-1.5 -my-1.5'
           : 'mx-auto max-w-2xl space-y-6 p-1 sm:p-2'
       }
     >

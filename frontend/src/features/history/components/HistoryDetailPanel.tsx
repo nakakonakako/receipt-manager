@@ -69,13 +69,9 @@ export const HistoryDetailPanel: React.FC<HistoryDetailPanelProps> = ({
 
   return (
     <section aria-labelledby="history-detail-title" className="flex min-h-0 flex-col">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="rm-amount text-sm text-[var(--rm-text-muted)]">{receipt.date}</p>
-          <h2 id="history-detail-title" className="mt-0.5 break-words text-lg font-bold text-[var(--rm-text-primary)]">
-            {receipt.store_name}
-          </h2>
-        </div>
+      {/* 店名が長くても操作と重ならないよう、操作は日付の行に置き、店名は全幅で折り返す */}
+      <div className="flex items-center justify-between gap-3">
+        <p className="rm-amount text-sm text-[var(--rm-text-muted)]">{receipt.date}</p>
         <div className="flex shrink-0 gap-2">
           <button
             type="button"
@@ -95,6 +91,9 @@ export const HistoryDetailPanel: React.FC<HistoryDetailPanelProps> = ({
           </button>
         </div>
       </div>
+      <h2 id="history-detail-title" className="mt-1 break-words text-lg font-bold text-[var(--rm-text-primary)] [overflow-wrap:anywhere]">
+        {receipt.store_name}
+      </h2>
 
       <ul className="mt-4 min-h-0 flex-1 divide-y divide-[var(--rm-border-subtle)] overflow-y-auto border-t border-[var(--rm-border-subtle)]">
         {receipt.receipt_items.map((item) => (

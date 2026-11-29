@@ -93,6 +93,7 @@ const AccountMenu: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
 
 export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
   const [activeTab, setActiveTab] = useState<TabKey>('register')
+  const activeIndex = TABS.findIndex((tab) => tab.key === activeTab)
 
   return (
     <div className="flex h-dvh overflow-hidden bg-[var(--rm-canvas)]">
@@ -103,7 +104,13 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
             <Brand />
           </h1>
         </div>
-        <nav aria-label="メインナビゲーション" className="flex flex-1 flex-col gap-1 px-3">
+        <nav aria-label="メインナビゲーション" className="relative flex flex-1 flex-col gap-1 px-3">
+          {/* 選択中の背景は項目の間を滑らせて移す（1項目 44px + 間隔 4px） */}
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-3 top-0 h-11 rounded-md bg-[var(--rm-primary-subtle)] transition-transform duration-200 ease-out motion-reduce:transition-none"
+            style={{ transform: `translateY(${activeIndex * 48}px)` }}
+          />
           {TABS.map(({ key, label, Icon }) => {
             const isActive = activeTab === key
             return (
@@ -112,9 +119,9 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => setActiveTab(key)}
-                className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+                className={`relative flex h-11 shrink-0 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
                   isActive
-                    ? 'bg-[var(--rm-primary-subtle)] text-[var(--rm-primary)]'
+                    ? 'text-[var(--rm-primary)]'
                     : 'text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] hover:text-[var(--rm-text-primary)]'
                 }`}
               >
@@ -124,16 +131,16 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
             )
           })}
         </nav>
-        <div className="border-t border-[var(--rm-border-subtle)] px-4 py-4">
-          <p className="truncate text-xs text-[var(--rm-text-muted)]" title={email}>
+        <div className="border-t border-[var(--rm-border-subtle)] px-3 py-3">
+          <p className="truncate px-3 py-1 text-xs text-[var(--rm-text-muted)]" title={email}>
             {email}
           </p>
           <button
             type="button"
             onClick={onLogout}
-            className="-ml-2 mt-2 flex min-h-9 items-center gap-2 rounded-md px-2 text-sm font-semibold text-[var(--rm-text-secondary)] hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+            className="mt-1 flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold text-[var(--rm-text-secondary)] hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
           >
-            <LogOut aria-hidden="true" className="h-4 w-4" />
+            <LogOut aria-hidden="true" className="h-5 w-5" />
             ログアウト
           </button>
         </div>
@@ -153,7 +160,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
             activeTab === 'chat' ? 'flex flex-col' : 'overflow-y-auto rm-scrollbar-stable'
           }`}
         >
-          <div className={`mx-auto w-full max-w-6xl ${activeTab === 'chat' ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
+          <div className={`mx-auto w-full max-w-screen-2xl ${activeTab === 'chat' ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
             {activeTab === 'register' && <RegisterPage />}
             {activeTab === 'history' && <HistoryPage />}
             {activeTab === 'chat' && <ChatInterface />}
@@ -163,8 +170,13 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
 
         <nav
           aria-label="メインナビゲーション"
-          className="grid shrink-0 grid-cols-4 border-t border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
+          className="relative grid shrink-0 grid-cols-4 border-t border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
         >
+          <span
+            aria-hidden="true"
+            className="absolute -top-px left-0 h-0.5 w-1/4 bg-[var(--rm-primary)] transition-transform duration-200 ease-out motion-reduce:transition-none"
+            style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          />
           {TABS.map(({ key, shortLabel, Icon }) => {
             const isActive = activeTab === key
             return (
@@ -173,7 +185,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => setActiveTab(key)}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
                   isActive ? 'text-[var(--rm-primary)]' : 'text-[var(--rm-text-muted)]'
                 }`}
               >
