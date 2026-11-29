@@ -129,7 +129,7 @@ body {
 .rm-scrollbar-stable {
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: var(--rm-border) transparent;
+  scrollbar-color: var(--rm-border-field) transparent;
 }
 
 /* iOS WebKit can add date input padding outside its specified width. */
