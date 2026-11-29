@@ -1,38 +1,51 @@
 @import 'tailwindcss';
+@import '@fontsource/biz-udpgothic/400.css';
+@import '@fontsource/biz-udpgothic/700.css';
 @plugin "@tailwindcss/typography";
 
 :root {
   color-scheme: light;
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
+  font-family: 'BIZ UDPGothic', ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-synthesis: none;
 
-  --rm-canvas: #f6f4f0;
+  /* DESIGN.md: thermal-paper white, printed ink, one navy for actions. */
+  --rm-canvas: #f4f6f7;
   --rm-surface: #ffffff;
-  --rm-surface-subtle: #faf9f7;
-  --rm-surface-muted: #f5f5f4;
-  --rm-text-primary: #1c1917;
-  --rm-text-secondary: #57534e;
-  --rm-text-muted: #716a64;
-  --rm-border: #d6d3d1;
-  --rm-border-subtle: #e7e5e4;
-  --rm-focus: #2563eb;
-  --rm-receipt: #2563eb;
-  --rm-receipt-subtle: #eff6ff;
-  --rm-csv: #15803d;
-  --rm-csv-subtle: #f0fdf4;
-  --rm-danger: #b91c1c;
-  --rm-danger-subtle: #fef2f2;
-  --rm-warning: #a16207;
-  --rm-warning-subtle: #fffbeb;
-  --rm-success: #15803d;
-  --rm-info: #0369a1;
+  --rm-surface-subtle: #f8f9fa;
+  --rm-surface-muted: #eef1f3;
+  --rm-surface-strong: #e3e7ea;
+  --rm-text-primary: #1e2326;
+  --rm-text-secondary: #4a525c;
+  --rm-text-muted: #5b6470;
+  --rm-border: #c9d0d6;
+  --rm-border-subtle: #d9dee2;
+  /* Input boundaries need 3:1 against white (WCAG 1.4.11). */
+  --rm-border-field: #87919b;
+  --rm-scrim: rgb(30 35 38 / 0.55);
+
+  --rm-primary: #1d4f91;
+  --rm-primary-hover: #173f75;
+  --rm-primary-strong: #143766;
+  --rm-primary-subtle: #e8eff8;
+  --rm-primary-border: #b8c9e2;
+  --rm-focus: #1d4f91;
+
+  --rm-danger: #b42318;
+  --rm-danger-hover: #912018;
+  --rm-danger-subtle: #fdeceb;
+  --rm-danger-border: #f0c4bf;
+  --rm-success: #1f7a4d;
+  --rm-success-subtle: #e9f5ef;
+  --rm-warning: #8a5a00;
+  --rm-warning-subtle: #fdf4e3;
+  --rm-warning-border: #ecd5a8;
 
   --rm-radius-control: 6px;
-  --rm-radius-card: 10px;
+  --rm-radius-card: 12px;
   --rm-radius-panel: 12px;
-  --rm-shadow-raised: 0 1px 3px rgb(28 25 23 / 0.08);
-  --rm-shadow-popover: 0 8px 24px rgb(28 25 23 / 0.12);
+  --rm-shadow-raised: 0 1px 2px rgb(30 35 38 / 0.06);
+  --rm-shadow-popover: 0 8px 24px rgb(30 35 38 / 0.14);
 }
 
 body {
@@ -53,6 +66,11 @@ body {
 }
 
 @layer components {
+  .rm-amount {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
   .rm-card {
     border: 1px solid var(--rm-border-subtle);
     border-radius: var(--rm-radius-panel);
@@ -62,7 +80,7 @@ body {
 
   .rm-field {
     min-height: 40px;
-    border: 1px solid var(--rm-border);
+    border: 1px solid var(--rm-border-field);
     border-radius: var(--rm-radius-control);
     background: var(--rm-surface);
     color: var(--rm-text-primary);
@@ -111,7 +129,7 @@ body {
 .rm-scrollbar-stable {
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: #8b8580 transparent;
+  scrollbar-color: var(--rm-border) transparent;
 }
 
 /* iOS WebKit can add date input padding outside its specified width. */

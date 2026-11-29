@@ -12,7 +12,7 @@ export const Input: React.FC<InputProps> = ({
   const generatedId = useId()
   const inputId = props.id ?? generatedId
   const inputClassName = [
-    'rm-field w-full px-3 py-2 focus:border-blue-600',
+    'rm-field w-full px-3 py-2 focus:border-[var(--rm-primary)]',
     className,
   ]
     .filter(Boolean)
@@ -21,7 +21,7 @@ export const Input: React.FC<InputProps> = ({
   if (label) {
     return (
       <div>
-        <label htmlFor={inputId} className="block text-sm font-medium text-stone-700 mb-1">
+        <label htmlFor={inputId} className="block text-sm font-medium text-[var(--rm-text-secondary)] mb-1">
           {label}
         </label>
         <input id={inputId} className={inputClassName} {...props} />

@@ -62,7 +62,7 @@ export const ReceiptUploader: React.FC = () => {
               onChange={() => setIsCombineMode(!isCombineMode)}
             />
             <div
-              className={`block h-7 w-12 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'bg-[var(--rm-receipt)]' : 'bg-stone-300'}`}
+              className={`block h-7 w-12 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'bg-[var(--rm-primary)]' : 'bg-[var(--rm-border)]'}`}
             ></div>
             <div
               className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${isCombineMode ? 'translate-x-5' : ''}`}
@@ -77,7 +77,7 @@ export const ReceiptUploader: React.FC = () => {
       <div className="flex flex-col sm:flex-row gap-4">
         <button
           onClick={() => setIsInPageCameraOpen(true)}
-          className={`flex min-h-36 flex-1 flex-col items-center justify-center gap-2 rounded-xl border p-5 text-center text-[var(--rm-receipt)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-receipt)] bg-[var(--rm-receipt-subtle)] hover:bg-blue-100' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
+          className={`flex min-h-36 flex-1 flex-col items-center justify-center gap-2 rounded-xl border p-5 text-center text-[var(--rm-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
         >
           <Camera aria-hidden="true" className="h-9 w-9" strokeWidth={1.75} />
           <span className="font-semibold text-[var(--rm-text-primary)]">カメラで撮影</span>
@@ -87,7 +87,7 @@ export const ReceiptUploader: React.FC = () => {
         </button>
 
         <label
-          className={`flex min-h-36 flex-1 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-5 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-receipt)] bg-[var(--rm-receipt-subtle)] hover:bg-blue-100' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
+          className={`flex min-h-36 flex-1 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-5 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
         >
           <FolderOpen aria-hidden="true" className="h-9 w-9 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
           <span className="font-semibold text-[var(--rm-text-primary)]">ファイルを選択</span>
@@ -109,7 +109,7 @@ export const ReceiptUploader: React.FC = () => {
         <div className="flex justify-center border-t border-[var(--rm-border-subtle)] pt-4 sm:justify-end">
           <button
             onClick={handleRetryPending}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[var(--rm-receipt)] px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[var(--rm-primary)] px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
             {hasFailedTask ? '失敗した分を再解析' : '解析を開始'}
           </button>
@@ -130,7 +130,7 @@ export const ReceiptUploader: React.FC = () => {
                   className="h-14 w-14 rounded-lg border border-[var(--rm-border-subtle)] object-cover sm:h-16 sm:w-16"
                 />
                 {task.previewUrls.length > 1 && (
-                  <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--rm-surface)] bg-[var(--rm-receipt)] text-xs font-semibold text-white shadow-sm">
+                  <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--rm-surface)] bg-[var(--rm-primary)] text-xs font-semibold text-white shadow-sm">
                     {task.previewUrls.length}
                   </span>
                 )}
@@ -150,12 +150,12 @@ export const ReceiptUploader: React.FC = () => {
                     </span>
                   )}
                   {task.status === 'analyzing' && (
-                    <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-receipt-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--rm-receipt)]">
+                    <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-primary-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--rm-primary)]">
                       解析中...
                     </span>
                   )}
                   {task.status === 'success' && (
-                    <span className="inline-block whitespace-nowrap rounded-md bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-900">
+                    <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-success-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--rm-success)]">
                       解析完了 ({task.results.length}枚検出)
                     </span>
                   )}
@@ -187,7 +187,7 @@ export const ReceiptUploader: React.FC = () => {
               {task.status === 'success' && (
                 <button
                   onClick={() => handleStartEdit(task.id)}
-                  className="flex min-h-11 w-full items-center justify-center gap-1 rounded-md bg-[var(--rm-receipt)] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:w-auto"
+                  className="flex min-h-11 w-full items-center justify-center gap-1 rounded-md bg-[var(--rm-primary)] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:w-auto"
                 >
                   確認・登録
                 </button>

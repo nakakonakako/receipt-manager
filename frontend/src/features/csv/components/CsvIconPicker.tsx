@@ -15,7 +15,7 @@ export const CsvIconPicker: React.FC<CsvIconPickerProps> = ({
   return (
     <div>
       <div className="flex items-center gap-3 mb-3">
-        <div className="w-12 h-12 shrink-0 flex items-center justify-center bg-gray-50 border border-gray-200 rounded-lg text-[var(--rm-text-primary)]">
+        <div className="w-12 h-12 shrink-0 flex items-center justify-center bg-[var(--rm-surface-subtle)] border border-[var(--rm-border-subtle)] rounded-lg text-[var(--rm-text-primary)]">
           <PresetIcon value={value} size={24} />
         </div>
         <span className="text-sm text-[var(--rm-text-muted)] font-medium">
@@ -40,8 +40,8 @@ export const CsvIconPicker: React.FC<CsvIconPickerProps> = ({
               onClick={() => onChange(option)}
               className={`aspect-square flex items-center justify-center rounded-lg border transition-colors text-[var(--rm-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
                 isSelected
-                  ? 'bg-blue-100 border-blue-300'
-                  : 'bg-white border-gray-200 hover:bg-gray-50'
+                  ? 'bg-[var(--rm-primary-subtle)] border-[var(--rm-primary-border)]'
+                  : 'bg-white border-[var(--rm-border-subtle)] hover:bg-[var(--rm-surface-subtle)]'
               }`}
             >
               <Icon aria-hidden="true" className="h-5 w-5" />
