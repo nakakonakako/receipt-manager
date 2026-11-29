@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from app.services.ai_quota_db import AiQuotaDatabase
+from google.genai import errors as genai_errors
 from app.services.ai_usage import GeminiOutputError, TokenUsage
 
 logger = logging.getLogger(__name__)
@@ -36,6 +37,23 @@ RENEW_INTERVAL_SECONDS = 30
 FINISH_ATTEMPTS = 3
 FINISH_RETRY_DELAY_SECONDS = 0.2
 DRAIN_TIMEOUT_SECONDS = 130
+
+
+# Gemini が生成の前に断った 4xx はトークンを消費しないので、未知利用ではなく
+# 0 トークンの失敗として記録する。408（タイムアウト）と 499（キャンセル）は
+# 処理の途中で止まった可能性があるため、5xx などと同じく未知利用のままにする。
+_UNKNOWN_CLIENT_ERROR_CODES = frozenset({408, 499})
+
+
+def _is_rejected_before_generation(exc: BaseException) -> bool:
+    if not isinstance(exc, genai_errors.ClientError):
+        return False
+    code = exc.code
+    return (
+        type(code) is int
+        and 400 <= code < 500
+        and code not in _UNKNOWN_CLIENT_ERROR_CODES
+    )
 
 
 class AiQuotaDenied(Exception):
@@ -115,6 +133,11 @@ class AiQuotaGuard:
             return value
         except GeminiOutputError as exc:
             usage = exc.usage
+            succeeded = False
+            raise
+        except genai_errors.ClientError as exc:
+            if _is_rejected_before_generation(exc):
+                usage = TokenUsage(True, 0, 0, 0)
             succeeded = False
             raise
         finally:
