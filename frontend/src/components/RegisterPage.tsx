@@ -16,7 +16,7 @@ export const RegisterPage = () => {
           aria-pressed={inputType === 'camera'}
           className={`min-h-11 flex-1 rounded-lg px-2 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
             inputType === 'camera'
-              ? 'bg-[var(--rm-surface)] text-[var(--rm-receipt)] shadow-sm'
+              ? 'bg-[var(--rm-surface)] text-[var(--rm-primary)] shadow-sm'
               : 'text-[var(--rm-text-secondary)] hover:bg-white/70 hover:text-[var(--rm-text-primary)]'
           }`}
         >
@@ -27,7 +27,7 @@ export const RegisterPage = () => {
           aria-pressed={inputType === 'manual'}
           className={`min-h-11 flex-1 rounded-lg px-2 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
             inputType === 'manual'
-              ? 'bg-[var(--rm-surface)] text-[var(--rm-receipt)] shadow-sm'
+              ? 'bg-[var(--rm-surface)] text-[var(--rm-primary)] shadow-sm'
               : 'text-[var(--rm-text-secondary)] hover:bg-white/70 hover:text-[var(--rm-text-primary)]'
           }`}
         >
@@ -39,7 +39,7 @@ export const RegisterPage = () => {
           aria-pressed={inputType === 'csv'}
           className={`min-h-11 flex-1 rounded-lg px-2 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
             inputType === 'csv'
-              ? 'bg-[var(--rm-surface)] text-[var(--rm-csv)] shadow-sm'
+              ? 'bg-[var(--rm-surface)] text-[var(--rm-primary)] shadow-sm'
               : 'text-[var(--rm-text-secondary)] hover:bg-white/70 hover:text-[var(--rm-text-primary)]'
           }`}
         >

@@ -200,7 +200,7 @@ export const HistoryReceiptItems: React.FC<HistoryReceiptItemsProps> = ({
                   <Button
                     variant="danger"
                     onClick={() => handleDeleteItem(index)}
-                    className="px-2.5 py-1 text-xs font-bold !bg-[var(--rm-surface)] !text-[var(--rm-danger)] border border-red-200 hover:!bg-[var(--rm-danger-subtle)]"
+                    className="px-2.5 py-1 text-xs font-bold !bg-[var(--rm-surface)] !text-[var(--rm-danger)] border border-[var(--rm-danger-border)] hover:!bg-[var(--rm-danger-subtle)]"
                   >
                     <X aria-hidden="true" className="h-4 w-4" />
                   </Button>
@@ -254,7 +254,7 @@ export const HistoryReceiptItems: React.FC<HistoryReceiptItemsProps> = ({
                 <Button
                   variant="danger"
                   onClick={() => handleDeleteItem(index)}
-                  className="px-2.5 py-1 text-xs font-bold shadow-sm flex items-center gap-1 !bg-[var(--rm-surface)] !text-[var(--rm-danger)] border border-red-200 hover:!bg-[var(--rm-danger-subtle)]"
+                  className="px-2.5 py-1 text-xs font-bold shadow-sm flex items-center gap-1 !bg-[var(--rm-surface)] !text-[var(--rm-danger)] border border-[var(--rm-danger-border)] hover:!bg-[var(--rm-danger-subtle)]"
                 >
                   <X aria-hidden="true" className="h-3.5 w-3.5" />
                   削除
@@ -294,7 +294,7 @@ export const HistoryReceiptItems: React.FC<HistoryReceiptItemsProps> = ({
               <button
                 type="button"
                 onClick={() => toggleDetails(index)}
-                className="mt-2 w-full min-h-11 flex items-center justify-center gap-1 text-xs font-semibold text-[var(--rm-text-secondary)] bg-[var(--rm-surface-subtle)] border border-[var(--rm-border)] rounded-md py-1.5 hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                className="mt-2 w-full min-h-11 flex items-center justify-center gap-1 text-xs font-semibold text-[var(--rm-text-secondary)] bg-[var(--rm-surface-subtle)] border border-[var(--rm-border)] rounded-md py-1.5 hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
               >
                 分類・検索タグを{isDetailOpen ? '閉じる' : '編集'}
                 <span
@@ -359,8 +359,8 @@ export const HistoryReceiptItems: React.FC<HistoryReceiptItemsProps> = ({
         })}
 
         {adjustmentAmount !== 0 && (
-          <div className="bg-[var(--rm-receipt-subtle)] border border-blue-200 rounded-[var(--rm-radius-card)] p-3 flex justify-between items-center">
-            <span className="text-sm font-semibold text-[var(--rm-receipt)]">
+          <div className="bg-[var(--rm-primary-subtle)] border border-[var(--rm-primary-border)] rounded-[var(--rm-radius-card)] p-3 flex justify-between items-center">
+            <span className="text-sm font-semibold text-[var(--rm-primary)]">
               消費税・調整額
             </span>
             <span

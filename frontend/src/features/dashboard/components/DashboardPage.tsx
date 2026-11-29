@@ -118,7 +118,7 @@ export const DashboardPage: React.FC = () => {
         role="status"
         className="text-center py-20 text-[var(--rm-text-secondary)] font-semibold flex flex-col items-center gap-3"
       >
-        <span className="w-8 h-8 border-4 border-[var(--rm-receipt)] border-t-transparent rounded-full animate-spin"></span>
+        <span className="w-8 h-8 border-4 border-[var(--rm-primary)] border-t-transparent rounded-full animate-spin"></span>
         データを読み込み中...
       </div>
     )
@@ -156,7 +156,7 @@ export const DashboardPage: React.FC = () => {
           aria-label="月のデータを読み込み中"
           className="text-center py-20"
         >
-          <span className="w-8 h-8 border-4 border-[var(--rm-receipt)] border-t-transparent rounded-full animate-spin inline-block"></span>
+          <span className="w-8 h-8 border-4 border-[var(--rm-primary)] border-t-transparent rounded-full animate-spin inline-block"></span>
         </div>
       ) : chartData.length === 0 ? (
         <div className="text-center py-20 px-4 text-[var(--rm-text-secondary)] font-semibold border border-dashed rounded-[var(--rm-radius-panel)] border-[var(--rm-border)] bg-[var(--rm-surface-subtle)]">

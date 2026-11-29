@@ -27,16 +27,16 @@ export const Auth: React.FC = () => {
   return (
     <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4">
       <div className="bg-white p-8 rounded shadow-md text-center max-w-sm w-full">
-        <h2 className="text-2xl font-bold mb-6 text-gray-800">
+        <h2 className="text-2xl font-bold mb-6 text-[var(--rm-text-primary)]">
           AI家計簿
         </h2>
-        <p className="text-sm text-gray-600 mb-6">
+        <p className="text-sm text-[var(--rm-text-secondary)] mb-6">
           レシートを記録・管理するためにログインしてください。
         </p>
         <Button
           onClick={handleGoogleLogin}
           disabled={isLoading}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+          className="w-full bg-[var(--rm-primary)] hover:bg-[var(--rm-primary-hover)] text-white"
         >
           {isLoading ? '処理中...' : 'Googleでログイン'}
         </Button>

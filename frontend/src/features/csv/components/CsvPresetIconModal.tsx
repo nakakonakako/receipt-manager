@@ -24,8 +24,8 @@ export const CsvPresetIconModal: React.FC<CsvPresetIconModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-center items-center p-4">
       <div className="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full animate-in fade-in zoom-in duration-200">
-        <h2 className="text-xl font-bold text-gray-800 mb-1">アイコンを設定</h2>
-        <p className="text-sm text-gray-600 mb-5 truncate">「{presetName}」</p>
+        <h2 className="text-xl font-bold text-[var(--rm-text-primary)] mb-1">アイコンを設定</h2>
+        <p className="text-sm text-[var(--rm-text-secondary)] mb-5 truncate">「{presetName}」</p>
 
         <div className="mb-6">
           <CsvIconPicker value={value} onChange={onChange} />
