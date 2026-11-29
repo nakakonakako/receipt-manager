@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ReceiptUploader } from '@/features/receipt/components/ReceiptUploader'
 import { CsvUploader } from '@/features/csv/components/CsvUploader'
 import { ManualRegister } from '@/features/receipt/components/ManualRegister'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 
 type InputType = 'camera' | 'manual' | 'csv'
 
@@ -12,7 +13,15 @@ const INPUT_TYPES: { key: InputType; label: string }[] = [
 ]
 
 export const RegisterPage = () => {
-  const [inputType, setInputType] = useState<InputType>('camera')
+  const [selectedType, setInputType] = useState<InputType>('camera')
+  // PCでは手動入力をレシート撮影の右側に置くので、切り替えは2つにする
+  const isWide = useMediaQuery('(min-width: 1024px)')
+  const inputTypes = isWide
+    ? INPUT_TYPES.filter((type) => type.key !== 'manual').map((type) =>
+        type.key === 'camera' ? { ...type, label: 'レシート撮影・手動入力' } : type
+      )
+    : INPUT_TYPES
+  const inputType = isWide && selectedType === 'manual' ? 'camera' : selectedType
 
   return (
     <div className="space-y-6">
@@ -20,12 +29,15 @@ export const RegisterPage = () => {
         {/* 選択中の白い面を滑らせて移す */}
         <span
           aria-hidden="true"
-          className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-lg bg-[var(--rm-surface)] shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
-          style={{
-            transform: `translateX(${INPUT_TYPES.findIndex((type) => type.key === inputType) * 100}%)`,
-          }}
+          className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/var(--segments))] rounded-lg bg-[var(--rm-surface)] shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
+          style={
+            {
+              '--segments': inputTypes.length,
+              transform: `translateX(${inputTypes.findIndex((type) => type.key === inputType) * 100}%)`,
+            } as React.CSSProperties
+          }
         />
-        {INPUT_TYPES.map((type) => (
+        {inputTypes.map((type) => (
           <button
             key={type.key}
             type="button"
