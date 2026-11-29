@@ -80,7 +80,7 @@ migration `20261123180000_ai_quota_gemini_3_8_flash_settings` の適用後は、
 
 ## マイグレーションと本番
 
-- 正本: `supabase/migrations/20261014120000_s1_06_ai_quota_foundation.sql`
+- 正本: shared-supabase-db の `supabase/migrations/20261014120000_s1_06_ai_quota_foundation.sql`
 - 本番へのmigration適用はshared-supabase-dbが管理する。本番deployはmigrationを適用せず、`verify_s1_06_ai_quota_integrity.sql`を含むRPC/AI quota/ACL integrityを読み取り専用で検証する。
 - PostgREST 公開スキーマは変更なし（`ai_quota` は API に出さない）。
 
@@ -232,7 +232,7 @@ CA は証明書ファイル単体をマウントしない。欠けるファイ�
 |------|------|
 | 適用前の権限 preflight | `supabase/diagnostics/preflight_ai_quota_migration_privileges.sql`（初回適用前のみ。既存の `ai_quota_owner` / `ai_quota_backend` は不足。成功も `rolcreaterole` 単体も `CREATE WITH GRANT OPTION` も適用可否の証明ではない。読み取り専用チェックは、owner への一時的なデータベース `CREATE` 付与を完全には証明できない） |
 | 本番読み取り専用 | `supabase/diagnostics/verify_s1_06_ai_quota_integrity.sql` |
-| 隔離 SQL テスト | `scripts/run-ai-quota-sql-tests.sh`（使い捨て PostgreSQL の `AI_QUOTA_TEST_DATABASE_URL`）。integrity確認後、テスト接続のADMIN権限でownerへのSET/INHERITを一時付与し、終了時に取り消す（`enable_disposable_owner_access.sql` / `revoke_disposable_owner_access.sql`）。これはテスト専用で、本番では実行しない |
-| 並行プローブ | `supabase/tests/ai_quota/test_concurrent_claim.sh`（実 Postgres 上の簡易試験。一般同時実行の証明ではない） |
+| 隔離 SQL テスト | shared-supabase-db の `npm run test:sql:ai-quota`（使い捨て PostgreSQL の `AI_QUOTA_TEST_DATABASE_URL`）。integrity確認後、テスト接続のADMIN権限でownerへのSET/INHERITを一時付与し、終了時に取り消す（`enable_disposable_owner_access.sql` / `revoke_disposable_owner_access.sql`）。これはテスト専用で、本番では実行しない |
+| 並行プローブ | shared-supabase-db の `supabase/tests/ai_quota/test_concurrent_claim.sh`（実 Postgres 上の簡易試験。一般同時実行の証明ではない） |
 
 SQLテストは既存の開発Supabaseをresetしない。`CREATE ROLE` はデータベース単位でなくクラスタ全体に作用するため、新しい使い捨てPostgreSQLクラスタを起動し、その中に空の `ai_quota_test` databaseを作って実行する。既存クラスタに `ai_quota_owner` / `ai_quota_backend` が残っていれば runner は開始前に拒否する。`AI_QUOTA_TEST_ALLOW_DISPOSABLE_DB=YES` とloopback上の `ai_quota_test` を指す `AI_QUOTA_TEST_DATABASE_URL` を明示する。

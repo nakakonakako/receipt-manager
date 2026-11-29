@@ -30,7 +30,7 @@ GitHub Settingsの読み取り専用確認では、`production-db-check` が存�
 
 ## Migration管理と現在の状態
 
-shared-supabase-dbがhosted migration inventoryとDev/Prod Writer適用を所有する。receipt-managerの旧Production apply workflowと、以前の手動Reader bootstrap workflowは撤去済み。本リポジトリのworkflowから本番migrationを適用できない。`npm run db:push` は停止しており、環境準備、パスワード入力、Supabase CLI呼び出しの前に終了する。アプリdeployは固定SHAのshared Reader gateと読み取り専用integrityだけを実行し、migrationを適用しない。
+shared-supabase-dbがhosted migration inventoryとDev/Prod Writer適用を所有する。receipt-managerの旧Production apply workflowと、以前の手動Reader bootstrap workflowは撤去済み。本リポジトリのworkflowから本番migrationを適用できない。このリポジトリにmigrationファイルや適用コマンドはない。アプリdeployは固定SHAのshared Reader gateと読み取り専用integrityだけを実行し、migrationを適用しない。
 
 shared-supabase-db `8104537`（2026-11-25確認）時点の運用状態は次のとおり。
 
@@ -53,7 +53,7 @@ shared ProductionのPENDING migration実適用とReader postflightは2026-11-23�
 - receipt-managerとprice-memoのDB互換性確認と本番配信成功
 - receipt-managerおよびsharedのworkflowに旧Writer参照経路がないことの再監査
 
-監査後も削除には別途承認が必要。資格情報の値をworkflow、コマンド、ログ、tracked fileへ出さない。`db:push` の停止は、このSecretの削除やProduction passwordのローテーションを意味しない。
+監査後も削除には別途承認が必要。資格情報の値をworkflow、コマンド、ログ、tracked fileへ出さない。
 
 ## 運用境界
 
