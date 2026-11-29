@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useEffectEvent, useMemo } from 'react'
 import { useApiConfig } from '@/hooks/useApiConfig'
+import { MonthPicker } from '@/components/MonthPicker'
 import {
   fetchAvailableMonths,
   fetchTransactions,
@@ -141,21 +142,11 @@ export const DashboardPage: React.FC = () => {
         </h2>
 
         {allMonths.length > 0 && (
-          <select
+          <MonthPicker
+            months={allMonths}
             value={currentMonth}
-            onChange={(e) => setCurrentMonth(e.target.value)}
-            aria-label="対象月"
-            className="rm-field max-w-full px-3 py-2 text-sm sm:text-base font-medium hover:border-[var(--rm-text-muted)]"
-          >
-            {allMonths.map((m) => {
-              const [y, mo] = m.split('-')
-              return (
-                <option key={m} value={m}>
-                  {`${y}年 ${parseInt(mo)}月`}
-                </option>
-              )
-            })}
-          </select>
+            onChange={setCurrentMonth}
+          />
         )}
       </div>
 

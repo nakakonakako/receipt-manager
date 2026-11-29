@@ -106,7 +106,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
     <div className="rm-card w-full p-4 sm:p-6">
       <div className="mb-6 border-b border-[var(--rm-border-subtle)] pb-3">
         <h2 className="text-xl font-bold text-[var(--rm-text-primary)]">
-          レシート内容の確認・修正
+          {mode === 'manual' ? 'レシート内容の入力' : 'レシート内容の確認・修正'}
         </h2>
       </div>
 

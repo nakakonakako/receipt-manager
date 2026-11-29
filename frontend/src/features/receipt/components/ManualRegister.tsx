@@ -6,7 +6,8 @@ import { useAuth } from '@/contexts/AuthContext'
 import { receiptUploaderStateCache } from '../hooks/receiptUploaderStateCache'
 import { type Receipt } from '../types'
 
-export const ManualRegister: React.FC = () => {
+/** showIntro: PCで登録画面の右側に置くときは見出しをパネル側に出すので false */
+export const ManualRegister: React.FC<{ showIntro?: boolean }> = ({ showIntro = true }) => {
   const { getHeaders } = useApiConfig()
   const { session } = useAuth()
 
@@ -60,11 +61,13 @@ export const ManualRegister: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-2xl py-1">
-      <div className="mb-4 text-center">
-        <p className="text-sm font-medium text-[var(--rm-text-secondary)]">
-          レシート情報を手動で入力して登録します
-        </p>
-      </div>
+      {showIntro && (
+        <div className="mb-4 text-center">
+          <p className="text-sm font-medium text-[var(--rm-text-secondary)]">
+            レシート情報を手動で入力して登録します
+          </p>
+        </div>
+      )}
 
       <ReceiptEditor
         key={resetKey}

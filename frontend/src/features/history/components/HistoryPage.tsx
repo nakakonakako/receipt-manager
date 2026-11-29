@@ -1,6 +1,8 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Pencil, Search, Trash2 } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
+import { MonthPicker } from '@/components/MonthPicker'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useHistory } from '../hooks/useHistory'
 import { HistoryDetailPanel } from './HistoryDetailPanel'
 import { HistoryEditModal } from './HistoryEditModal'
@@ -29,6 +31,7 @@ export const HistoryPage: React.FC = () => {
     setActiveTab,
     isLoading,
     expandedReceiptId,
+    setExpandedReceiptId,
     toggleAccordion,
     currentMonth,
     setCurrentMonth,
@@ -63,21 +66,18 @@ export const HistoryPage: React.FC = () => {
     openEditCsv,
     executeEdit,
     isSaving,
-    isMonthDropdownOpen,
-    setIsMonthDropdownOpen,
     isFetchingMonth,
   } = useHistory()
 
-  const [selectedYear, setSelectedYear] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (searchOpen) searchInputRef.current?.focus()
   }, [searchOpen])
-  const years = [...new Set(allMonths.map((month) => month.slice(0, 4)))]
-  const displayedYear = years.includes(selectedYear)
-    ? selectedYear
-    : currentMonth?.slice(0, 4) || years[0] || ''
+  // PCは右の明細に表示するので、選び直しても閉じない。スマホは行の開閉
+  const isWide = useMediaQuery('(min-width: 1024px)')
+  const selectReceipt = (id: string) =>
+    isWide ? setExpandedReceiptId(id) : toggleAccordion(id)
 
   if (isLoading) {
     return (
@@ -139,97 +139,12 @@ export const HistoryPage: React.FC = () => {
           </button>
         </div>
         {searchScope === 'current' && (
-          <div className="order-first sm:order-none lg:order-first w-full sm:w-auto lg:w-full mb-3 sm:mb-0 lg:mb-1 flex items-center justify-center gap-2 relative z-20">
-            <button
-              onClick={handlePrevMonth}
-              disabled={currentIndex >= allMonths.length - 1}
-              aria-label="前の月"
-              className="inline-flex items-center justify-center min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 px-2 py-1 bg-[var(--rm-surface)] border border-[var(--rm-border)] rounded-md shadow-sm hover:bg-[var(--rm-surface-subtle)] text-2xl leading-none font-semibold text-[var(--rm-text-secondary)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-            >
-              <MonthChevron direction="left" />
-            </button>
-
-            <div className="text-center relative">
-              <div className="relative inline-block">
-                <button
-                  onClick={() => {
-                    setSelectedYear(currentMonth?.slice(0, 4) || years[0] || '')
-                    setIsMonthDropdownOpen(!isMonthDropdownOpen)
-                  }}
-                  aria-expanded={isMonthDropdownOpen}
-                  aria-label="表示する月を選択"
-                  className={`min-h-11 sm:min-h-9 text-sm font-bold text-[var(--rm-text-primary)] bg-[var(--rm-surface)] border border-[var(--rm-border)] px-3 py-1.5 transition-all flex items-center justify-center w-full sm:w-auto relative z-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
-                    isMonthDropdownOpen
-                      ? 'rounded-t-[var(--rm-radius-panel)] border-b-transparent shadow-none'
-                      : 'rounded-md shadow-sm hover:border-[var(--rm-focus)]'
-                  }`}
-                >
-                  <span className="text-center whitespace-nowrap">
-                    {formattedCurrentMonth}
-                  </span>
-                </button>
-
-                {isMonthDropdownOpen && (
-                  <>
-                    <div
-                      className="fixed inset-0 z-30"
-                      onClick={() => setIsMonthDropdownOpen(false)}
-                    ></div>
-                    <div className="absolute top-full left-1/2 -translate-x-1/2 w-60 bg-[var(--rm-surface)] border border-[var(--rm-border)] rounded-[var(--rm-radius-panel)] shadow-[var(--rm-shadow-popover)] z-40 p-3 mt-1">
-                      <div className="relative mb-2">
-                        <select
-                          id="history-year"
-                          aria-label="年"
-                          value={displayedYear}
-                          onChange={(e) => setSelectedYear(e.target.value)}
-                          className="rm-field w-full min-h-11 appearance-none text-center px-0"
-                        >
-                          {years.map((year) => (
-                            <option key={year} value={year}>
-                              {year}年
-                            </option>
-                          ))}
-                        </select>
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--rm-text-secondary)]"
-                        >
-                          <ChevronDown aria-hidden="true" className="h-4 w-4" />
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-3 gap-1">
-                        {allMonths
-                          .filter((month) =>
-                            month.startsWith(`${displayedYear}-`)
-                          )
-                          .sort()
-                          .map((month) => (
-                            <button
-                              key={month}
-                              onClick={() => {
-                                setCurrentMonth(month)
-                                setIsMonthDropdownOpen(false)
-                              }}
-                              className={`min-h-11 rounded-lg text-sm font-semibold ${month === currentMonth ? 'bg-[var(--rm-primary-subtle)] text-[var(--rm-primary)]' : 'text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-subtle)]'}`}
-                            >
-                              {parseInt(month.slice(5), 10)}月
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-
-            <button
-              onClick={handleNextMonth}
-              disabled={currentIndex <= 0}
-              aria-label="次の月"
-              className="inline-flex items-center justify-center min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 px-2 py-1 bg-[var(--rm-surface)] border border-[var(--rm-border)] rounded-md shadow-sm hover:bg-[var(--rm-surface-subtle)] text-2xl leading-none font-semibold text-[var(--rm-text-secondary)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-            >
-              <MonthChevron direction="right" />
-            </button>
+          <div className="order-first sm:order-none lg:order-first w-full sm:w-auto lg:w-full mb-3 sm:mb-0 lg:mb-1">
+            <MonthPicker
+              months={allMonths}
+              value={currentMonth}
+              onChange={setCurrentMonth}
+            />
           </div>
         )}
         <div className="flex justify-end gap-1 sm:gap-2 ml-auto sm:ml-0 lg:ml-auto">
@@ -250,7 +165,7 @@ export const HistoryPage: React.FC = () => {
             onClick={() =>
               setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))
             }
-            className="inline-flex items-center justify-center whitespace-nowrap min-h-11 sm:min-h-9 px-2 sm:px-3 text-sm rounded-md border border-[var(--rm-border)] text-[var(--rm-text-secondary)] font-semibold hover:bg-[var(--rm-surface-subtle)]"
+            className="inline-flex w-24 items-center justify-center whitespace-nowrap min-h-11 sm:min-h-9 px-2 sm:px-3 text-sm rounded-md border border-[var(--rm-border)] text-[var(--rm-text-secondary)] font-semibold hover:bg-[var(--rm-surface-subtle)]"
           >
             {sortOrder === 'desc' ? (
               <ArrowDown aria-hidden="true" className="mr-1 h-4 w-4" />
@@ -354,7 +269,7 @@ export const HistoryPage: React.FC = () => {
                   <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-1 py-2 sm:flex sm:gap-3 sm:px-2 sm:py-2.5">
                     <button
                       type="button"
-                      onClick={() => toggleAccordion(receipt.id)}
+                      onClick={() => selectReceipt(receipt.id)}
                       aria-label={`${receipt.store_name}の明細`}
                       aria-expanded={expandedReceiptId === receipt.id}
                       className="absolute inset-0 cursor-pointer hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
@@ -366,7 +281,7 @@ export const HistoryPage: React.FC = () => {
                       <button
                         onClick={(e) => openEditReceipt(receipt, e)}
                         aria-label={`${receipt.store_name}を編集`}
-                        className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-primary-subtle)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+                        className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] hover:text-[var(--rm-primary)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
                       >
                         <HistoryActionIcon action="edit" />
                       </button>
@@ -458,7 +373,7 @@ export const HistoryPage: React.FC = () => {
                       <button
                         onClick={() => openEditCsv(csv)}
                         aria-label={`${csv.store}を編集`}
-                        className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-primary-subtle)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+                        className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] hover:text-[var(--rm-primary)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
                       >
                         <HistoryActionIcon action="edit" />
                       </button>

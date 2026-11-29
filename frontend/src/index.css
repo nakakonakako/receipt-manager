@@ -217,3 +217,21 @@ input[type='date'].rm-date-input {
     }
   }
 }
+
+/* ポップオーバー（月の選択など）を開いたときの短い拡大と表示 */
+@keyframes rm-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.rm-pop {
+  animation: rm-pop 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-pop {
+    animation: none;
+  }
+}

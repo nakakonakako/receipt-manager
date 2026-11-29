@@ -1,6 +1,7 @@
-import { Camera, FolderOpen, ReceiptText } from 'lucide-react'
+import { Camera, FolderOpen } from 'lucide-react'
 import React, { useState } from 'react'
 import { InPageCamera } from './InPageCamera'
+import { ManualRegister } from './ManualRegister'
 import { ReceiptReviewWorkspace } from './ReceiptReviewWorkspace'
 import { useReceiptUploader } from '../hooks/useReceiptUploader'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
@@ -62,7 +63,7 @@ export const ReceiptUploader: React.FC = () => {
     <div
       className={
         isWide
-          ? 'min-h-0 space-y-6 overflow-y-auto pr-1'
+          ? '-mx-1.5 min-h-0 space-y-6 overflow-y-auto px-1.5 py-1.5 -my-1.5'
           : 'mx-auto max-w-2xl space-y-6 p-1 sm:p-2'
       }
     >
@@ -235,14 +236,18 @@ export const ReceiptUploader: React.FC = () => {
 
       {isWide && (
         <div className="relative min-h-0">
+          {/* 確認するレシートがないときは、右側で手動入力できるようにする */}
           {review ?? (
-            <div className="flex h-full flex-col items-center justify-center gap-3 rounded-[var(--rm-radius-panel)] border border-dashed border-[var(--rm-border)] bg-[var(--rm-surface-subtle)] p-6 text-center text-sm text-[var(--rm-text-secondary)]">
-              <ReceiptText aria-hidden="true" className="h-8 w-8 text-[var(--rm-text-muted)]" />
-              <span>
-                解析が終わったレシートの「確認・登録」を押すと、
-                <br />
-                ここで内容を確認して保存できます。
-              </span>
+            <div className="flex h-full flex-col overflow-hidden rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)]">
+              <div className="shrink-0 border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-6 py-4">
+                <h3 className="text-lg font-bold text-[var(--rm-text-primary)]">手動で入力</h3>
+                <p className="mt-0.5 text-sm text-[var(--rm-text-muted)]">
+                  撮影しないレシートは、ここで内容を入力して保存できます。撮影したレシートの「確認・登録」を押すと、ここに確認画面を表示します。
+                </p>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                <ManualRegister showIntro={false} />
+              </div>
             </div>
           )}
         </div>
