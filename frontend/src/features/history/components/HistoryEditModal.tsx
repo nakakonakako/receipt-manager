@@ -25,7 +25,7 @@ export const HistoryEditModal: React.FC<HistoryEditModalProps> = ({
     editType === 'csv' ? (editTarget as HistoryCsvTransaction) : null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/50 backdrop-blur-sm p-4 sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--rm-scrim)] backdrop-blur-sm p-4 sm:p-6">
       <div className="bg-[var(--rm-surface)] rounded-[var(--rm-radius-panel)] shadow-[var(--rm-shadow-popover)] w-full max-w-[96vw] lg:max-w-6xl max-h-full flex flex-col overflow-hidden border border-[var(--rm-border-subtle)]">
         <div className="px-5 py-4 border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] flex justify-between items-center shrink-0">
           <h3 className="text-xl font-bold text-[var(--rm-text-primary)]">
@@ -34,7 +34,7 @@ export const HistoryEditModal: React.FC<HistoryEditModalProps> = ({
           <button
             onClick={onClose}
             aria-label="編集を閉じる"
-            className="min-h-11 min-w-11 flex items-center justify-center rounded-md bg-[var(--rm-surface-muted)] text-[var(--rm-text-secondary)] hover:bg-stone-200 hover:text-[var(--rm-text-primary)] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            className="min-h-11 min-w-11 flex items-center justify-center rounded-md bg-[var(--rm-surface-muted)] text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-strong)] hover:text-[var(--rm-text-primary)] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -70,7 +70,7 @@ export const HistoryEditModal: React.FC<HistoryEditModalProps> = ({
                       payment_method: e.target.value,
                     })
                   }
-                  className="rm-field w-full px-3 py-2 focus:border-blue-600 h-[42px] font-medium"
+                  className="rm-field w-full px-3 py-2 focus:border-[var(--rm-primary)] h-[42px] font-medium"
                 >
                   <option value="unknown">不明</option>
                   <option value="cash">現金</option>

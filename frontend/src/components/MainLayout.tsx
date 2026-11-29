@@ -36,7 +36,7 @@ export const MainLayout = () => {
               id="main-tab-select"
               value={activeTab}
               onChange={(e) => setActiveTab(e.target.value as TabKey)}
-              className="rm-field w-full appearance-none text-stone-900 text-sm font-semibold py-3 pl-4 pr-10 focus:outline-none"
+              className="rm-field w-full appearance-none text-[var(--rm-text-primary)] text-sm font-semibold py-3 pl-4 pr-10 focus:outline-none"
             >
               {TABS.map((tab) => (
                 <option key={tab.key} value={tab.key}>
@@ -44,24 +44,24 @@ export const MainLayout = () => {
                 </option>
               ))}
             </select>
-            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-stone-600">
+            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[var(--rm-text-secondary)]">
               <ChevronDown aria-hidden="true" className="h-4 w-4" />
             </span>
           </div>
         </div>
 
         {/* タブレット幅では従来通りタブを表示 */}
-        <div className="hidden sm:flex xl:hidden shrink-0 bg-stone-100 p-1 rounded-xl mb-6 border border-stone-200">
+        <div className="hidden sm:flex xl:hidden shrink-0 bg-[var(--rm-surface-muted)] p-1 rounded-xl mb-6 border border-[var(--rm-border-subtle)]">
           {TABS.map((tab) => (
             <button
               key={tab.key}
               type="button"
               aria-pressed={activeTab === tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`min-h-10 flex-1 py-2.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+              className={`min-h-10 flex-1 py-2.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
                 activeTab === tab.key
-                  ? 'bg-white text-stone-900 shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/70'
+                  ? 'bg-white text-[var(--rm-text-primary)] shadow-sm'
+                  : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)] hover:bg-[color-mix(in_srgb,var(--rm-surface-strong)_70%,transparent)]'
               }`}
             >
               <tab.Icon aria-hidden="true" className="h-5 w-5" /> {tab.label}
@@ -76,10 +76,10 @@ export const MainLayout = () => {
               type="button"
               aria-pressed={activeTab === tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`min-h-11 w-full px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+              className={`min-h-11 w-full px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
                 activeTab === tab.key
-                  ? 'bg-stone-200 text-stone-900'
-                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+                  ? 'bg-[var(--rm-surface-strong)] text-[var(--rm-text-primary)]'
+                  : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)] hover:bg-[var(--rm-surface-muted)]'
               }`}
             >
               <tab.Icon aria-hidden="true" className="h-5 w-5" /> {tab.label}

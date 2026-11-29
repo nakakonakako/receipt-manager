@@ -84,7 +84,7 @@ export const HistoryPage: React.FC = () => {
         role="status"
         className="text-center py-20 text-[var(--rm-text-secondary)] font-semibold flex flex-col items-center gap-3"
       >
-        <span className="w-8 h-8 border-4 border-[var(--rm-receipt)] border-t-transparent rounded-full animate-spin"></span>
+        <span className="w-8 h-8 border-4 border-[var(--rm-primary)] border-t-transparent rounded-full animate-spin"></span>
         データを読み込み中...
       </div>
     )
@@ -97,7 +97,7 @@ export const HistoryPage: React.FC = () => {
           {formattedCurrentMonth}の
           {activeTab === 'receipts' ? 'レシート' : 'キャッシュレス'}合計
           <span
-            className={`text-2xl font-bold ${activeTab === 'receipts' ? 'text-[var(--rm-receipt)]' : 'text-[var(--rm-csv)]'}`}
+            className={`text-2xl font-bold ${activeTab === 'receipts' ? 'text-[var(--rm-primary)]' : 'text-[var(--rm-primary)]'}`}
           >
             {viewStatus === 'ready'
               ? `¥${(activeTab === 'receipts' ? receiptTotal : csvTotal).toLocaleString()}`
@@ -116,23 +116,23 @@ export const HistoryPage: React.FC = () => {
         className="border-t border-[var(--rm-border-subtle)] mt-2"
       />
       <div className="flex flex-wrap sm:grid sm:grid-cols-1 lg:grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-2 my-2">
-        <div className="flex bg-stone-100 ring-1 ring-inset ring-stone-200 h-11 p-0 sm:ring-0 sm:border sm:border-stone-200 sm:p-0.5 sm:h-9 rounded-xl w-fit sm:w-auto lg:w-fit shrink-0 whitespace-nowrap">
+        <div className="flex bg-[var(--rm-surface-muted)] ring-1 ring-inset ring-[var(--rm-border-subtle)] h-11 p-0 sm:ring-0 sm:border sm:border-[var(--rm-border-subtle)] sm:p-0.5 sm:h-9 rounded-xl w-fit sm:w-auto lg:w-fit shrink-0 whitespace-nowrap">
           <button
             onClick={() => setActiveTab('receipts')}
-            className={`h-full min-h-0 flex-1 lg:flex-none px-1 sm:px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+            className={`h-full min-h-0 flex-1 lg:flex-none px-1 sm:px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
               activeTab === 'receipts'
-                ? 'bg-[var(--rm-surface)] text-[var(--rm-receipt)] shadow-sm'
-                : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)] hover:bg-stone-200/70'
+                ? 'bg-[var(--rm-surface)] text-[var(--rm-primary)] shadow-sm'
+                : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)] hover:bg-[color-mix(in_srgb,var(--rm-surface-strong)_70%,transparent)]'
             }`}
           >
             レシート
           </button>
           <button
             onClick={() => setActiveTab('csv')}
-            className={`h-full min-h-0 flex-1 lg:flex-none px-1 sm:px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+            className={`h-full min-h-0 flex-1 lg:flex-none px-1 sm:px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
               activeTab === 'csv'
-                ? 'bg-[var(--rm-surface)] text-[var(--rm-csv)] shadow-sm'
-                : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)] hover:bg-stone-200/70'
+                ? 'bg-[var(--rm-surface)] text-[var(--rm-primary)] shadow-sm'
+                : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)] hover:bg-[color-mix(in_srgb,var(--rm-surface-strong)_70%,transparent)]'
             }`}
           >
             キャッシュレス
@@ -144,7 +144,7 @@ export const HistoryPage: React.FC = () => {
               onClick={handlePrevMonth}
               disabled={currentIndex >= allMonths.length - 1}
               aria-label="前の月"
-              className="inline-flex items-center justify-center min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 px-2 py-1 bg-[var(--rm-surface)] border border-[var(--rm-border)] rounded-md shadow-sm hover:bg-[var(--rm-surface-subtle)] text-2xl leading-none font-semibold text-[var(--rm-text-secondary)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 px-2 py-1 bg-[var(--rm-surface)] border border-[var(--rm-border)] rounded-md shadow-sm hover:bg-[var(--rm-surface-subtle)] text-2xl leading-none font-semibold text-[var(--rm-text-secondary)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
             >
               <MonthChevron direction="left" />
             </button>
@@ -158,7 +158,7 @@ export const HistoryPage: React.FC = () => {
                   }}
                   aria-expanded={isMonthDropdownOpen}
                   aria-label="表示する月を選択"
-                  className={`min-h-11 sm:min-h-9 text-sm font-bold text-[var(--rm-text-primary)] bg-[var(--rm-surface)] border border-[var(--rm-border)] px-3 py-1.5 transition-all flex items-center justify-center w-full sm:w-auto relative z-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                  className={`min-h-11 sm:min-h-9 text-sm font-bold text-[var(--rm-text-primary)] bg-[var(--rm-surface)] border border-[var(--rm-border)] px-3 py-1.5 transition-all flex items-center justify-center w-full sm:w-auto relative z-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
                     isMonthDropdownOpen
                       ? 'rounded-t-[var(--rm-radius-panel)] border-b-transparent shadow-none'
                       : 'rounded-md shadow-sm hover:border-[var(--rm-focus)]'
@@ -210,7 +210,7 @@ export const HistoryPage: React.FC = () => {
                                 setCurrentMonth(month)
                                 setIsMonthDropdownOpen(false)
                               }}
-                              className={`min-h-11 rounded-lg text-sm font-semibold ${month === currentMonth ? 'bg-[var(--rm-receipt-subtle)] text-[var(--rm-receipt)]' : 'text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-subtle)]'}`}
+                              className={`min-h-11 rounded-lg text-sm font-semibold ${month === currentMonth ? 'bg-[var(--rm-primary-subtle)] text-[var(--rm-primary)]' : 'text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-subtle)]'}`}
                             >
                               {parseInt(month.slice(5), 10)}月
                             </button>
@@ -226,7 +226,7 @@ export const HistoryPage: React.FC = () => {
               onClick={handleNextMonth}
               disabled={currentIndex <= 0}
               aria-label="次の月"
-              className="inline-flex items-center justify-center min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 px-2 py-1 bg-[var(--rm-surface)] border border-[var(--rm-border)] rounded-md shadow-sm hover:bg-[var(--rm-surface-subtle)] text-2xl leading-none font-semibold text-[var(--rm-text-secondary)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 px-2 py-1 bg-[var(--rm-surface)] border border-[var(--rm-border)] rounded-md shadow-sm hover:bg-[var(--rm-surface-subtle)] text-2xl leading-none font-semibold text-[var(--rm-text-secondary)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
             >
               <MonthChevron direction="right" />
             </button>
@@ -242,7 +242,7 @@ export const HistoryPage: React.FC = () => {
             aria-label="検索"
             aria-expanded={searchOpen}
             aria-controls="history-search"
-            className={`inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-md border border-[var(--rm-border)] hover:bg-[var(--rm-surface-subtle)] ${searchOpen ? 'bg-stone-100 text-stone-900' : 'text-[var(--rm-text-secondary)]'}`}
+            className={`inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-md border border-[var(--rm-border)] hover:bg-[var(--rm-surface-subtle)] ${searchOpen ? 'bg-[var(--rm-surface-muted)] text-[var(--rm-text-primary)]' : 'text-[var(--rm-text-secondary)]'}`}
           >
             <Search aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -329,7 +329,7 @@ export const HistoryPage: React.FC = () => {
                 role="status"
                 className="text-center py-16 flex flex-col items-center gap-3 text-[var(--rm-text-secondary)] font-semibold border border-dashed rounded-[var(--rm-radius-panel)] border-[var(--rm-border)] bg-[var(--rm-surface-subtle)]"
               >
-                <span className="w-8 h-8 border-4 border-[var(--rm-receipt)] border-t-transparent rounded-full animate-spin"></span>
+                <span className="w-8 h-8 border-4 border-[var(--rm-primary)] border-t-transparent rounded-full animate-spin"></span>
                 {submittedQuery ? '全期間の検索...' : 'データを取得中...'}
               </div>
             ) : filteredReceipts.length === 0 ? (
@@ -345,7 +345,7 @@ export const HistoryPage: React.FC = () => {
                   }}
                   className={`border rounded-[var(--rm-radius-card)] overflow-hidden bg-[var(--rm-surface)] shadow-sm hover:shadow-md transition-shadow ${
                     expandedReceiptId === receipt.id && submittedQuery
-                      ? 'border-[var(--rm-receipt)] ring-2 ring-[var(--rm-receipt-subtle)]'
+                      ? 'border-[var(--rm-primary)] ring-2 ring-[var(--rm-primary-subtle)]'
                       : 'border-[var(--rm-border-subtle)]'
                   }`}
                 >
@@ -355,7 +355,7 @@ export const HistoryPage: React.FC = () => {
                       onClick={() => toggleAccordion(receipt.id)}
                       aria-label={`${receipt.store_name}の明細`}
                       aria-expanded={expandedReceiptId === receipt.id}
-                      className="absolute inset-0 rounded-[var(--rm-radius-card)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                      className="absolute inset-0 rounded-[var(--rm-radius-card)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
                     />
                     <span className="pointer-events-none justify-self-start whitespace-nowrap text-sm font-semibold text-[var(--rm-text-primary)] bg-[var(--rm-surface-muted)] px-2.5 py-1 rounded-md sm:order-1 sm:shrink-0">
                       {receipt.date}
@@ -364,14 +364,14 @@ export const HistoryPage: React.FC = () => {
                       <button
                         onClick={(e) => openEditReceipt(receipt, e)}
                         aria-label={`${receipt.store_name}を編集`}
-                        className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-receipt-subtle)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                        className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-primary-subtle)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
                       >
                         <HistoryActionIcon action="edit" />
                       </button>
                       <button
                         onClick={(e) => requestDeleteReceipt(receipt.id, e)}
                         aria-label={`${receipt.store_name}を削除`}
-                        className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-danger-subtle)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                        className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-danger-subtle)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-danger)]"
                       >
                         <HistoryActionIcon action="delete" />
                       </button>
@@ -379,7 +379,7 @@ export const HistoryPage: React.FC = () => {
                     <div className="pointer-events-none font-semibold text-[var(--rm-text-primary)] min-w-0 truncate text-base sm:text-sm sm:flex-1 sm:order-2">
                       {receipt.store_name}
                     </div>
-                    <span className="pointer-events-none font-bold text-[var(--rm-receipt)] whitespace-nowrap text-right text-xl pr-[14px] sm:pr-0 sm:min-w-24 sm:order-3">
+                    <span className="pointer-events-none font-bold text-[var(--rm-primary)] whitespace-nowrap text-right text-xl pr-[14px] sm:pr-0 sm:min-w-24 sm:order-3">
                       ¥{receipt.total_amount.toLocaleString()}
                     </span>
                     <span aria-hidden="true" className={`pointer-events-none hidden sm:block sm:order-5 sm:-ml-1 text-[var(--rm-text-muted)] text-xs w-4 text-center transition-transform duration-300 ${expandedReceiptId === receipt.id ? 'rotate-180' : ''}`}>
@@ -397,7 +397,7 @@ export const HistoryPage: React.FC = () => {
                               className={`flex justify-between font-bold border-b border-[var(--rm-border-subtle)] pb-1 last:border-0 last:pb-0 ${
                                 expandedReceiptId === receipt.id &&
                                 submittedQuery === item.item_name
-                                  ? 'text-[var(--rm-receipt)] bg-[var(--rm-receipt-subtle)] -mx-2 px-2 py-1 rounded-md'
+                                  ? 'text-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] -mx-2 px-2 py-1 rounded-md'
                                   : 'text-[var(--rm-text-secondary)]'
                               }`}
                             >
@@ -435,7 +435,7 @@ export const HistoryPage: React.FC = () => {
                 role="status"
                 className="text-center py-16 flex flex-col items-center gap-3 text-[var(--rm-text-secondary)] font-semibold border border-dashed rounded-[var(--rm-radius-panel)] border-[var(--rm-border)] bg-[var(--rm-surface-subtle)]"
               >
-                <span className="w-8 h-8 border-4 border-[var(--rm-csv)] border-t-transparent rounded-full animate-spin"></span>
+                <span className="w-8 h-8 border-4 border-[var(--rm-primary)] border-t-transparent rounded-full animate-spin"></span>
                 {submittedQuery ? '全期間の検索...' : 'データを取得中...'}
               </div>
             ) : filteredCsv.length === 0 ? (
@@ -456,14 +456,14 @@ export const HistoryPage: React.FC = () => {
                       <button
                         onClick={() => openEditCsv(csv)}
                         aria-label={`${csv.store}を編集`}
-                        className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-csv-subtle)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                        className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-primary-subtle)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
                       >
                         <HistoryActionIcon action="edit" />
                       </button>
                       <button
                         onClick={() => requestDeleteCsv(csv.id)}
                         aria-label={`${csv.store}を削除`}
-                        className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-danger-subtle)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                        className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-danger-subtle)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-danger)]"
                       >
                         <HistoryActionIcon action="delete" />
                       </button>
@@ -471,7 +471,7 @@ export const HistoryPage: React.FC = () => {
                     <div className="font-semibold text-[var(--rm-text-primary)] min-w-0 truncate text-base sm:text-sm sm:flex-1 sm:order-2">
                       {csv.store}
                     </div>
-                    <span className="font-bold text-[var(--rm-csv)] whitespace-nowrap text-right text-xl pr-[14px] sm:pr-0 sm:min-w-24 sm:order-3">
+                    <span className="font-bold text-[var(--rm-primary)] whitespace-nowrap text-right text-xl pr-[14px] sm:pr-0 sm:min-w-24 sm:order-3">
                       ¥{csv.price.toLocaleString()}
                     </span>
                   </div>
@@ -509,7 +509,7 @@ export const HistoryPage: React.FC = () => {
       )}
 
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/50 backdrop-blur-sm px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--rm-scrim)] backdrop-blur-sm px-4">
           <div className="bg-[var(--rm-surface)] rounded-[var(--rm-radius-panel)] shadow-[var(--rm-shadow-popover)] w-full max-w-sm p-6 text-center transform transition-all border border-[var(--rm-border-subtle)]">
             <div className="w-16 h-16 bg-[var(--rm-danger-subtle)] rounded-full flex items-center justify-center mx-auto mb-4">
               <Trash2 aria-hidden="true" className="h-8 w-8 text-[var(--rm-danger)]" />
@@ -533,7 +533,7 @@ export const HistoryPage: React.FC = () => {
                 variant="primary"
                 onClick={executeDelete}
                 disabled={isDeleting}
-                className="flex-1 py-3 !bg-[var(--rm-danger)] hover:!bg-red-800 font-semibold shadow-sm border-none flex items-center justify-center gap-2 focus-visible:outline-red-700"
+                className="flex-1 py-3 !bg-[var(--rm-danger)] hover:!bg-[var(--rm-danger-hover)] font-semibold shadow-sm border-none flex items-center justify-center gap-2 focus-visible:outline-[var(--rm-danger)]"
               >
                 {isDeleting ? (
                   <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>

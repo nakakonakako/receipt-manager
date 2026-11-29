@@ -63,7 +63,7 @@ export const CsvUploader: React.FC = () => {
             accept=".csv"
             ref={fileInputRef}
             onChange={handleFileChange}
-            className="rm-field w-full cursor-pointer text-sm text-[var(--rm-text-secondary)] file:mr-3 file:cursor-pointer file:border-0 file:border-r file:border-[var(--rm-border)] file:bg-[var(--rm-surface-muted)] file:px-3 file:py-2 file:font-medium file:text-[var(--rm-text-secondary)] hover:file:bg-stone-200"
+            className="rm-field w-full cursor-pointer text-sm text-[var(--rm-text-secondary)] file:mr-3 file:cursor-pointer file:border-0 file:border-r file:border-[var(--rm-border)] file:bg-[var(--rm-surface-muted)] file:px-3 file:py-2 file:font-medium file:text-[var(--rm-text-secondary)] hover:file:bg-[var(--rm-surface-strong)]"
           />
           <p className="mt-3 text-xs text-[var(--rm-text-muted)]">
             1ファイルあたり20,000行（ヘッダー含む）・20MiBまで。複数年の履歴を含められます。

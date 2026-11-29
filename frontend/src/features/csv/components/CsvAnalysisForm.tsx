@@ -27,7 +27,7 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
     <div className="rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)] p-4">
       <h3 className="mb-4 font-bold text-[var(--rm-text-primary)]">解析方法の選択</h3>
 
-      <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-3 bg-white p-3 rounded shadow-sm border border-gray-200 overflow-hidden">
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-3 bg-white p-3 rounded shadow-sm border border-[var(--rm-border-subtle)] overflow-hidden">
         <label className="shrink-0 text-sm font-semibold text-[var(--rm-text-secondary)]">
           プリセット設定:
         </label>
@@ -68,7 +68,7 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
         </p>
       )}
 
-      <pre className="mb-4 max-h-40 overflow-auto rounded-md bg-stone-800 p-3 text-xs text-stone-50">
+      <pre className="mb-4 max-h-40 overflow-auto rounded-md bg-[var(--rm-text-primary)] p-3 text-xs text-[var(--rm-text-muted)]">
         {csvText}
       </pre>
 

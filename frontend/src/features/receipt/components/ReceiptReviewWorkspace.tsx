@@ -35,7 +35,7 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
           className="rm-review-done pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6"
         >
           <div className="flex max-w-xs flex-col items-center gap-2 rounded-2xl bg-[var(--rm-surface)] px-8 py-6 text-center shadow-[var(--rm-shadow-popover)]">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-green-600 text-white">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--rm-success)] text-white">
               <Check aria-hidden="true" className="h-8 w-8" strokeWidth={2.5} />
             </span>
             <span className="text-base font-bold text-[var(--rm-text-primary)]">
@@ -73,7 +73,7 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
             )}
           </div>
           <div className="flex shrink-0 items-center gap-4 sm:gap-6">
-            <span className="whitespace-nowrap text-xl font-bold text-blue-600 sm:text-2xl">
+            <span className="whitespace-nowrap text-xl font-bold text-[var(--rm-primary)] sm:text-2xl">
               {resultIndex + 1}
               <span className="text-sm sm:text-lg text-[var(--rm-text-muted)]">
                 {' '}
@@ -94,7 +94,7 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
           <button
             onClick={() => setActiveTab('edit')}
             aria-pressed={activeTab === 'edit'}
-            className={`min-h-11 flex-1 border-b-2 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--rm-focus)] ${activeTab === 'edit' ? 'border-[var(--rm-receipt)] bg-[var(--rm-receipt-subtle)] text-[var(--rm-receipt)]' : 'border-transparent text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-subtle)]'}`}
+            className={`min-h-11 flex-1 border-b-2 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--rm-focus)] ${activeTab === 'edit' ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] text-[var(--rm-primary)]' : 'border-transparent text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-subtle)]'}`}
           >
             <span className="inline-flex items-center justify-center gap-1.5">
               <Pencil aria-hidden="true" className="h-4 w-4" />
@@ -104,7 +104,7 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
           <button
             onClick={() => setActiveTab('image')}
             aria-pressed={activeTab === 'image'}
-            className={`min-h-11 flex-1 border-b-2 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--rm-focus)] ${activeTab === 'image' ? 'border-[var(--rm-receipt)] bg-[var(--rm-receipt-subtle)] text-[var(--rm-receipt)]' : 'border-transparent text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-subtle)]'}`}
+            className={`min-h-11 flex-1 border-b-2 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--rm-focus)] ${activeTab === 'image' ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] text-[var(--rm-primary)]' : 'border-transparent text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-subtle)]'}`}
           >
             <span className="inline-flex items-center justify-center gap-1.5">
               <Image aria-hidden="true" className="h-4 w-4" />

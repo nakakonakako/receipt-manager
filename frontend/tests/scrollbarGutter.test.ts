@@ -18,7 +18,7 @@ describe('scrollbar gutter styling', () => {
     assert.doesNotMatch(css, /html\s*\{[^}]*scrollbar-gutter\s*:/)
     assert.match(
       css,
-      /\.rm-scrollbar-stable\s*\{\s*scrollbar-gutter:\s*stable;\s*scrollbar-width:\s*thin;\s*scrollbar-color:\s*#8b8580 transparent;\s*\}/
+      /\.rm-scrollbar-stable\s*\{\s*scrollbar-gutter:\s*stable;\s*scrollbar-width:\s*thin;\s*scrollbar-color:\s*var\(--rm-border-field\) transparent;\s*\}/
     )
     assert.match(layout, /overflow-y-auto rm-scrollbar-stable/)
     assert.match(chat, /overflow-y-auto rm-scrollbar-stable/)
