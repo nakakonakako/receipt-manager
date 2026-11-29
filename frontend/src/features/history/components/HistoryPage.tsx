@@ -96,9 +96,7 @@ export const HistoryPage: React.FC = () => {
         <p className="flex flex-col text-xs font-semibold text-[var(--rm-text-secondary)] text-center">
           {formattedCurrentMonth}の
           {activeTab === 'receipts' ? 'レシート' : 'キャッシュレス'}合計
-          <span
-            className={`text-2xl font-bold ${activeTab === 'receipts' ? 'text-[var(--rm-primary)]' : 'text-[var(--rm-primary)]'}`}
-          >
+          <span className="rm-amount text-2xl font-bold text-[var(--rm-text-primary)]">
             {viewStatus === 'ready'
               ? `¥${(activeTab === 'receipts' ? receiptTotal : csvTotal).toLocaleString()}`
               : viewStatus === 'error'
@@ -119,7 +117,7 @@ export const HistoryPage: React.FC = () => {
         <div className="flex bg-[var(--rm-surface-muted)] ring-1 ring-inset ring-[var(--rm-border-subtle)] h-11 p-0 sm:ring-0 sm:border sm:border-[var(--rm-border-subtle)] sm:p-0.5 sm:h-9 rounded-xl w-fit sm:w-auto lg:w-fit shrink-0 whitespace-nowrap">
           <button
             onClick={() => setActiveTab('receipts')}
-            className={`h-full min-h-0 flex-1 lg:flex-none px-1 sm:px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+            className={`h-full min-h-0 flex-1 lg:flex-none px-2 sm:px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
               activeTab === 'receipts'
                 ? 'bg-[var(--rm-surface)] text-[var(--rm-primary)] shadow-sm'
                 : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)] hover:bg-[color-mix(in_srgb,var(--rm-surface-strong)_70%,transparent)]'
@@ -129,7 +127,7 @@ export const HistoryPage: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('csv')}
-            className={`h-full min-h-0 flex-1 lg:flex-none px-1 sm:px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+            className={`h-full min-h-0 flex-1 lg:flex-none px-2 sm:px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
               activeTab === 'csv'
                 ? 'bg-[var(--rm-surface)] text-[var(--rm-primary)] shadow-sm'
                 : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)] hover:bg-[color-mix(in_srgb,var(--rm-surface-strong)_70%,transparent)]'
@@ -250,7 +248,7 @@ export const HistoryPage: React.FC = () => {
             onClick={() =>
               setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))
             }
-            className="inline-flex items-center justify-center w-[88px] sm:w-[104px] min-h-11 sm:min-h-9 px-2 text-sm rounded-md border border-[var(--rm-border)] text-[var(--rm-text-secondary)] font-semibold hover:bg-[var(--rm-surface-subtle)]"
+            className="inline-flex items-center justify-center whitespace-nowrap min-h-11 sm:min-h-9 px-2 sm:px-3 text-sm rounded-md border border-[var(--rm-border)] text-[var(--rm-text-secondary)] font-semibold hover:bg-[var(--rm-surface-subtle)]"
           >
             {sortOrder === 'desc' ? (
               <ArrowDown aria-hidden="true" className="mr-1 h-4 w-4" />
@@ -313,7 +311,7 @@ export const HistoryPage: React.FC = () => {
         }}
       >
         {activeTab === 'receipts' && (
-          <div className="space-y-3 h-full overflow-y-auto pr-1">
+          <div className="h-full overflow-y-auto pr-1 divide-y divide-[var(--rm-border-subtle)]">
             {viewStatus === 'error' ? (
               <div
                 role="alert"
@@ -343,21 +341,21 @@ export const HistoryPage: React.FC = () => {
                   ref={(el) => {
                     receiptCardRefs.current[receipt.id] = el
                   }}
-                  className={`border rounded-[var(--rm-radius-card)] overflow-hidden bg-[var(--rm-surface)] shadow-sm hover:shadow-md transition-shadow ${
+                  className={
                     expandedReceiptId === receipt.id && submittedQuery
-                      ? 'border-[var(--rm-primary)] ring-2 ring-[var(--rm-primary-subtle)]'
-                      : 'border-[var(--rm-border-subtle)]'
-                  }`}
+                      ? 'bg-[var(--rm-primary-subtle)]'
+                      : 'bg-[var(--rm-surface)]'
+                  }
                 >
-                  <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 p-2 sm:flex sm:gap-3 sm:px-3 sm:py-2">
+                  <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-1 py-2 sm:flex sm:gap-3 sm:px-2 sm:py-2.5">
                     <button
                       type="button"
                       onClick={() => toggleAccordion(receipt.id)}
                       aria-label={`${receipt.store_name}の明細`}
                       aria-expanded={expandedReceiptId === receipt.id}
-                      className="absolute inset-0 rounded-[var(--rm-radius-card)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+                      className="absolute inset-0 cursor-pointer hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
                     />
-                    <span className="pointer-events-none justify-self-start whitespace-nowrap text-sm font-semibold text-[var(--rm-text-primary)] bg-[var(--rm-surface-muted)] px-2.5 py-1 rounded-md sm:order-1 sm:shrink-0">
+                    <span className="pointer-events-none relative justify-self-start rm-amount text-sm text-[var(--rm-text-muted)] sm:order-1 sm:shrink-0">
                       {receipt.date}
                     </span>
                     <div className="relative z-10 justify-self-end flex gap-1 sm:order-4 sm:shrink-0 sm:-ml-1">
@@ -376,13 +374,13 @@ export const HistoryPage: React.FC = () => {
                         <HistoryActionIcon action="delete" />
                       </button>
                     </div>
-                    <div className="pointer-events-none font-semibold text-[var(--rm-text-primary)] min-w-0 truncate text-base sm:text-sm sm:flex-1 sm:order-2">
+                    <div className="pointer-events-none relative font-semibold text-[var(--rm-text-primary)] min-w-0 truncate text-base sm:flex-1 sm:order-2">
                       {receipt.store_name}
                     </div>
-                    <span className="pointer-events-none font-bold text-[var(--rm-primary)] whitespace-nowrap text-right text-xl pr-[14px] sm:pr-0 sm:min-w-24 sm:order-3">
+                    <span className="pointer-events-none relative rm-amount font-bold text-[var(--rm-text-primary)] text-right text-lg pr-[14px] sm:pr-0 sm:min-w-24 sm:order-3">
                       ¥{receipt.total_amount.toLocaleString()}
                     </span>
-                    <span aria-hidden="true" className={`pointer-events-none hidden sm:block sm:order-5 sm:-ml-1 text-[var(--rm-text-muted)] text-xs w-4 text-center transition-transform duration-300 ${expandedReceiptId === receipt.id ? 'rotate-180' : ''}`}>
+                    <span aria-hidden="true" className={`pointer-events-none relative hidden sm:block sm:order-5 sm:-ml-1 text-[var(--rm-text-muted)] text-xs w-4 text-center transition-transform duration-300 ${expandedReceiptId === receipt.id ? 'rotate-180' : ''}`}>
                       <ChevronDown aria-hidden="true" className="h-4 w-4" />
                     </span>
                   </div>
@@ -394,7 +392,7 @@ export const HistoryPage: React.FC = () => {
                           {receipt.receipt_items.map((item) => (
                             <li
                               key={item.id || item.item_name}
-                              className={`flex justify-between font-bold border-b border-[var(--rm-border-subtle)] pb-1 last:border-0 last:pb-0 ${
+                              className={`flex justify-between border-b border-[var(--rm-border-subtle)] pb-1 last:border-0 last:pb-0 ${
                                 expandedReceiptId === receipt.id &&
                                 submittedQuery === item.item_name
                                   ? 'text-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] -mx-2 px-2 py-1 rounded-md'
@@ -402,9 +400,9 @@ export const HistoryPage: React.FC = () => {
                               }`}
                             >
                               <span className="truncate pr-4">
-                                ・{item.item_name}
+                                {item.item_name}
                               </span>
-                              <span className="shrink-0 text-[var(--rm-text-primary)]">
+                              <span className="shrink-0 rm-amount text-[var(--rm-text-primary)]">
                                 ¥{item.price.toLocaleString()}
                               </span>
                             </li>
@@ -419,7 +417,7 @@ export const HistoryPage: React.FC = () => {
         )}
 
         {activeTab === 'csv' && (
-          <div className="space-y-3 h-full overflow-y-auto pr-1">
+          <div className="h-full overflow-y-auto pr-1 divide-y divide-[var(--rm-border-subtle)]">
             {viewStatus === 'error' ? (
               <div
                 role="alert"
@@ -446,10 +444,10 @@ export const HistoryPage: React.FC = () => {
               filteredCsv.map((csv) => (
                 <div
                   key={csv.id}
-                  className="border border-[var(--rm-border-subtle)] rounded-[var(--rm-radius-card)] overflow-hidden bg-[var(--rm-surface)] shadow-sm hover:shadow-md transition-shadow"
+                  className="bg-[var(--rm-surface)]"
                 >
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 p-2 sm:flex sm:gap-3 sm:px-3 sm:py-2">
-                    <span className="justify-self-start whitespace-nowrap text-sm font-semibold text-[var(--rm-text-primary)] bg-[var(--rm-surface-muted)] px-2.5 py-1 rounded-md sm:order-1 sm:shrink-0">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-1 py-2 sm:flex sm:gap-3 sm:px-2 sm:py-2.5">
+                    <span className="justify-self-start rm-amount text-sm text-[var(--rm-text-muted)] sm:order-1 sm:shrink-0">
                       {csv.date}
                     </span>
                     <div className="justify-self-end flex gap-1 sm:order-4 sm:shrink-0 sm:-ml-1">
@@ -468,10 +466,10 @@ export const HistoryPage: React.FC = () => {
                         <HistoryActionIcon action="delete" />
                       </button>
                     </div>
-                    <div className="font-semibold text-[var(--rm-text-primary)] min-w-0 truncate text-base sm:text-sm sm:flex-1 sm:order-2">
+                    <div className="font-semibold text-[var(--rm-text-primary)] min-w-0 truncate text-base sm:flex-1 sm:order-2">
                       {csv.store}
                     </div>
-                    <span className="font-bold text-[var(--rm-primary)] whitespace-nowrap text-right text-xl pr-[14px] sm:pr-0 sm:min-w-24 sm:order-3">
+                    <span className="rm-amount font-bold text-[var(--rm-text-primary)] text-right text-lg pr-[14px] sm:pr-0 sm:min-w-24 sm:order-3">
                       ¥{csv.price.toLocaleString()}
                     </span>
                   </div>

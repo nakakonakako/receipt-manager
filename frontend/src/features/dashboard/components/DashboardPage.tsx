@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useEffectEvent, useMemo } from 'react'
-import { PieChart, Pie, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import { useApiConfig } from '@/hooks/useApiConfig'
 import {
   fetchAvailableMonths,
@@ -9,19 +8,6 @@ import type {
   HistoryReceipt,
   HistoryCsvTransaction,
 } from '@/features/history/types'
-
-const CATEGORY_COLORS: { [key: string]: string } = {
-  食費: '#EF4444',
-  日用品: '#3B82F6',
-  '交通・通信': '#F59E0B',
-  '衣服・美容': '#8B5CF6',
-  '趣味・娯楽': '#EC4899',
-  '医療・健康': '#10B981',
-  '住居・家具': '#F97316',
-  その他: '#6B7280',
-  '消費税・調整額': '#94A3B8',
-  'キャッシュレス（未分類）': '#14B8A6',
-}
 
 export const DashboardPage: React.FC = () => {
   const { getHeaders } = useApiConfig()
@@ -102,11 +88,7 @@ export const DashboardPage: React.FC = () => {
     })
 
     return Object.entries(categoryMap)
-      .map(([name, value]) => ({
-        name,
-        value,
-        fill: CATEGORY_COLORS[name] || '#CBD5E1',
-      }))
+      .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value)
   }, [receipts, csvData])
 
@@ -163,104 +145,51 @@ export const DashboardPage: React.FC = () => {
           この月のデータはありません。
         </div>
       ) : (
-        <div className="space-y-8">
-          <div className="text-center bg-[var(--rm-surface-muted)] rounded-[var(--rm-radius-panel)] p-5 sm:p-6 border border-[var(--rm-border-subtle)]">
-            <p className="text-sm font-semibold text-[var(--rm-text-secondary)] mb-1">
+        <div>
+          <div className="flex items-baseline justify-between gap-3 border-b-2 border-[var(--rm-text-primary)] pb-2">
+            <p className="text-sm font-semibold text-[var(--rm-text-secondary)]">
               月間合計支出
             </p>
-            <p className="text-2xl sm:text-4xl font-bold tracking-tight tabular-nums whitespace-nowrap text-[var(--rm-text-primary)]">
+            <p className="rm-amount text-2xl sm:text-3xl font-bold text-[var(--rm-text-primary)]">
               ¥{totalAmount.toLocaleString()}
             </p>
           </div>
 
-          <div className="h-[340px] w-full min-w-0 sm:h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={chartData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={70}
-                  outerRadius={110}
-                  paddingAngle={2}
-                  dataKey="value"
-                />
-                <Tooltip
-                  contentStyle={{
-                    color: 'var(--rm-text-primary)',
-                    backgroundColor: 'var(--rm-surface)',
-                    border: '1px solid var(--rm-border-subtle)',
-                    borderRadius: 'var(--rm-radius-control)',
-                    boxShadow: 'var(--rm-shadow-popover)',
-                  }}
-                  labelStyle={{ color: 'var(--rm-text-secondary)' }}
-                  itemStyle={{ color: 'var(--rm-text-primary)', fontWeight: 600 }}
-                  formatter={(
-                    value:
-                      | number
-                      | string
-                      | readonly (number | string)[]
-                      | undefined
-                  ) => {
-                    const numericValue =
-                      typeof value === 'number' ? value : Number(value || 0)
-                    return [`¥${numericValue.toLocaleString()}`, '金額']
-                  }}
-                />
-                <Legend
-                  formatter={(value) => (
-                    <span className="text-[var(--rm-text-secondary)]">
-                      {value}
-                    </span>
-                  )}
-                  wrapperStyle={{
-                    color: 'var(--rm-text-secondary)',
-                    fontWeight: 600,
-                    fontSize: '12px',
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="space-y-2">
-            <h3 className="font-bold text-[var(--rm-text-primary)] mb-3 border-b border-[var(--rm-border-subtle)] pb-2">
-              カテゴリ別内訳
-            </h3>
+          <h3 className="mt-6 mb-1 text-sm font-semibold text-[var(--rm-text-secondary)]">
+            カテゴリ別内訳（金額の多い順）
+          </h3>
+          {/* One hue, largest first: parts are compared on a shared baseline. */}
+          <ul className="divide-y divide-[var(--rm-border-subtle)]">
             {chartData.map((item) => {
-              const percentage =
-                totalAmount > 0
-                  ? ((item.value / totalAmount) * 100).toFixed(1)
-                  : '0.0'
+              const share = totalAmount > 0 ? item.value / totalAmount : 0
               return (
-                <div
-                  key={item.name}
-                  className="flex min-w-0 justify-between items-center gap-3 p-3 bg-[var(--rm-surface)] border border-[var(--rm-border-subtle)] rounded-[var(--rm-radius-card)] hover:bg-[var(--rm-surface-subtle)] transition-colors"
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <span
-                      className="w-3 h-3 shrink-0 rounded-full"
-                      style={{
-                        backgroundColor:
-                          CATEGORY_COLORS[item.name] || '#CBD5E1',
-                      }}
-                    ></span>
+                <li key={item.name} className="py-3">
+                  <div className="flex min-w-0 items-baseline justify-between gap-3">
                     <span className="min-w-0 break-words font-semibold text-[var(--rm-text-primary)]">
                       {item.name}
                     </span>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-                    <span className="text-[var(--rm-text-secondary)] text-sm font-semibold w-12 text-right tabular-nums">
-                      {percentage}%
+                    <span className="flex shrink-0 items-baseline gap-3">
+                      <span className="rm-amount w-14 text-right text-sm text-[var(--rm-text-muted)]">
+                        {(share * 100).toFixed(1)}%
+                      </span>
+                      <span className="rm-amount text-right font-bold text-[var(--rm-text-primary)]">
+                        ¥{item.value.toLocaleString()}
+                      </span>
                     </span>
-                    <span className="text-right text-[13px] sm:text-base font-bold tabular-nums whitespace-nowrap text-[var(--rm-text-primary)]">
-                      ¥{item.value.toLocaleString()}
-                    </span>
                   </div>
-                </div>
+                  <div
+                    aria-hidden="true"
+                    className="mt-2 h-2 w-full rounded-full bg-[var(--rm-surface-muted)]"
+                  >
+                    <div
+                      className="h-full rounded-full bg-[var(--rm-primary)]"
+                      style={{ width: `${Math.max(share * 100, 0.5)}%` }}
+                    />
+                  </div>
+                </li>
               )
             })}
-          </div>
+          </ul>
         </div>
       )}
     </div>
