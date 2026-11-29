@@ -35,7 +35,7 @@ DB の正本は `ai_quota` スキーマのマイグレーション、RPC、診�
 
 migration `20261123180000_ai_quota_gemini_3_8_flash_settings` の適用後は、月次実測コスト上限 `3_000_000_000` micro-JPY（3,000 円）、モデル `gemini-3.8-flash`、入力単価 USD 1.50 / 1M tokens、出力・思考単価 USD 7.50 / 1M tokens になる。単価は 2027-01-01 以降の公開価格（2026-12-31 までは 0.75 / 3.75）。その他の値は上表のまま。
 
-初期閾値3件は、単発のGemini timeoutや通信障害で全ユーザーを止める運用負担を避けつつ、同じ日に未知利用が連続した際は後続claimを止める折衷値である。3件目を作るclaimは開始済みなので、その費用は止められない。ブレーカーは翌JST日開始に自動解除し、過去行と日次回数消費は保持する。後からusageが判明した場合は行を精算状態に変え、履歴の`unknown_at`は残して未解決件数から外す。未知費用は推定できず、月800円の計測済み上限に含まれないため、この閾値は実請求額の上限保証ではない。異常が続く場合の停止は緊急停止フラグで行い、閾値の変更・緊急停止解除はDB運用者が行う。
+初期閾値3件は、単発のGemini timeoutや通信障害で全ユーザーを止める運用負担を避けつつ、同じ日に未知利用が連続した際は後続claimを止める折衷値である。3件目を作るclaimは開始済みなので、その費用は止められない。アプリの不正な要求をGeminiが4xxで断った場合は0トークンの失敗として記録し、未知利用に数えない。ブレーカーは翌JST日開始に自動解除し、過去行と日次回数消費は保持する。後からusageが判明した場合は行を精算状態に変え、履歴の`unknown_at`は残して未解決件数から外す。未知費用は推定できず、月800円の計測済み上限に含まれないため、この閾値は実請求額の上限保証ではない。異常が続く場合の停止は緊急停止フラグで行い、閾値の変更・緊急停止解除はDB運用者が行う。
 
 ## RPC 振る舞い
 
@@ -156,7 +156,7 @@ migration `20261123180000_ai_quota_gemini_3_8_flash_settings` の適用後は、
 
 モデル実行中は約 30 秒ごとに `renew_ai_lease` する。DB のリースは 240 秒である。完了時に renew を止める。クライアント切断で Gemini を二度呼ばず、付与済み claim は必ず `finish_ai_request` する。finish の失敗は同じ `request_id` と同じ引数だけを、最大 3 回まで再試行する。モデルは再実行しない。モデル呼び出し、`/search` のデータ取得、`/analyze_csv` の Gemini 呼び出しはイベントループを塞がない。
 
-利用量は `GenerateContentResponse.usage_metadata` を、`response.text` の JSON 解釈や Pydantic 検証より前に読む。`prompt_token_count` を入力、`candidates_token_count` を出力、`thoughts_token_count` を思考に対応させる。`total_tokens` は請求に加えない。google-genai 1.53 では `thoughts_token_count` は「該当する場合」の任意項目で、`total_token_count` は入力・候補・tool-use・思考の合計と定義されている。SDK は JSON に無い項目をコピーしないため、省略された思考数は 0 として finish する。メタデータ自体が無い、または入力・出力が欠ける、負数、整数でない場合は `usage_available=false` と null 件数で finish する。Gemini のエラーやタイムアウトで応答が無いときは未知利用にする。応答を受け取ったあとの JSON 検証失敗、および CSV 列推定でスキーマまたは列範囲の検証に失敗した場合は、取れた利用量つきで `succeeded=false` の finish にする。その HTTP は従来どおり 422 で、指定済みマッピングは claim しない。
+利用量は `GenerateContentResponse.usage_metadata` を、`response.text` の JSON 解釈や Pydantic 検証より前に読む。`prompt_token_count` を入力、`candidates_token_count` を出力、`thoughts_token_count` を思考に対応させる。`total_tokens` は請求に加えない。google-genai 1.53 では `thoughts_token_count` は「該当する場合」の任意項目で、`total_token_count` は入力・候補・tool-use・思考の合計と定義されている。SDK は JSON に無い項目をコピーしないため、省略された思考数は 0 として finish する。メタデータ自体が無い、または入力・出力が欠ける、負数、整数でない場合は `usage_available=false` と null 件数で finish する。Gemini が生成前に要求を断った 4xx（`google.genai.errors.ClientError`。408 と 499 を除き、429 を含む）は、トークンを消費しないため `usage_available=true`・0 トークンの `succeeded=false` で finish する（`failed`、費用 0、日次回数は消費、ブレーカー対象外）。5xx、408、499、タイムアウト、通信エラー、その他の例外で応答が無いときは未知利用にする。応答を受け取ったあとの JSON 検証失敗、および CSV 列推定でスキーマまたは列範囲の検証に失敗した場合は、取れた利用量つきで `succeeded=false` の finish にする。その HTTP は従来どおり 422 で、指定済みマッピングは claim しない。
 
 | 条件 | HTTP | 本文 |
 |------|------|------|

@@ -206,6 +206,7 @@ DB は private スキーマ `ai_quota` のみ。FastAPI は専用ロール `ai_q
 - 正本: `supabase/migrations/20261014120000_s1_06_ai_quota_foundation.sql`
 - 仕様: [spec-ai-quota-database.md](./spec-ai-quota-database.md)
 - 未知利用ブレーカーの初期閾値は 3。同一 JST 日の未解決 `unknown_usage` だけを数え、日付境界で解除する。行は残し、日次回数は claim 日のまま。緊急停止と計測済み月額 800 円上限は維持する
+- Gemini が生成前に断った 4xx（408・499 を除く。429 を含む）は 0 トークンの失敗として記録し、ブレーカーに数えない。5xx・タイムアウト・その他は未知利用のまま
 - 適用前の読み取り専用権限 preflight: `supabase/diagnostics/preflight_ai_quota_migration_privileges.sql`。初回適用前だけ。`ai_quota_owner` または `ai_quota_backend` が既にある場合は不足として止め、マイグレーション自身も既存ロールを流用・変更しない。実行者は対象データベースの `CREATE` を owner ロールへ一時付与できる必要があり、読み取り専用のカタログ確認はその付与の成功を完全には証明できない。`rolcreaterole` や `CREATE WITH GRANT OPTION` だけでは本番適用を証明できない。このSQLは初回適用前の読み取り専用確認であり、hosted DBへの適用経路ではない。現行の本番deployは `verify_s1_06_ai_quota_integrity.sql` を含む読み取り専用integrityを実行する。hosted migrationの適用はshared-supabase-dbのWriter運用に従い、preflight成功は適用を証明しない
 - 本番読み取り専用検証: `supabase/diagnostics/verify_s1_06_ai_quota_integrity.sql`（deploy workflowでS1-08/S1-F01と併走）
 - 隔離 SQL テスト: `scripts/run-ai-quota-sql-tests.sh`

@@ -11,6 +11,7 @@ from unittest.mock import Mock, patch
 os.environ.setdefault("GEMINI_API_KEY", "test-only-placeholder")
 
 from fastapi.testclient import TestClient
+from google.genai import errors as genai_errors
 from PIL import Image
 from io import BytesIO
 
@@ -1060,6 +1061,77 @@ class AiQuotaRuntimeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         analyze_csv.assert_not_called()
         self.assertEqual(self.client.get("/").status_code, 200)
+
+    def test_gemini_client_rejection_finishes_with_zero_usage(self):
+        # Gemini が生成前に断った 4xx は 0 トークンの失敗として記録し、
+        # 未知利用ブレーカーに数えない。途中で止まった可能性がある失敗は未知のまま。
+        zero = (False, True, 0, 0, 0)
+        unknown = (False, False, None, None, None)
+
+        def client_error(code):
+            return genai_errors.ClientError(
+                code, {"error": {"code": code, "message": SECRET_PASSWORD}}
+            )
+
+        cases = [
+            (client_error(400), zero),
+            (client_error(403), zero),
+            (client_error(429), zero),
+            (client_error(408), unknown),
+            (client_error(499), unknown),
+            (genai_errors.ServerError(500, {"error": {"code": 500}}), unknown),
+            (genai_errors.ServerError(503, {"error": {"code": 503}}), unknown),
+            (TimeoutError("gemini timeout"), unknown),
+            (RuntimeError("unexpected"), unknown),
+        ]
+        self.allow_user()
+        for error, expected in cases:
+            with self.subTest(
+                error=type(error).__name__, code=getattr(error, "code", None)
+            ):
+                self.quota.finish_calls.clear()
+                with patch.object(
+                    main.gemini_service, "analyze_csv", side_effect=error
+                ) as analyze_csv:
+                    response = self.client.post(
+                        "/analyze_csv", json={"csv_text": "date,store,price\n"}
+                    )
+                self.assertNotEqual(response.status_code, 200)
+                self.assertNotIn(SECRET_PASSWORD, response.text)
+                analyze_csv.assert_called_once()
+                self.assertEqual(self.quota.finish_calls[-1][1:], expected)
+
+        non_int_code = client_error(400)
+        non_int_code.code = "400"
+        self.quota.finish_calls.clear()
+        with patch.object(main.gemini_service, "analyze_csv", side_effect=non_int_code):
+            self.client.post("/analyze_csv", json={"csv_text": "date,store,price\n"})
+        self.assertEqual(self.quota.finish_calls[-1][1:], unknown)
+
+    def test_gemini_client_rejection_is_zero_usage_for_chat_and_ocr(self):
+        zero = (False, True, 0, 0, 0)
+        service = self.allow_user(Mock())
+        service.get_all_data.return_value = (
+            "purchase_date,store_name,item_name,price\n2026-10-01,店,牛乳,100"
+        )
+        rejection = genai_errors.ClientError(400, {"error": {"code": 400}})
+        with patch.object(
+            main.gemini_service, "answer_question", side_effect=rejection
+        ):
+            chat = self.client.post("/search", json={"query": "今月は？"})
+        self.assertNotEqual(chat.status_code, 200)
+        self.assertEqual(self.quota.finish_calls[-1][1:], zero)
+
+        self.quota.finish_calls.clear()
+        with patch.object(
+            main.gemini_service, "analyze_receipt", side_effect=rejection
+        ):
+            ocr = self.client.post(
+                "/analyze",
+                files=[("files", ("receipt.jpg", _jpeg_bytes(), "image/jpeg"))],
+            )
+        self.assertNotEqual(ocr.status_code, 200)
+        self.assertEqual(self.quota.finish_calls[-1][1:], zero)
 
 
 class MockMonths:
