@@ -169,7 +169,10 @@ class GeminiService:
                 config=types.GenerateContentConfig(
                     temperature=0.0,
                     response_mime_type="application/json",
-                    response_schema=CsvMapping,
+                    # CsvMapping forbids extra keys, so its schema carries
+                    # additionalProperties. response_schema rejects that field;
+                    # the JSON Schema form accepts it.
+                    response_json_schema=CsvMapping.model_json_schema(),
                     thinking_config=types.ThinkingConfig(
                         thinking_level=types.ThinkingLevel.LOW
                     ),
