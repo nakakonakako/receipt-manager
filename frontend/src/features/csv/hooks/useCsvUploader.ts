@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import axios from 'axios'
 import { analyzeCsv, saveCsv } from '../api/csvApi'
+import { csvAnalysisErrorMessage } from '../utils/csvAnalysisError'
 import {
   type ParsedTransaction,
   type EditingTransaction,
@@ -160,15 +161,14 @@ export const useCsvUploader = () => {
       }
     } catch (error) {
       const status = axios.isAxiosError(error) ? error.response?.status : undefined
-      if (status === 413) {
-        alert(CSV_REQUEST_SIZE_LIMIT_MESSAGE)
-      } else if (status === 422) {
-        alert(
-          'CSVの内容または列マッピングを確認してください。20,000行以内のCSVを使用し、プリセットが合わない場合はAIで列を判定してください。'
-        )
-      } else {
-        alert('CSVの解析に失敗しました。時間をおいて再度お試しください。')
-      }
+      const data: unknown = axios.isAxiosError(error) ? error.response?.data : undefined
+      const detail =
+        typeof data === 'object' && data !== null && 'detail' in data ? data.detail : undefined
+      alert(
+        status === 413
+          ? CSV_REQUEST_SIZE_LIMIT_MESSAGE
+          : csvAnalysisErrorMessage(status, detail)
+      )
     } finally {
       setIsAnalyzing(false)
     }
