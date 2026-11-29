@@ -72,7 +72,7 @@ export const AppUpdatePrompt: React.FC<AppUpdatePromptProps> = ({ isBusy }) => {
   return (
     <div
       role="status"
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[60] mx-auto flex max-w-md items-center gap-3 rounded-xl bg-[var(--rm-text-primary)] px-4 py-3 text-sm text-white shadow-lg"
+      className="fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] lg:bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[60] mx-auto flex max-w-md items-center gap-3 rounded-xl bg-[var(--rm-text-primary)] px-4 py-3 text-sm text-white shadow-lg"
     >
       <span className="min-w-0 flex-1">新しいバージョンがあります</span>
       <button
