@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import React from 'react'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Button } from '@/components/ui/Button'
@@ -35,7 +36,7 @@ export const HistoryEditModal: React.FC<HistoryEditModalProps> = ({
             aria-label="編集を閉じる"
             className="min-h-11 min-w-11 flex items-center justify-center rounded-md bg-[var(--rm-surface-muted)] text-[var(--rm-text-secondary)] hover:bg-stone-200 hover:text-[var(--rm-text-primary)] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
-            ✕
+            <X aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
 

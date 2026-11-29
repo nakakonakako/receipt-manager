@@ -25,7 +25,7 @@ export const CsvPresetRenameModal: React.FC<CsvPresetRenameModalProps> = ({
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-center items-center p-4">
       <div className="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full animate-in fade-in zoom-in duration-200">
         <h2 className="text-xl font-bold text-gray-800 mb-6">
-          ✏️ プリセット名の変更
+          プリセット名の変更
         </h2>
 
         <div className="mb-6">

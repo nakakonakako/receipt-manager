@@ -1,3 +1,4 @@
+import { Check, Image, Pencil, X } from 'lucide-react'
 import React, { useState } from 'react'
 import { type Receipt, type ReceiptReviewWorkspaceProps } from '../types'
 import { ReceiptEditor } from './ReceiptEditor'
@@ -35,9 +36,7 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
         >
           <div className="flex max-w-xs flex-col items-center gap-2 rounded-2xl bg-[var(--rm-surface)] px-8 py-6 text-center shadow-[var(--rm-shadow-popover)]">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-green-600 text-white">
-              <svg aria-hidden="true" className="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="m5 12 4.5 4.5L19 7" />
-              </svg>
+              <Check aria-hidden="true" className="h-8 w-8" strokeWidth={2.5} />
             </span>
             <span className="text-base font-bold text-[var(--rm-text-primary)]">
               {notice.title}
@@ -86,19 +85,7 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
               aria-label="確認画面を閉じる"
               className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--rm-surface-muted)] text-[var(--rm-text-secondary)] transition-colors hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
             >
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M6 18L18 6M6 6l12 12"
-                ></path>
-              </svg>
+              <X aria-hidden="true" className="h-6 w-6" />
             </button>
           </div>
         </div>
@@ -109,14 +96,20 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
             aria-pressed={activeTab === 'edit'}
             className={`min-h-11 flex-1 border-b-2 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--rm-focus)] ${activeTab === 'edit' ? 'border-[var(--rm-receipt)] bg-[var(--rm-receipt-subtle)] text-[var(--rm-receipt)]' : 'border-transparent text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-subtle)]'}`}
           >
-            ✏️ 内容の確認・修正
+            <span className="inline-flex items-center justify-center gap-1.5">
+              <Pencil aria-hidden="true" className="h-4 w-4" />
+              内容の確認・修正
+            </span>
           </button>
           <button
             onClick={() => setActiveTab('image')}
             aria-pressed={activeTab === 'image'}
             className={`min-h-11 flex-1 border-b-2 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--rm-focus)] ${activeTab === 'image' ? 'border-[var(--rm-receipt)] bg-[var(--rm-receipt-subtle)] text-[var(--rm-receipt)]' : 'border-transparent text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-subtle)]'}`}
           >
-            📸 レシート画像
+            <span className="inline-flex items-center justify-center gap-1.5">
+              <Image aria-hidden="true" className="h-4 w-4" />
+              レシート画像
+            </span>
           </button>
         </div>
 

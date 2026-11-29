@@ -1,3 +1,4 @@
+import { ReceiptText } from 'lucide-react'
 import { useAuth } from './contexts/AuthContext'
 import { Auth } from './components/Auth'
 import { MainLayout } from './components/MainLayout'
@@ -47,7 +48,7 @@ export const App: React.FC = () => {
       <header className="bg-white border-b border-stone-200 shrink-0 z-40 xl:hidden">
         <div className="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xl sm:text-2xl">🧾</span>
+            <ReceiptText aria-hidden="true" className="h-6 w-6 text-[var(--rm-receipt)]" />
             <h1 className="text-lg sm:text-xl font-bold text-stone-900 tracking-tight">
               AI家計簿
             </h1>
@@ -59,7 +60,7 @@ export const App: React.FC = () => {
 
       <div className="hidden xl:flex relative w-full max-w-4xl mx-auto px-6 h-14 shrink-0 items-center justify-end">
         <div className="absolute right-full mr-1 w-[180px] px-4 flex items-center gap-2">
-          <span className="text-2xl" aria-hidden="true">🧾</span>
+          <ReceiptText aria-hidden="true" className="h-6 w-6 text-[var(--rm-receipt)]" />
           <h1 className="text-xl font-bold text-stone-900 tracking-tight">AI家計簿</h1>
         </div>
         {accountControls}

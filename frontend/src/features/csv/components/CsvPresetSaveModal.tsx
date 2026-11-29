@@ -28,7 +28,7 @@ export const CsvPresetSaveModal: React.FC<CsvPresetSaveModalProps> = ({
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-center items-center p-4">
       <div className="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full animate-in fade-in zoom-in duration-200">
         <h2 className="text-xl font-bold text-gray-800 mb-2">
-          ✨ 解析ルールの保存
+          解析ルールの保存
         </h2>
         <p className="text-sm text-gray-600 mb-6">
           保存することで同じフォーマットのCSVを次回から瞬時に読み込めるようになります！

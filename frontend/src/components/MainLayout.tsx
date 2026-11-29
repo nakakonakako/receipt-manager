@@ -1,3 +1,4 @@
+import { ChartColumn, ChevronDown, History, MessageSquareText, SquarePlus, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { RegisterPage } from '@/components/RegisterPage'
 import { ChatInterface } from '@/features/search/components/ChatInterface'
@@ -9,14 +10,14 @@ type TabKey = 'register' | 'chat' | 'history' | 'dashboard'
 interface TabDefinition {
   key: TabKey
   label: string
-  icon: string
+  Icon: LucideIcon
 }
 
 const TABS: TabDefinition[] = [
-  { key: 'register', label: '登録', icon: '📸' },
-  { key: 'history', label: '履歴・管理', icon: '📊' },
-  { key: 'chat', label: 'AIチャット', icon: '💬' },
-  { key: 'dashboard', label: '統計', icon: '📈' },
+  { key: 'register', label: '登録', Icon: SquarePlus },
+  { key: 'history', label: '履歴・管理', Icon: History },
+  { key: 'chat', label: 'AIチャット', Icon: MessageSquareText },
+  { key: 'dashboard', label: '統計', Icon: ChartColumn },
 ]
 
 export const MainLayout = () => {
@@ -39,12 +40,12 @@ export const MainLayout = () => {
             >
               {TABS.map((tab) => (
                 <option key={tab.key} value={tab.key}>
-                  {tab.icon} {tab.label}
+                  {tab.label}
                 </option>
               ))}
             </select>
             <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-stone-600">
-              ▼
+              <ChevronDown aria-hidden="true" className="h-4 w-4" />
             </span>
           </div>
         </div>
@@ -63,7 +64,7 @@ export const MainLayout = () => {
                   : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/70'
               }`}
             >
-              <span className="text-lg">{tab.icon}</span> {tab.label}
+              <tab.Icon aria-hidden="true" className="h-5 w-5" /> {tab.label}
             </button>
           ))}
         </div>
@@ -81,7 +82,7 @@ export const MainLayout = () => {
                   : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
               }`}
             >
-              <span className="text-lg" aria-hidden="true">{tab.icon}</span> {tab.label}
+              <tab.Icon aria-hidden="true" className="h-5 w-5" /> {tab.label}
             </button>
           ))}
         </nav>

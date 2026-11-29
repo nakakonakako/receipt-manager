@@ -1,3 +1,4 @@
+import { Camera, FolderOpen } from 'lucide-react'
 import React, { useState } from 'react'
 import { InPageCamera } from './InPageCamera'
 import { ReceiptReviewWorkspace } from './ReceiptReviewWorkspace'
@@ -78,10 +79,7 @@ export const ReceiptUploader: React.FC = () => {
           onClick={() => setIsInPageCameraOpen(true)}
           className={`flex min-h-36 flex-1 flex-col items-center justify-center gap-2 rounded-xl border p-5 text-center text-[var(--rm-receipt)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-receipt)] bg-[var(--rm-receipt-subtle)] hover:bg-blue-100' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
         >
-          <svg aria-hidden="true" className="h-9 w-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2l1.2-2h8.6l1.2 2h2A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-9Z" />
-            <circle cx="12" cy="12.5" r="3.5" strokeWidth="1.7" />
-          </svg>
+          <Camera aria-hidden="true" className="h-9 w-9" strokeWidth={1.75} />
           <span className="font-semibold text-[var(--rm-text-primary)]">カメラで撮影</span>
           <span className="text-xs text-[var(--rm-text-muted)]">
             {isCombineMode ? '撮影を終えたら1件として解析' : '撮るたびに解析'}
@@ -91,9 +89,7 @@ export const ReceiptUploader: React.FC = () => {
         <label
           className={`flex min-h-36 flex-1 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-5 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-receipt)] bg-[var(--rm-receipt-subtle)] hover:bg-blue-100' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
         >
-          <svg aria-hidden="true" className="h-9 w-9 text-[var(--rm-text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" d="M3 7.5A1.5 1.5 0 0 1 4.5 6h5l2 2h8A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-10Z" />
-          </svg>
+          <FolderOpen aria-hidden="true" className="h-9 w-9 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
           <span className="font-semibold text-[var(--rm-text-primary)]">ファイルを選択</span>
           <span className="text-xs text-[var(--rm-text-muted)] text-center px-2">
             JPEG / PNG / WebP・10枚まで・合計12MiB

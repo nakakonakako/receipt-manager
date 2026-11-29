@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import React from 'react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -78,8 +79,9 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
                     variant="danger"
                     onClick={() => onDeleteRow(i)}
                     className="px-2"
+                    aria-label="この行を削除"
                   >
-                    ✕
+                    <X aria-hidden="true" className="h-4 w-4" />
                   </Button>
                 </td>
               </tr>

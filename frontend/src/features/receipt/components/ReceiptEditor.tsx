@@ -1,3 +1,4 @@
+import { Lock, X } from 'lucide-react'
 import React, { useState } from 'react'
 import {
   type Receipt,
@@ -213,8 +214,9 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
                       variant="danger"
                       onClick={() => handleDeleteItem(index)}
                       className="px-3"
+                      aria-label="この品目を削除"
                     >
-                      ✕
+                      <X aria-hidden="true" className="h-4 w-4" />
                     </Button>
                   </td>
                 </tr>
@@ -223,7 +225,10 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
               {adjustmentAmount !== 0 && (
                 <tr className="bg-[var(--rm-surface-muted)]">
                   <td className="p-2 text-sm font-bold text-[var(--rm-text-muted)] pl-4">
-                    🔒 消費税・自動調整額
+                    <span className="inline-flex items-center gap-1.5">
+                      <Lock aria-hidden="true" className="h-4 w-4" />
+                      消費税・自動調整額
+                    </span>
                   </td>
                   <td
                     className={`p-2 pr-4 text-right font-bold ${adjustmentAmount < 0 ? 'text-[var(--rm-danger)]' : 'text-[var(--rm-text-secondary)]'}`}
@@ -260,7 +265,8 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
                   onClick={() => handleDeleteItem(index)}
                   className="flex items-center gap-1 border border-red-200 bg-white px-2.5 py-1 text-xs font-bold text-red-700 shadow-sm hover:bg-red-50"
                 >
-                  ✕ 削除
+                  <X aria-hidden="true" className="h-3.5 w-3.5" />
+                  削除
                 </Button>
               </div>
 
@@ -292,7 +298,10 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
           {adjustmentAmount !== 0 && (
             <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-[var(--rm-receipt-subtle)] p-3">
               <span className="text-sm font-semibold text-blue-800">
-                🔒 消費税・調整額
+                <span className="inline-flex items-center gap-1.5">
+                  <Lock aria-hidden="true" className="h-4 w-4" />
+                  消費税・調整額
+                </span>
               </span>
               <span
                 className={`pr-1 text-base font-bold ${adjustmentAmount < 0 ? 'text-[var(--rm-danger)]' : 'text-[var(--rm-text-primary)]'}`}

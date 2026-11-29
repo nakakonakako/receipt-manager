@@ -7,6 +7,10 @@ Before making non-trivial changes, read `docs/project-overview.md`.
 When features, environment, architecture, dependencies, or data models change,
 update `docs/project-overview.md` and the relevant `docs/spec-*.md`.
 
+Before changing UI, read `DESIGN.md`. The official `frontend-design` plugin is
+enabled for this repository in `.claude/settings.json`; follow it together
+with `DESIGN.md`, which wins where they differ.
+
 ## Product boundary
 
 This repository is Feature A: receipt / household expense management.

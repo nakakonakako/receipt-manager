@@ -1,3 +1,4 @@
+import { ChevronDown, X } from 'lucide-react'
 import React, { useState } from 'react'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Button } from '@/components/ui/Button'
@@ -201,7 +202,7 @@ export const HistoryReceiptItems: React.FC<HistoryReceiptItemsProps> = ({
                     onClick={() => handleDeleteItem(index)}
                     className="px-2.5 py-1 text-xs font-bold !bg-[var(--rm-surface)] !text-[var(--rm-danger)] border border-red-200 hover:!bg-[var(--rm-danger-subtle)]"
                   >
-                    ✕
+                    <X aria-hidden="true" className="h-4 w-4" />
                   </Button>
                 </td>
               </tr>
@@ -255,7 +256,8 @@ export const HistoryReceiptItems: React.FC<HistoryReceiptItemsProps> = ({
                   onClick={() => handleDeleteItem(index)}
                   className="px-2.5 py-1 text-xs font-bold shadow-sm flex items-center gap-1 !bg-[var(--rm-surface)] !text-[var(--rm-danger)] border border-red-200 hover:!bg-[var(--rm-danger-subtle)]"
                 >
-                  ✕ 削除
+                  <X aria-hidden="true" className="h-3.5 w-3.5" />
+                  削除
                 </Button>
               </div>
 
@@ -300,7 +302,7 @@ export const HistoryReceiptItems: React.FC<HistoryReceiptItemsProps> = ({
                     isDetailOpen ? 'rotate-180' : ''
                   }`}
                 >
-                  ▼
+                  <ChevronDown aria-hidden="true" className="h-4 w-4" />
                 </span>
               </button>
 

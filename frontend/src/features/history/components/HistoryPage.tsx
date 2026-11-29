@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Pencil, Search, Trash2 } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { useHistory } from '../hooks/useHistory'
@@ -5,48 +6,17 @@ import { HistoryEditModal } from './HistoryEditModal'
 
 const MonthChevron: React.FC<{ direction: 'left' | 'right' }> = ({
   direction,
-}) => (
-  <svg
-    aria-hidden="true"
-    width="20"
-    height="20"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d={direction === 'left' ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'} />
-  </svg>
-)
+}) => {
+  const Icon = direction === 'left' ? ChevronLeft : ChevronRight
+  return <Icon aria-hidden="true" className="h-5 w-5" />
+}
 
 const HistoryActionIcon: React.FC<{ action: 'edit' | 'delete' }> = ({
   action,
-}) => (
-  <svg
-    aria-hidden="true"
-    className="inline-block sm:hidden"
-    width="20"
-    height="20"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    {action === 'edit' ? (
-      <>
-        <path d="m14 5 5 5M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z" />
-      </>
-    ) : (
-      <>
-        <path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-      </>
-    )}
-  </svg>
-)
+}) => {
+  const Icon = action === 'edit' ? Pencil : Trash2
+  return <Icon aria-hidden="true" className="h-5 w-5 sm:h-4 sm:w-4" />
+}
 
 export const HistoryPage: React.FC = () => {
   const receiptCardRefs = useRef<Record<string, HTMLDivElement | null>>({})
@@ -224,7 +194,7 @@ export const HistoryPage: React.FC = () => {
                           aria-hidden="true"
                           className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--rm-text-secondary)]"
                         >
-                          ▼
+                          <ChevronDown aria-hidden="true" className="h-4 w-4" />
                         </span>
                       </div>
                       <div className="grid grid-cols-3 gap-1">
@@ -274,19 +244,7 @@ export const HistoryPage: React.FC = () => {
             aria-controls="history-search"
             className={`inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-md border border-[var(--rm-border)] hover:bg-[var(--rm-surface-subtle)] ${searchOpen ? 'bg-stone-100 text-stone-900' : 'text-[var(--rm-text-secondary)]'}`}
           >
-            <svg
-              aria-hidden="true"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m16 16 4 4" />
-            </svg>
+            <Search aria-hidden="true" className="h-5 w-5" />
           </button>
           <button
             onClick={() =>
@@ -294,7 +252,12 @@ export const HistoryPage: React.FC = () => {
             }
             className="inline-flex items-center justify-center w-[88px] sm:w-[104px] min-h-11 sm:min-h-9 px-2 text-sm rounded-md border border-[var(--rm-border)] text-[var(--rm-text-secondary)] font-semibold hover:bg-[var(--rm-surface-subtle)]"
           >
-            {sortOrder === 'desc' ? '↓ 新しい順' : '↑ 古い順'}
+            {sortOrder === 'desc' ? (
+              <ArrowDown aria-hidden="true" className="mr-1 h-4 w-4" />
+            ) : (
+              <ArrowUp aria-hidden="true" className="mr-1 h-4 w-4" />
+            )}
+            {sortOrder === 'desc' ? '新しい順' : '古い順'}
           </button>
         </div>
       </div>
@@ -404,7 +367,6 @@ export const HistoryPage: React.FC = () => {
                         className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-receipt-subtle)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                       >
                         <HistoryActionIcon action="edit" />
-                        <span className="hidden sm:inline">✎</span>
                       </button>
                       <button
                         onClick={(e) => requestDeleteReceipt(receipt.id, e)}
@@ -412,7 +374,6 @@ export const HistoryPage: React.FC = () => {
                         className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-danger-subtle)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
                       >
                         <HistoryActionIcon action="delete" />
-                        <span className="hidden sm:inline">×</span>
                       </button>
                     </div>
                     <div className="pointer-events-none font-semibold text-[var(--rm-text-primary)] min-w-0 truncate text-base sm:text-sm sm:flex-1 sm:order-2">
@@ -422,7 +383,7 @@ export const HistoryPage: React.FC = () => {
                       ¥{receipt.total_amount.toLocaleString()}
                     </span>
                     <span aria-hidden="true" className={`pointer-events-none hidden sm:block sm:order-5 sm:-ml-1 text-[var(--rm-text-muted)] text-xs w-4 text-center transition-transform duration-300 ${expandedReceiptId === receipt.id ? 'rotate-180' : ''}`}>
-                      ▼
+                      <ChevronDown aria-hidden="true" className="h-4 w-4" />
                     </span>
                   </div>
 
@@ -498,7 +459,6 @@ export const HistoryPage: React.FC = () => {
                         className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-csv-subtle)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                       >
                         <HistoryActionIcon action="edit" />
-                        <span className="hidden sm:inline">✎</span>
                       </button>
                       <button
                         onClick={() => requestDeleteCsv(csv.id)}
@@ -506,7 +466,6 @@ export const HistoryPage: React.FC = () => {
                         className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 p-2 flex items-center justify-center sm:inline-block text-xl sm:text-base text-[var(--rm-text-secondary)] hover:bg-[var(--rm-danger-subtle)] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
                       >
                         <HistoryActionIcon action="delete" />
-                        <span className="hidden sm:inline">×</span>
                       </button>
                     </div>
                     <div className="font-semibold text-[var(--rm-text-primary)] min-w-0 truncate text-base sm:text-sm sm:flex-1 sm:order-2">
@@ -553,12 +512,7 @@ export const HistoryPage: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/50 backdrop-blur-sm px-4">
           <div className="bg-[var(--rm-surface)] rounded-[var(--rm-radius-panel)] shadow-[var(--rm-shadow-popover)] w-full max-w-sm p-6 text-center transform transition-all border border-[var(--rm-border-subtle)]">
             <div className="w-16 h-16 bg-[var(--rm-danger-subtle)] rounded-full flex items-center justify-center mx-auto mb-4">
-              <span
-                aria-hidden="true"
-                className="text-3xl text-[var(--rm-danger)]"
-              >
-                ×
-              </span>
+              <Trash2 aria-hidden="true" className="h-8 w-8 text-[var(--rm-danger)]" />
             </div>
             <h3 className="text-xl font-bold text-[var(--rm-text-primary)] mb-2">
               本当に削除しますか？
