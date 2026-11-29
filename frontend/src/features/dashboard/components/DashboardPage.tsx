@@ -9,6 +9,17 @@ import type {
   HistoryCsvTransaction,
 } from '@/features/history/types'
 
+const STORE_LIMIT = 10
+
+const ShareBar: React.FC<{ share: number }> = ({ share }) => (
+  <div aria-hidden="true" className="mt-2 h-2 w-full rounded-full bg-[var(--rm-surface-muted)]">
+    <div
+      className="h-full rounded-full bg-[var(--rm-primary)]"
+      style={{ width: `${Math.max(share * 100, 0.5)}%` }}
+    />
+  </div>
+)
+
 export const DashboardPage: React.FC = () => {
   const { getHeaders } = useApiConfig()
   const [allMonths, setAllMonths] = useState<string[]>([])
@@ -92,6 +103,22 @@ export const DashboardPage: React.FC = () => {
       .sort((a, b) => b.value - a.value)
   }, [receipts, csvData])
 
+  // 店ごとの合計。レシートは店名、キャッシュレスは支払い先でまとめる
+  const storeData = useMemo(() => {
+    const storeMap = new Map<string, { value: number; count: number }>()
+    const add = (name: string, value: number) => {
+      const current = storeMap.get(name) ?? { value: 0, count: 0 }
+      storeMap.set(name, { value: current.value + value, count: current.count + 1 })
+    }
+    receipts.forEach((receipt) => add(receipt.store_name || '店名なし', receipt.total_amount))
+    csvData.forEach((csv) => add(csv.store || '支払い先なし', csv.price))
+    return [...storeMap.entries()]
+      .map(([name, { value, count }]) => ({ name, value, count }))
+      .sort((a, b) => b.value - a.value)
+  }, [receipts, csvData])
+  const topStores = storeData.slice(0, STORE_LIMIT)
+  const otherStores = storeData.slice(STORE_LIMIT)
+
   const totalAmount = chartData.reduce((sum, item) => sum + item.value, 0)
 
   if (isLoading && allMonths.length === 0) {
@@ -107,7 +134,7 @@ export const DashboardPage: React.FC = () => {
   }
 
   return (
-    <div className="rm-card p-4 sm:p-5 min-h-[600px] flex flex-col max-w-4xl mx-auto">
+    <div className="rm-card p-4 sm:p-5 flex flex-col">
       <div className="flex flex-wrap justify-between items-center gap-3 border-b border-[var(--rm-border-subtle)] pb-3 mb-6">
         <h2 className="text-xl sm:text-2xl font-bold text-[var(--rm-text-primary)]">
           統計ダッシュボード
@@ -155,6 +182,8 @@ export const DashboardPage: React.FC = () => {
             </p>
           </div>
 
+          <div className="grid gap-2 lg:grid-cols-2 lg:gap-10">
+          <section>
           <h3 className="mt-6 mb-1 text-sm font-semibold text-[var(--rm-text-secondary)]">
             カテゴリ別内訳（金額の多い順）
           </h3>
@@ -177,19 +206,50 @@ export const DashboardPage: React.FC = () => {
                       </span>
                     </span>
                   </div>
-                  <div
-                    aria-hidden="true"
-                    className="mt-2 h-2 w-full rounded-full bg-[var(--rm-surface-muted)]"
-                  >
-                    <div
-                      className="h-full rounded-full bg-[var(--rm-primary)]"
-                      style={{ width: `${Math.max(share * 100, 0.5)}%` }}
-                    />
-                  </div>
+                  <ShareBar share={share} />
                 </li>
               )
             })}
           </ul>
+          </section>
+
+          <section>
+            <h3 className="mt-6 mb-1 text-sm font-semibold text-[var(--rm-text-secondary)]">
+              店・支払い先別（金額の多い順）
+            </h3>
+            <ul className="divide-y divide-[var(--rm-border-subtle)]">
+              {topStores.map((store) => {
+                const share = totalAmount > 0 ? store.value / totalAmount : 0
+                return (
+                  <li key={store.name} className="py-3">
+                    <div className="flex min-w-0 items-baseline justify-between gap-3">
+                      <span className="min-w-0 break-words font-semibold text-[var(--rm-text-primary)]">
+                        {store.name}
+                      </span>
+                      <span className="flex shrink-0 items-baseline gap-3">
+                        <span className="rm-amount w-14 text-right text-sm text-[var(--rm-text-muted)]">
+                          {store.count}件
+                        </span>
+                        <span className="rm-amount text-right font-bold text-[var(--rm-text-primary)]">
+                          ¥{store.value.toLocaleString()}
+                        </span>
+                      </span>
+                    </div>
+                    <ShareBar share={share} />
+                  </li>
+                )
+              })}
+              {otherStores.length > 0 && (
+                <li className="flex items-baseline justify-between gap-3 py-3 text-sm text-[var(--rm-text-secondary)]">
+                  <span>ほか{otherStores.length}件</span>
+                  <span className="rm-amount">
+                    ¥{otherStores.reduce((sum, store) => sum + store.value, 0).toLocaleString()}
+                  </span>
+                </li>
+              )}
+            </ul>
+          </section>
+          </div>
         </div>
       )}
     </div>
