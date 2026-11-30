@@ -1,3 +1,4 @@
+import { FileSpreadsheet } from 'lucide-react'
 import React from 'react'
 import { CsvAnalysisForm } from './CsvAnalysisForm'
 import { CsvEditorTable } from './CsvEditorTable'
@@ -9,36 +10,50 @@ import { CsvPresetIconModal } from './CsvPresetIconModal'
 import { PresetIcon } from './PresetIcon'
 import { formatPresetLastUsedLabel } from '../utils/date'
 
-export const CsvUploader: React.FC = () => {
+/** 登録画面で共有する CSV 取り込みの状態（フックは登録画面で1つだけ持つ） */
+export type CsvUploaderState = ReturnType<typeof useCsvUploader>
+
+interface CsvPartProps {
+  csv: CsvUploaderState
+}
+
+/** CSV ファイルを選ぶボタン。選ぶと取り込み画面が開く */
+export const CsvFilePicker: React.FC<CsvPartProps & { className?: string }> = ({ csv, className = '' }) => {
+  const { fileInputRef, handleFileChange } = csv
+  return (
+  <label
+    className={`flex min-h-20 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 text-left transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${className}`}
+  >
+    <FileSpreadsheet aria-hidden="true" className="h-8 w-8 shrink-0 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
+    <span className="min-w-0">
+      <span className="block font-semibold text-[var(--rm-text-primary)]">CSVを読み込む</span>
+      <span className="block text-xs text-[var(--rm-text-muted)]">
+        カードや電子マネーの利用明細。20,000行・20MiBまで
+      </span>
+    </span>
+    <input
+      type="file"
+      accept=".csv,text/csv"
+      ref={fileInputRef}
+      onChange={handleFileChange}
+      className="sr-only"
+    />
+  </label>
+  )
+}
+
+/** 保存済みの抽出ルール（プリセット）の一覧と、名前・アイコン・削除の操作 */
+export const CsvPresetManager: React.FC<CsvPartProps> = ({ csv }) => {
   const {
-    fileInputRef,
     isLoadingPresets,
-    csvText,
-    isAnalyzing,
-    parsedData,
-    isSaving,
-    isWaiting,
-    waitTime,
-    progress,
     presets,
-    selectedPresetId,
-    newPresetName,
-    newPresetIcon,
-    showPresetSaveModal,
     renameTarget,
     editPresetName,
     deleteTarget,
     iconTarget,
     editPresetIcon,
-    setSelectedPresetId,
-    setNewPresetName,
-    setNewPresetIcon,
     setEditPresetName,
     setEditPresetIcon,
-    handleFileChange,
-    handleAnalyze,
-    handleSavePreset,
-    handleSkipPresetSave,
     openRenameModal,
     closeRenameModal,
     executeRenamePreset,
@@ -48,33 +63,13 @@ export const CsvUploader: React.FC = () => {
     openIconModal,
     closeIconModal,
     executeUpdateIcon,
-    handleDataChange,
-    handleDeleteRow,
-    handleReset,
-    handleSaveClick,
-  } = useCsvUploader()
+  } = csv
 
   return (
-    <div className="p-4 space-y-6 max-w-4xl mx-auto">
-      {!csvText && (
-        <div className="rounded-lg border border-dashed border-[var(--rm-border)] bg-[var(--rm-surface-subtle)] p-6 text-center">
-          <input
-            type="file"
-            accept=".csv"
-            ref={fileInputRef}
-            onChange={handleFileChange}
-            className="rm-field w-full cursor-pointer text-sm text-[var(--rm-text-secondary)] file:mr-3 file:cursor-pointer file:border-0 file:border-r file:border-[var(--rm-border)] file:bg-[var(--rm-surface-muted)] file:px-3 file:py-2 file:font-medium file:text-[var(--rm-text-secondary)] hover:file:bg-[var(--rm-surface-strong)]"
-          />
-          <p className="mt-3 text-xs text-[var(--rm-text-muted)]">
-            1ファイルあたり20,000行（ヘッダー含む）・20MiBまで。複数年の履歴を含められます。
-          </p>
-        </div>
-      )}
-
-      {!csvText && (
-        <div className="rm-card mt-6 min-h-[120px] p-4">
-          <h3 className="mb-3 font-bold text-[var(--rm-text-primary)]">
-            保存済みの抽出ルール管理
+    <>
+      <div className="min-h-[120px]">
+          <h3 className="mb-2 text-sm font-semibold text-[var(--rm-text-secondary)]">
+            保存済みの抽出ルール
           </h3>
 
           {isLoadingPresets ? (
@@ -127,14 +122,69 @@ export const CsvUploader: React.FC = () => {
             </div>
           ) : (
             <div className="rounded-lg border border-dashed border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)] py-6 text-center text-sm text-[var(--rm-text-muted)]">
-              保存されたプリセットはありません。
+              保存した抽出ルールはありません。
               <br />
-              CSVを解析した後に、プリセットに名前を付けて保存できます。
+              CSVを解析して保存すると、次から同じ形式をAIなしで読み込めるよう名前を付けて保存できます。
             </div>
           )}
         </div>
-      )}
+      <CsvPresetRenameModal
+        isOpen={!!renameTarget}
+        currentName={renameTarget?.name || ''}
+        editName={editPresetName}
+        onNameChange={setEditPresetName}
+        onClose={closeRenameModal}
+        onSave={executeRenamePreset}
+      />
 
+      <CsvPresetDeleteModal
+        isOpen={!!deleteTarget}
+        targetName={deleteTarget?.name || ''}
+        onClose={closeDeleteModal}
+        onDelete={executeDeletePreset}
+      />
+
+      <CsvPresetIconModal
+        isOpen={!!iconTarget}
+        presetName={iconTarget?.name || ''}
+        value={editPresetIcon}
+        onChange={setEditPresetIcon}
+        onClose={closeIconModal}
+        onSave={executeUpdateIcon}
+      />
+    </>
+  )
+}
+
+/** 読み込んだ CSV の解析方法の選択と、解析結果の確認・保存 */
+export const CsvWorkspace: React.FC<CsvPartProps> = ({ csv }) => {
+  const {
+    csvText,
+    isAnalyzing,
+    parsedData,
+    isSaving,
+    isWaiting,
+    waitTime,
+    progress,
+    presets,
+    selectedPresetId,
+    newPresetName,
+    newPresetIcon,
+    showPresetSaveModal,
+    setSelectedPresetId,
+    setNewPresetName,
+    setNewPresetIcon,
+    handleAnalyze,
+    handleSavePreset,
+    handleSkipPresetSave,
+    handleDataChange,
+    handleDeleteRow,
+    handleReset,
+    handleSaveClick,
+  } = csv
+
+  return (
+    <div className="space-y-6">
       {csvText && parsedData.length === 0 && (
         <CsvAnalysisForm
           csvText={csvText}
@@ -170,31 +220,6 @@ export const CsvUploader: React.FC = () => {
         onIconChange={setNewPresetIcon}
         onSkip={handleSkipPresetSave}
         onSave={handleSavePreset}
-      />
-
-      <CsvPresetRenameModal
-        isOpen={!!renameTarget}
-        currentName={renameTarget?.name || ''}
-        editName={editPresetName}
-        onNameChange={setEditPresetName}
-        onClose={closeRenameModal}
-        onSave={executeRenamePreset}
-      />
-
-      <CsvPresetDeleteModal
-        isOpen={!!deleteTarget}
-        targetName={deleteTarget?.name || ''}
-        onClose={closeDeleteModal}
-        onDelete={executeDeletePreset}
-      />
-
-      <CsvPresetIconModal
-        isOpen={!!iconTarget}
-        presetName={iconTarget?.name || ''}
-        value={editPresetIcon}
-        onChange={setEditPresetIcon}
-        onClose={closeIconModal}
-        onSave={executeUpdateIcon}
       />
     </div>
   )

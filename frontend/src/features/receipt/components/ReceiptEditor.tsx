@@ -31,6 +31,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
 }) => {
   const [date, setDate] = useState(initialData.purchase_date || '')
   const [store, setStore] = useState(initialData.store_name || '')
+  const [validationError, setValidationError] = useState<string | null>(null)
   const [items, setItems] = useState<EditingItem[]>(() =>
     (initialData.items || []).map(normalizeEditingItem)
   )
@@ -70,19 +71,15 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
   }
 
   const handleSaveClick = async () => {
-    if (!store.trim()) {
-      alert('店舗名を入力してください')
-      return
-    }
-    if (items.length === 0) {
-      alert('少なくとも1つの購入品目を追加してください')
-      return
-    }
-    const hasEmptyItem = items.some((item) => !item.item_name.trim())
-    if (hasEmptyItem) {
-      alert('商品名が空欄の項目があります')
-      return
-    }
+    const error = !store.trim()
+      ? '店舗名を入力してください。'
+      : items.length === 0
+        ? '購入品目を1つ以上追加してください。'
+        : items.some((item) => !item.item_name.trim())
+          ? '商品名が空欄の品目があります。入力するか削除してください。'
+          : null
+    setValidationError(error)
+    if (error) return
 
     const newItems = items.map(toSavedItem)
 
@@ -330,6 +327,11 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
         </div>
       </div>
 
+      {validationError && (
+        <p role="alert" className="mt-6 rounded-md border border-[var(--rm-danger-border)] bg-[var(--rm-danger-subtle)] px-3 py-2 text-sm font-semibold text-[var(--rm-danger)]">
+          {validationError}
+        </p>
+      )}
       <div className="mt-8 flex justify-end gap-3 border-t border-[var(--rm-border-subtle)] pt-4">
         <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>
           キャンセル

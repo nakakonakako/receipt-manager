@@ -21,7 +21,7 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
 
   const selectedDisplayText = selectedPreset
     ? selectedPreset.name
-    : '新規フォーマットのCSVを解析'
+    : 'AIで列を判定する（初めての形式）'
 
   return (
     <div className="rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)] p-4">
@@ -29,17 +29,17 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
 
       <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-3 bg-white p-3 rounded shadow-sm border border-[var(--rm-border-subtle)] overflow-hidden">
         <label className="shrink-0 text-sm font-semibold text-[var(--rm-text-secondary)]">
-          プリセット設定:
+          抽出ルール
         </label>
 
         <div className="relative flex-1 min-w-0 w-full">
           <select
             value={selectedPresetId}
             onChange={(e) => onSelectPreset(e.target.value)}
-            aria-label="プリセット設定"
+            aria-label="抽出ルール"
             className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
           >
-            <option value="">新規フォーマットのCSVを解析</option>
+            <option value="">AIで列を判定する（初めての形式）</option>
             {presets.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}（最終使用:{' '}
@@ -68,7 +68,7 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
         </p>
       )}
 
-      <pre className="mb-4 max-h-40 overflow-auto rounded-md bg-[var(--rm-text-primary)] p-3 text-xs text-[var(--rm-text-muted)]">
+      <pre className="mb-4 max-h-40 overflow-auto rounded-md border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] p-3 font-mono text-xs leading-5 text-[var(--rm-text-primary)]">
         {csvText}
       </pre>
 
@@ -90,7 +90,7 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
           {isAnalyzing
             ? '解析処理を実行中...'
             : selectedPresetId
-              ? 'プリセットを使って解析する'
+              ? 'この抽出ルールで解析する'
               : '解析を開始する'}
         </Button>
       </div>

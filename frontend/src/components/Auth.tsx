@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/Button'
+import { toast } from 'sonner'
 
 export const Auth: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false)
@@ -18,7 +19,7 @@ export const Auth: React.FC = () => {
       if (error) throw error
     } catch (error) {
       console.error('Login error:', error)
-      alert('ログインに失敗しました。もう一度お試しください。')
+      toast.error('ログインに失敗しました。もう一度お試しください。')
     } finally {
       setIsLoading(false)
     }

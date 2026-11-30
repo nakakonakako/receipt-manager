@@ -27,7 +27,7 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
         <p className="text-sm text-[var(--rm-success)]">必要に応じて修正してください。</p>
       </div>
 
-      <pre className="max-h-40 overflow-auto rounded-md bg-[var(--rm-text-primary)] p-3 text-xs text-[var(--rm-text-muted)]">
+      <pre className="max-h-40 overflow-auto rounded-md border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] p-3 font-mono text-xs leading-5 text-[var(--rm-text-primary)]">
         {csvText}
       </pre>
 
@@ -35,10 +35,10 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
         <table className="w-full table-fixed text-sm text-left text-[var(--rm-text-muted)]">
           <thead className="sticky top-0 z-10 bg-[var(--rm-surface-muted)] text-xs uppercase text-[var(--rm-text-secondary)] shadow-sm">
             <tr>
-              <th className="pl-2 pr-3 md:px-2 py-3 w-[36%] md:w-[27%] whitespace-nowrap">
+              <th className="pl-2 pr-3 md:px-2 py-3 w-[36%] md:w-[34%] whitespace-nowrap">
                 日付
               </th>
-              <th className="pl-3 pr-2 md:px-2 py-3 w-[31%] md:w-[40%] whitespace-nowrap">
+              <th className="pl-3 pr-2 md:px-2 py-3 w-[31%] md:w-[33%] whitespace-nowrap">
                 店名
               </th>
               <th className="px-2 py-3 w-[20%] md:w-[22%] whitespace-nowrap">

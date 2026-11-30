@@ -25,9 +25,9 @@ export const CsvPresetDeleteModal: React.FC<CsvPresetDeleteModalProps> = ({
           削除の確認
         </h2>
         <p className="text-sm text-[var(--rm-text-secondary)] mb-6">
-          本当にプリセット「
+          抽出ルール「
           <strong className="text-[var(--rm-text-primary)]">{targetName}</strong>
-          」を削除してもよろしいですか？
+          」を削除しますか？
           <br />
           この操作は元に戻せません。
         </p>

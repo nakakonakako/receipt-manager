@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import axios from 'axios'
+import { toast } from 'sonner'
 import { analyzeCsv, saveCsv } from '../api/csvApi'
 import { csvAnalysisErrorMessage } from '../utils/csvAnalysisError'
 import {
@@ -109,7 +110,7 @@ export const useCsvUploader = () => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0]
       if (selectedFile.size > MAX_CSV_FILE_BYTES) {
-        alert(CSV_SIZE_LIMIT_MESSAGE)
+        toast.error(CSV_SIZE_LIMIT_MESSAGE)
         e.target.value = ''
         return
       }
@@ -118,7 +119,7 @@ export const useCsvUploader = () => {
       const buffer = await selectedFile.arrayBuffer()
       const text = decodeCsvBytes(buffer)
       if (countLogicalCsvRecords(text) > MAX_CSV_LOGICAL_ROWS) {
-        alert(CSV_ROW_LIMIT_MESSAGE)
+        toast.error(CSV_ROW_LIMIT_MESSAGE)
         e.target.value = ''
         return
       }
@@ -130,12 +131,12 @@ export const useCsvUploader = () => {
   const handleAnalyze = async () => {
     if (!csvText) return
     if (countLogicalCsvRecords(csvText) > MAX_CSV_LOGICAL_ROWS) {
-      alert(CSV_ROW_LIMIT_MESSAGE)
+      toast.error(CSV_ROW_LIMIT_MESSAGE)
       return
     }
     const preset = presets.find((p) => p.id === selectedPresetId)
     if (encodedCsvRequestBytes(csvText, preset?.mapping) > MAX_CSV_FILE_BYTES) {
-      alert(CSV_REQUEST_SIZE_LIMIT_MESSAGE)
+      toast.error(CSV_REQUEST_SIZE_LIMIT_MESSAGE)
       return
     }
     const headers = await getHeaders()
@@ -147,8 +148,8 @@ export const useCsvUploader = () => {
       const result = await analyzeCsv(csvText, preset?.mapping, headers)
 
       if (result.transactions.length === 0) {
-        alert(
-          'CSVから取引データが抽出できませんでした。\nプリセットが異なっている可能性があります。'
+        toast.error(
+          'CSVから取引を読み取れませんでした。選んだ抽出ルールがこのCSVに合っていない可能性があります。'
         )
         return
       }
@@ -164,7 +165,7 @@ export const useCsvUploader = () => {
       const data: unknown = axios.isAxiosError(error) ? error.response?.data : undefined
       const detail =
         typeof data === 'object' && data !== null && 'detail' in data ? data.detail : undefined
-      alert(
+      toast.error(
         status === 413
           ? CSV_REQUEST_SIZE_LIMIT_MESSAGE
           : csvAnalysisErrorMessage(status, detail)
@@ -179,14 +180,15 @@ export const useCsvUploader = () => {
     if (!trimmedName || !currentMapping) return
 
     if (presets.some((p) => p.name === trimmedName)) {
-      alert('同名のプリセットが存在します。別の名前を指定してください。')
+      toast.error('同じ名前の抽出ルールがあります。別の名前にしてください。')
+      return
     }
 
     const {
       data: { user },
     } = await supabase.auth.getUser()
     if (!user) {
-      alert('ユーザーが認証されていません')
+      toast.error('ログインの有効期限が切れました。再度ログインしてください。')
       return
     }
 
@@ -205,7 +207,7 @@ export const useCsvUploader = () => {
       .select()
 
     if (error) {
-      alert('プリセットの保存中にエラーが発生しました')
+      toast.error('抽出ルールを保存できませんでした。もう一度お試しください。')
       return
     }
 
@@ -248,7 +250,7 @@ export const useCsvUploader = () => {
     if (
       presets.some((p) => p.id !== renameTarget.id && p.name === trimmedName)
     ) {
-      alert('同名のプリセットが存在します。別の名前を指定してください。')
+      toast.error('同じ名前の抽出ルールがあります。別の名前にしてください。')
       return
     }
 
@@ -257,7 +259,7 @@ export const useCsvUploader = () => {
       .update({ name: trimmedName })
       .eq('id', renameTarget.id)
     if (error) {
-      alert('プリセットの名前変更中にエラーが発生しました')
+      toast.error('抽出ルールの名前を変更できませんでした。もう一度お試しください。')
       return
     }
 
@@ -285,7 +287,7 @@ export const useCsvUploader = () => {
       .eq('id', deleteTarget.id)
 
     if (error) {
-      alert('プリセットの削除中にエラーが発生しました')
+      toast.error('抽出ルールを削除できませんでした。もう一度お試しください。')
       return
     }
 
@@ -313,7 +315,7 @@ export const useCsvUploader = () => {
       .update({ icon: nextIcon })
       .eq('id', iconTarget.id)
     if (error) {
-      alert('アイコンの変更中にエラーが発生しました')
+      toast.error('アイコンを変更できませんでした。もう一度お試しください。')
       return
     }
 
@@ -381,8 +383,10 @@ export const useCsvUploader = () => {
           setIsWaiting(false)
         } else {
           console.error('Error saving CSV:', error)
-          alert(
-            'データの保存中にエラーが発生しました。コンソールを確認してください。'
+          toast.error(
+            currentIdx > 0
+              ? `${currentIdx}か月分は保存しました。残りを保存できませんでした。時間をおいて「保存する」を押し直してください。`
+              : '保存できませんでした。通信状態を確認して、もう一度保存してください。'
           )
           break
         }
@@ -390,7 +394,7 @@ export const useCsvUploader = () => {
     }
 
     if (currentIdx === monthGroups.length) {
-      alert('全てのデータを保存しました！')
+      toast.success(`${finalData.length}件の取引を保存しました`)
 
       if (selectedPresetId === '' && currentMapping) {
         setShowPresetSaveModal(true)
