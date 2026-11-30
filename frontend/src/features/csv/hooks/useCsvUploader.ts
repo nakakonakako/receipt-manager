@@ -45,20 +45,10 @@ export const useCsvUploader = () => {
   const [newPresetIcon, setNewPresetIcon] =
     useState<string>(DEFAULT_PRESET_ICON)
 
-  const [renameTarget, setRenameTarget] = useState<{
-    id: string
-    name: string
-  } | null>(null)
-  const [editPresetName, setEditPresetName] = useState<string>('')
   const [deleteTarget, setDeleteTarget] = useState<{
     id: string
     name: string
   } | null>(null)
-  const [iconTarget, setIconTarget] = useState<{
-    id: string
-    name: string
-  } | null>(null)
-  const [editPresetIcon, setEditPresetIcon] = useState<string>('')
 
   const { getHeaders } = useApiConfig()
 
@@ -228,47 +218,29 @@ export const useCsvUploader = () => {
     handleReset()
   }
 
-  const openRenameModal = (id: string, currentName: string) => {
-    setRenameTarget({ id, name: currentName })
-    setEditPresetName(currentName)
-  }
-
-  const closeRenameModal = () => {
-    setRenameTarget(null)
-    setEditPresetName('')
-  }
-
-  const executeRenamePreset = async () => {
-    if (!renameTarget) return
-    const trimmedName = editPresetName.trim()
-
-    if (!trimmedName || trimmedName === renameTarget.name) {
-      closeRenameModal()
-      return
+  /** 抽出ルールの名前とアイコンをまとめて更新する。成功したら true */
+  const updatePreset = async (id: string, name: string, icon: string): Promise<boolean> => {
+    const trimmedName = name.trim()
+    if (!trimmedName) {
+      toast.error('抽出ルールの名前を入力してください。')
+      return false
     }
-
-    if (
-      presets.some((p) => p.id !== renameTarget.id && p.name === trimmedName)
-    ) {
+    if (presets.some((p) => p.id !== id && p.name === trimmedName)) {
       toast.error('同じ名前の抽出ルールがあります。別の名前にしてください。')
-      return
+      return false
     }
-
+    const nextIcon = resolvePresetIcon(icon)
     const { error } = await supabase
       .from('csv_presets')
-      .update({ name: trimmedName })
-      .eq('id', renameTarget.id)
+      .update({ name: trimmedName, icon: nextIcon })
+      .eq('id', id)
     if (error) {
-      toast.error('抽出ルールの名前を変更できませんでした。もう一度お試しください。')
-      return
+      toast.error('抽出ルールを更新できませんでした。もう一度お試しください。')
+      return false
     }
-
-    setPresets((prev) =>
-      prev.map((p) =>
-        p.id === renameTarget.id ? { ...p, name: trimmedName } : p
-      )
-    )
-    closeRenameModal()
+    setPresets((prev) => prev.map((p) => (p.id === id ? { ...p, name: trimmedName, icon: nextIcon } : p)))
+    toast.success('抽出ルールを更新しました')
+    return true
   }
 
   const openDeleteModal = (id: string, name: string) => {
@@ -294,35 +266,6 @@ export const useCsvUploader = () => {
     setPresets((prev) => prev.filter((p) => p.id !== deleteTarget.id))
     if (selectedPresetId === deleteTarget.id) setSelectedPresetId('')
     closeDeleteModal()
-  }
-
-  const openIconModal = (id: string, name: string, currentIcon?: string) => {
-    setIconTarget({ id, name })
-    setEditPresetIcon(resolvePresetIcon(currentIcon))
-  }
-
-  const closeIconModal = () => {
-    setIconTarget(null)
-    setEditPresetIcon('')
-  }
-
-  const executeUpdateIcon = async () => {
-    if (!iconTarget) return
-    const nextIcon = resolvePresetIcon(editPresetIcon)
-
-    const { error } = await supabase
-      .from('csv_presets')
-      .update({ icon: nextIcon })
-      .eq('id', iconTarget.id)
-    if (error) {
-      toast.error('アイコンを変更できませんでした。もう一度お試しください。')
-      return
-    }
-
-    setPresets((prev) =>
-      prev.map((p) => (p.id === iconTarget.id ? { ...p, icon: nextIcon } : p))
-    )
-    closeIconModal()
   }
 
   const handleDataChange = (
@@ -421,29 +364,18 @@ export const useCsvUploader = () => {
     newPresetName,
     newPresetIcon,
     showPresetSaveModal,
-    renameTarget,
-    editPresetName,
     deleteTarget,
-    iconTarget,
-    editPresetIcon,
     setSelectedPresetId,
     setNewPresetName,
     setNewPresetIcon,
-    setEditPresetName,
-    setEditPresetIcon,
     handleFileChange,
     handleAnalyze,
     handleSavePreset,
     handleSkipPresetSave,
-    openRenameModal,
-    closeRenameModal,
-    executeRenamePreset,
     openDeleteModal,
     closeDeleteModal,
     executeDeletePreset,
-    openIconModal,
-    closeIconModal,
-    executeUpdateIcon,
+    updatePreset,
     handleDataChange,
     handleDeleteRow,
     handleReset,

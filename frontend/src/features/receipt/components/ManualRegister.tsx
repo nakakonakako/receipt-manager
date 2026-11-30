@@ -61,7 +61,7 @@ export const ManualRegister: React.FC<{ showIntro?: boolean }> = ({ showIntro = 
   }
 
   return (
-    <div className="mx-auto max-w-2xl py-1">
+    <div className={showIntro ? 'mx-auto max-w-2xl py-1' : 'flex flex-1 flex-col'}>
       {showIntro && (
         <div className="mb-4 text-center">
           <p className="text-sm font-medium text-[var(--rm-text-secondary)]">
@@ -74,6 +74,7 @@ export const ManualRegister: React.FC<{ showIntro?: boolean }> = ({ showIntro = 
         key={resetKey}
         initialData={emptyReceipt}
         mode="manual"
+        embedded={!showIntro}
         onSave={handleSave}
         onCancel={handleCancel}
       />

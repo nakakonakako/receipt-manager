@@ -26,6 +26,7 @@ function normalizeEditingItem(item: ReceiptItem): EditingItem {
 export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
   initialData,
   mode = 'ocr',
+  embedded = false,
   onSave,
   onCancel,
 }) => {
@@ -100,12 +101,14 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
   }
 
   return (
-    <div className="rm-card w-full p-4 sm:p-6">
-      <div className="mb-6 border-b border-[var(--rm-border-subtle)] pb-3">
-        <h2 className="text-xl font-bold text-[var(--rm-text-primary)]">
-          {mode === 'manual' ? 'レシート内容の入力' : 'レシート内容の確認・修正'}
-        </h2>
-      </div>
+    <div className={embedded ? 'flex w-full flex-1 flex-col' : 'rm-card w-full p-4 sm:p-6'}>
+      {!embedded && (
+        <div className="mb-6 border-b border-[var(--rm-border-subtle)] pb-3">
+          <h2 className="text-xl font-bold text-[var(--rm-text-primary)]">
+            {mode === 'manual' ? 'レシート内容の入力' : 'レシート内容の確認・修正'}
+          </h2>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 mb-8">
         <div className="flex flex-col">
@@ -152,7 +155,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
         </div>
       </div>
 
-      <div>
+      <div className="mb-8">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--rm-border-subtle)] pb-2">
           <h3 className="font-bold text-[var(--rm-text-primary)]">購入品目</h3>
           <div className="flex items-center gap-2">
@@ -332,7 +335,13 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
           {validationError}
         </p>
       )}
-      <div className="mt-8 flex justify-end gap-3 border-t border-[var(--rm-border-subtle)] pt-4">
+      <div
+        className={
+          embedded
+            ? 'sticky bottom-0 -mx-4 mt-auto flex justify-end gap-3 border-t border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-4 py-3 sm:-mx-6 sm:px-6'
+            : 'mt-8 flex justify-end gap-3 border-t border-[var(--rm-border-subtle)] pt-4'
+        }
+      >
         <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>
           キャンセル
         </Button>

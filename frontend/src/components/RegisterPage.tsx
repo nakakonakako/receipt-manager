@@ -12,7 +12,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 
 interface RegisterPanelProps {
   title: string
-  description: string
+  description?: string
   onClose?: () => void
   closeLabel?: string
   children: React.ReactNode
@@ -20,11 +20,11 @@ interface RegisterPanelProps {
 
 /** PCでは右側、スマホでは全面に出す作業パネル（手動入力・CSVの取り込み） */
 const RegisterPanel: React.FC<RegisterPanelProps> = ({ title, description, onClose, closeLabel, children }) => (
-  <div className="flex h-full flex-col overflow-hidden bg-[var(--rm-surface-subtle)] lg:rounded-[var(--rm-radius-panel)] lg:border lg:border-[var(--rm-border-subtle)]">
-    <div className="flex shrink-0 items-start gap-3 border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-4 py-3 sm:px-6 sm:py-4">
+  <div className="flex h-full flex-col overflow-hidden bg-[var(--rm-surface)]">
+    <div className="flex min-h-14 shrink-0 items-center gap-3 border-b border-[var(--rm-border-subtle)] px-4 py-3 sm:px-6 lg:min-h-[4.5rem]">
       <div className="min-w-0 flex-1">
         <h3 className="text-lg font-bold text-[var(--rm-text-primary)]">{title}</h3>
-        <p className="mt-0.5 text-sm text-[var(--rm-text-muted)]">{description}</p>
+        {description && <p className="mt-0.5 text-sm text-[var(--rm-text-muted)]">{description}</p>}
       </div>
       {onClose && (
         <button
@@ -37,7 +37,7 @@ const RegisterPanel: React.FC<RegisterPanelProps> = ({ title, description, onClo
         </button>
       )}
     </div>
-    <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">{children}</div>
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-4 sm:px-6 sm:pt-6">{children}</div>
   </div>
 )
 
@@ -55,11 +55,6 @@ export const RegisterPage = () => {
   const manualPanel = (
     <RegisterPanel
       title="手動で入力"
-      description={
-        isWide
-          ? '撮影しないレシートは、ここで入力して保存できます。撮影したレシートの「確認・登録」を押すと、ここに確認画面を表示します。'
-          : '撮影しないレシートの内容を入力して保存します。'
-      }
       onClose={isWide ? undefined : () => setIsManualOpen(false)}
       closeLabel="手動入力を閉じる"
     >
@@ -70,7 +65,6 @@ export const RegisterPage = () => {
   const csvPanel = (
     <RegisterPanel
       title="CSVの取り込み"
-      description="抽出ルールを選んで解析し、内容を確かめてから保存します。"
       onClose={csv.handleReset}
       closeLabel="CSVの取り込みをやめる"
     >
@@ -103,7 +97,7 @@ export const RegisterPage = () => {
   const mobileSheet = isCsvActive ? csvPanel : isManualOpen ? manualPanel : null
 
   return (
-    <div className="rm-card min-w-0 p-3 sm:p-5">
+    <div className="rm-card min-w-0 overflow-hidden p-3 sm:p-5 lg:p-0">
       <ReceiptUploader extraInputs={extraInputs} sidePanel={isCsvActive ? csvPanel : manualPanel} />
       {!isWide && mobileSheet && (
         <div className="fixed inset-0 z-50 flex flex-col bg-[var(--rm-surface)] pb-[env(safe-area-inset-bottom)]">

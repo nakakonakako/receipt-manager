@@ -1,12 +1,13 @@
-import { FileSpreadsheet } from 'lucide-react'
-import React from 'react'
+import { FileSpreadsheet, Pencil, Trash2 } from 'lucide-react'
+import React, { useState } from 'react'
+import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { Input } from '@/components/ui/Input'
+import { CsvIconPicker } from './CsvIconPicker'
 import { CsvAnalysisForm } from './CsvAnalysisForm'
 import { CsvEditorTable } from './CsvEditorTable'
 import { useCsvUploader } from '../hooks/useCsvUploader'
 import { CsvPresetSaveModal } from './CsvPresetSaveModal'
-import { CsvPresetDeleteModal } from './CsvPresetDeleteModal'
-import { CsvPresetRenameModal } from './CsvPresetRenameModal'
-import { CsvPresetIconModal } from './CsvPresetIconModal'
 import { PresetIcon } from './PresetIcon'
 import { formatPresetLastUsedLabel } from '../utils/date'
 
@@ -42,117 +43,131 @@ export const CsvFilePicker: React.FC<CsvPartProps & { className?: string }> = ({
   )
 }
 
-/** 保存済みの抽出ルール（プリセット）の一覧と、名前・アイコン・削除の操作 */
-export const CsvPresetManager: React.FC<CsvPartProps> = ({ csv }) => {
-  const {
-    isLoadingPresets,
-    presets,
-    renameTarget,
-    editPresetName,
-    deleteTarget,
-    iconTarget,
-    editPresetIcon,
-    setEditPresetName,
-    setEditPresetIcon,
-    openRenameModal,
-    closeRenameModal,
-    executeRenamePreset,
-    openDeleteModal,
-    closeDeleteModal,
-    executeDeletePreset,
-    openIconModal,
-    closeIconModal,
-    executeUpdateIcon,
-  } = csv
+/** 保存済みの抽出ルール1件。編集ボタンでその場に名前とアイコンの入力を開く */
+const CsvPresetRow: React.FC<{
+  preset: CsvUploaderState['presets'][number]
+  onUpdate: CsvUploaderState['updatePreset']
+  onDelete: (id: string, name: string) => void
+}> = ({ preset, onUpdate, onDelete }) => {
+  const [isEditing, setIsEditing] = useState(false)
+  const [draftName, setDraftName] = useState(preset.name)
+  const [draftIcon, setDraftIcon] = useState(preset.icon ?? '')
+  const [isSaving, setIsSaving] = useState(false)
+
+  if (!isEditing) {
+    return (
+      <li className="flex items-center gap-3 py-2.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--rm-border-subtle)] text-[var(--rm-text-secondary)]">
+          <PresetIcon value={preset.icon} size={18} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-[var(--rm-text-primary)]">{preset.name}</span>
+          <span className="block text-xs text-[var(--rm-text-muted)]">{formatPresetLastUsedLabel(preset.last_used_at)}</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setDraftName(preset.name)
+            setDraftIcon(preset.icon ?? '')
+            setIsEditing(true)
+          }}
+          aria-label={`${preset.name}を編集`}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] hover:text-[var(--rm-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:h-9 sm:w-9"
+        >
+          <Pencil aria-hidden="true" className="h-4 w-4" />
+        </button>
+      </li>
+    )
+  }
 
   return (
-    <>
-      <div className="min-h-[120px]">
-          <h3 className="mb-2 text-sm font-semibold text-[var(--rm-text-secondary)]">
-            保存済みの抽出ルール
-          </h3>
+    <li className="space-y-3 py-3">
+      <label className="block">
+        <span className="mb-1 block text-xs font-semibold text-[var(--rm-text-secondary)]">名前</span>
+        <Input value={draftName} onChange={(e) => setDraftName(e.target.value)} className="w-full" autoFocus />
+      </label>
+      <CsvIconPicker value={draftIcon} onChange={setDraftIcon} />
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onDelete(preset.id ?? '', preset.name)}
+          className="mr-auto inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-[var(--rm-danger)] hover:bg-[var(--rm-danger-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:min-h-9"
+        >
+          <Trash2 aria-hidden="true" className="h-4 w-4" />
+          削除
+        </button>
+        <Button variant="secondary" onClick={() => setIsEditing(false)} disabled={isSaving}>
+          キャンセル
+        </Button>
+        <Button
+          variant="primary"
+          disabled={isSaving}
+          onClick={async () => {
+            setIsSaving(true)
+            const ok = await onUpdate(preset.id ?? '', draftName, draftIcon)
+            setIsSaving(false)
+            if (ok) setIsEditing(false)
+          }}
+        >
+          保存する
+        </Button>
+      </div>
+    </li>
+  )
+}
 
-          {isLoadingPresets ? (
-            <div className="animate-pulse space-y-2">
-              <div className="h-12 w-full animate-pulse rounded border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-muted)]"></div>
-              <div className="h-12 w-full animate-pulse rounded border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-muted)]"></div>
-            </div>
-          ) : presets.length > 0 ? (
-            <div className="divide-y divide-[var(--rm-border-subtle)]">
-              {presets.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => openIconModal(p.id!, p.name, p.icon)}
-                      title="アイコンを変更"
-                      aria-label={`${p.name}のアイコンを変更`}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] text-lg transition-colors hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-                    >
-                      <PresetIcon value={p.icon} />
-                    </button>
-                    <div className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-[var(--rm-text-primary)]">
-                        {p.name}
-                      </span>
-                      <span className="text-xs text-[var(--rm-text-muted)]">
-                        {formatPresetLastUsedLabel(p.last_used_at)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex gap-2 shrink-0">
-                    <button
-                      onClick={() => openRenameModal(p.id!, p.name)}
-                      className="min-h-11 flex-1 whitespace-nowrap rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-1.5 text-sm font-medium text-[var(--rm-text-secondary)] transition-colors hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:flex-none"
-                    >
-                      名前変更
-                    </button>
-                    <button
-                      onClick={() => openDeleteModal(p.id!, p.name)}
-                      className="min-h-11 flex-1 whitespace-nowrap rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-1.5 text-sm font-medium text-[var(--rm-danger)] transition-colors hover:bg-[var(--rm-danger-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:flex-none"
-                    >
-                      削除
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-lg border border-dashed border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)] py-6 text-center text-sm text-[var(--rm-text-muted)]">
-              保存した抽出ルールはありません。
-              <br />
-              CSVを解析して保存すると、次から同じ形式をAIなしで読み込めるよう名前を付けて保存できます。
-            </div>
-          )}
+const PRESET_PREVIEW_COUNT = 5
+
+/** 保存済みの抽出ルールの一覧。最近使った順に5件まで見せ、残りは「すべて表示」で開く */
+export const CsvPresetManager: React.FC<CsvPartProps> = ({ csv }) => {
+  const { isLoadingPresets, presets, deleteTarget, openDeleteModal, closeDeleteModal, executeDeletePreset, updatePreset } = csv
+  const [showAll, setShowAll] = useState(false)
+  const sorted = [...presets].sort((a, b) => (b.last_used_at ?? '').localeCompare(a.last_used_at ?? ''))
+  const visible = showAll ? sorted : sorted.slice(0, PRESET_PREVIEW_COUNT)
+
+  return (
+    <section aria-labelledby="csv-presets-title">
+      <h3 id="csv-presets-title" className="text-sm font-semibold text-[var(--rm-text-secondary)]">
+        保存済みの抽出ルール{presets.length > 0 && `（${presets.length}件）`}
+      </h3>
+      {isLoadingPresets ? (
+        <div role="status" aria-label="抽出ルールを読み込み中" className="mt-2 space-y-2">
+          <div className="h-12 animate-pulse rounded-md bg-[var(--rm-surface-muted)]" />
+          <div className="h-12 animate-pulse rounded-md bg-[var(--rm-surface-muted)]" />
         </div>
-      <CsvPresetRenameModal
-        isOpen={!!renameTarget}
-        currentName={renameTarget?.name || ''}
-        editName={editPresetName}
-        onNameChange={setEditPresetName}
-        onClose={closeRenameModal}
-        onSave={executeRenamePreset}
-      />
-
-      <CsvPresetDeleteModal
+      ) : presets.length === 0 ? (
+        <p className="mt-2 text-sm text-[var(--rm-text-muted)]">
+          まだありません。AIで解析したCSVを保存するときに名前を付けると、次から同じ形式をAIを使わずに読み込めます。
+        </p>
+      ) : (
+        <>
+          <ul className="mt-1 divide-y divide-[var(--rm-border-subtle)]">
+            {visible.map((p) => (
+              <CsvPresetRow key={p.id} preset={p} onUpdate={updatePreset} onDelete={openDeleteModal} />
+            ))}
+          </ul>
+          {sorted.length > PRESET_PREVIEW_COUNT && (
+            <button
+              type="button"
+              onClick={() => setShowAll((v) => !v)}
+              aria-expanded={showAll}
+              className="mt-1 min-h-11 text-sm font-semibold text-[var(--rm-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:min-h-9"
+            >
+              {showAll ? '最近使った5件だけ表示' : `すべて表示（ほか${sorted.length - PRESET_PREVIEW_COUNT}件）`}
+            </button>
+          )}
+        </>
+      )}
+      <ConfirmDialog
         isOpen={!!deleteTarget}
-        targetName={deleteTarget?.name || ''}
-        onClose={closeDeleteModal}
-        onDelete={executeDeletePreset}
+        title="抽出ルールを削除しますか？"
+        message={<>「{deleteTarget?.name}」を削除します。保存済みの取引は消えません。</>}
+        confirmLabel="削除する"
+        tone="danger"
+        onCancel={closeDeleteModal}
+        onConfirm={executeDeletePreset}
       />
-
-      <CsvPresetIconModal
-        isOpen={!!iconTarget}
-        presetName={iconTarget?.name || ''}
-        value={editPresetIcon}
-        onChange={setEditPresetIcon}
-        onClose={closeIconModal}
-        onSave={executeUpdateIcon}
-      />
-    </>
+    </section>
   )
 }
 
@@ -184,7 +199,7 @@ export const CsvWorkspace: React.FC<CsvPartProps> = ({ csv }) => {
   } = csv
 
   return (
-    <div className="space-y-6">
+    <div className="flex min-h-0 flex-1 flex-col">
       {csvText && parsedData.length === 0 && (
         <CsvAnalysisForm
           csvText={csvText}

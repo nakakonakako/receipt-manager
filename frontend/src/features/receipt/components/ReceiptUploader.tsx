@@ -62,14 +62,14 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, s
     <div
       className={
         isWide
-          ? 'grid h-[calc(100dvh-6rem)] min-h-[560px] grid-cols-[minmax(0,24rem)_minmax(0,1fr)] gap-6'
+          ? 'grid h-[calc(100dvh-3rem-2px)] min-h-[560px] grid-cols-[minmax(0,24rem)_minmax(0,1fr)]'
           : ''
       }
     >
     <div
       className={
         isWide
-          ? '-mx-1.5 min-h-0 space-y-6 overflow-y-auto px-1.5 py-1.5 -my-1.5'
+          ? 'min-h-0 space-y-6 overflow-y-auto p-6'
           : 'mx-auto max-w-2xl space-y-6 p-1 sm:p-2'
       }
     >
@@ -245,7 +245,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, s
     </div>
 
       {isWide && (
-        <div className="relative min-h-0">
+        <div className="relative min-h-0 border-l border-[var(--rm-border-subtle)]">
           {review ?? sidePanel}
         </div>
       )}

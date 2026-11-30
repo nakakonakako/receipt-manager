@@ -370,7 +370,7 @@ export const ChatInterface: React.FC = () => {
           </div>
         )}
 
-        <div className="flex gap-2 items-end">
+        <div className="flex gap-2 items-center">
           <div className="flex-1 relative">
             <Input
               placeholder="質問を入力..."
@@ -392,16 +392,23 @@ export const ChatInterface: React.FC = () => {
               onKeyDown={(e) =>
                 e.key === 'Enter' && !e.nativeEvent.isComposing && handleSend()
               }
-              className="rm-field w-full !rounded-[var(--rm-radius-control)] !border-[var(--rm-border)] !bg-[var(--rm-surface-subtle)] !text-[var(--rm-text-primary)] focus:!bg-[var(--rm-surface)] focus:!ring-0 pr-10"
+              aria-describedby="chat-query-count"
+              className="rm-field h-11 w-full !rounded-[var(--rm-radius-control)] !border-[var(--rm-border)] !bg-[var(--rm-surface-subtle)] !text-[var(--rm-text-primary)] focus:!bg-[var(--rm-surface)] focus:!ring-0 pr-16"
             />
-            <span className="mt-1 block text-right text-xs text-[var(--rm-text-muted)]">
+            {/* 文字数は入力欄の右端に重ねる。送信ボタンの高さとそろえるため欄の下には置かない */}
+            <span
+              id="chat-query-count"
+              className={`pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs rm-amount ${
+                Array.from(query).length >= 450 ? 'text-[var(--rm-warning)]' : 'text-[var(--rm-text-muted)]'
+              }`}
+            >
               {Array.from(query).length}/500
             </span>
           </div>
           <Button
             onClick={handleSend}
             disabled={isLoading || !query.trim()}
-            className="!rounded-[var(--rm-radius-control)] !bg-[var(--rm-primary)] hover:!bg-[var(--rm-primary)] !shadow-[var(--rm-shadow-raised)] px-5 py-2.5 font-semibold flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] disabled:!bg-[var(--rm-surface-muted)] disabled:!text-[var(--rm-text-muted)] disabled:!shadow-none"
+            className="h-11 !rounded-[var(--rm-radius-control)] !bg-[var(--rm-primary)] hover:!bg-[var(--rm-primary)] !shadow-[var(--rm-shadow-raised)] px-5 font-semibold flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] disabled:!bg-[var(--rm-surface-muted)] disabled:!text-[var(--rm-text-muted)] disabled:!shadow-none"
           >
             送信
           </Button>

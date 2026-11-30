@@ -19,19 +19,22 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
   onSaveClick,
 }) => {
   return (
-    <div className="space-y-4">
-      <div className="rounded-lg border border-[var(--rm-success)] bg-[var(--rm-success-subtle)] p-4">
-        <h3 className="mb-1 font-semibold text-[var(--rm-success)]">
-          解析完了 ({parsedData.length} 件)
-        </h3>
-        <p className="text-sm text-[var(--rm-success)]">必要に応じて修正してください。</p>
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <p role="status" className="text-sm text-[var(--rm-text-secondary)]">
+        <span className="font-bold text-[var(--rm-text-primary)]">{parsedData.length.toLocaleString()}件</span>
+        を読み取りました。内容を確かめて保存してください。
+      </p>
 
-      <pre className="max-h-40 overflow-auto rounded-md border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] p-3 font-mono text-xs leading-5 text-[var(--rm-text-primary)]">
-        {csvText}
-      </pre>
+      <details className="rounded-md border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)]">
+        <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-[var(--rm-text-secondary)]">
+          元のファイルの中身を見る
+        </summary>
+        <pre className="max-h-48 overflow-auto border-t border-[var(--rm-border-subtle)] p-3 font-mono text-xs leading-5 text-[var(--rm-text-primary)]">
+          {csvText}
+        </pre>
+      </details>
 
-      <div className="max-h-[60vh] overflow-auto rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)]">
+      <div className="min-h-48 flex-1 overflow-auto rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)]">
         <table className="w-full table-fixed text-sm text-left text-[var(--rm-text-muted)]">
           <thead className="sticky top-0 z-10 bg-[var(--rm-surface-muted)] text-xs uppercase text-[var(--rm-text-secondary)] shadow-sm">
             <tr>
@@ -111,17 +114,16 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
         </div>
       )}
 
-      <div className="flex justify-end gap-3 pt-4">
-        <Button variant="secondary" onClick={onReset}>
+      <div className="sticky bottom-0 -mx-4 flex justify-end gap-3 border-t border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-4 py-3 sm:-mx-6 sm:px-6">
+        <Button variant="secondary" onClick={onReset} disabled={isSaving}>
           やり直す
         </Button>
           <Button
             variant="primary"
             onClick={onSaveClick}
             disabled={isSaving}
-            className="bg-[var(--rm-primary)] hover:bg-[var(--rm-primary-hover)] active:bg-[var(--rm-primary-strong)]"
           >
-          {isSaving ? '保存中...' : `全 ${parsedData.length} 件を保存する`}
+          {isSaving ? '保存しています…' : `${parsedData.length.toLocaleString()}件を保存する`}
         </Button>
       </div>
     </div>
