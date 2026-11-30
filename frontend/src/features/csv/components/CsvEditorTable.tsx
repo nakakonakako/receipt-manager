@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import React from 'react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -19,14 +20,14 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
 }) => {
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-green-200 bg-green-50 p-4">
-        <h3 className="mb-1 font-semibold text-green-900">
+      <div className="rounded-lg border border-[var(--rm-success)] bg-[var(--rm-success-subtle)] p-4">
+        <h3 className="mb-1 font-semibold text-[var(--rm-success)]">
           解析完了 ({parsedData.length} 件)
         </h3>
-        <p className="text-sm text-green-700">必要に応じて修正してください。</p>
+        <p className="text-sm text-[var(--rm-success)]">必要に応じて修正してください。</p>
       </div>
 
-      <pre className="max-h-40 overflow-auto rounded-md bg-stone-800 p-3 text-xs text-stone-50">
+      <pre className="max-h-40 overflow-auto rounded-md bg-[var(--rm-text-primary)] p-3 text-xs text-[var(--rm-text-muted)]">
         {csvText}
       </pre>
 
@@ -56,7 +57,7 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
                     aria-label={`日付 ${i + 1}行目`}
                     value={row.date}
                     onChange={(e) => onDataChange(i, 'date', e.target.value)}
-                    wrapClassName={`px-1 text-xs md:px-1.5 md:text-sm ${!row.date ? 'border-red-500 bg-red-50' : ''}`}
+                    wrapClassName={`px-1 text-xs md:px-1.5 md:text-sm ${!row.date ? 'border-[var(--rm-danger)] bg-[var(--rm-danger-subtle)]' : ''}`}
                   />
                 </td>
                 <td className="pl-3 pr-2 md:px-2 py-2">
@@ -78,8 +79,9 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
                     variant="danger"
                     onClick={() => onDeleteRow(i)}
                     className="px-2"
+                    aria-label="この行を削除"
                   >
-                    ✕
+                    <X aria-hidden="true" className="h-4 w-4" />
                   </Button>
                 </td>
               </tr>
@@ -92,8 +94,8 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
         <div
           className={`p-4 rounded border text-center font-bold ${
             isWaiting
-              ? 'border-amber-300 bg-amber-50 text-amber-900'
-              : 'border-blue-200 bg-blue-50 text-blue-900'
+              ? 'border-[var(--rm-warning-border)] bg-[var(--rm-warning-subtle)] text-[var(--rm-warning)]'
+              : 'border-[var(--rm-primary-border)] bg-[var(--rm-primary-subtle)] text-[var(--rm-primary-strong)]'
           }`}
         >
           {isWaiting ? (
@@ -117,7 +119,7 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
             variant="primary"
             onClick={onSaveClick}
             disabled={isSaving}
-            className="bg-[var(--rm-csv)] hover:bg-green-800 active:bg-green-900"
+            className="bg-[var(--rm-primary)] hover:bg-[var(--rm-primary-hover)] active:bg-[var(--rm-primary-strong)]"
           >
           {isSaving ? '保存中...' : `全 ${parsedData.length} 件を保存する`}
         </Button>

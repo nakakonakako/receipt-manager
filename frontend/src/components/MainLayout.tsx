@@ -1,4 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  ChartColumn,
+  CircleUser,
+  History,
+  LogOut,
+  MessageSquareText,
+  ReceiptText,
+  SquarePlus,
+  type LucideIcon,
+} from 'lucide-react'
 import { RegisterPage } from '@/components/RegisterPage'
 import { ChatInterface } from '@/features/search/components/ChatInterface'
 import { HistoryPage } from '@/features/history/components/HistoryPage'
@@ -9,95 +19,182 @@ type TabKey = 'register' | 'chat' | 'history' | 'dashboard'
 interface TabDefinition {
   key: TabKey
   label: string
-  icon: string
+  shortLabel: string
+  Icon: LucideIcon
 }
 
 const TABS: TabDefinition[] = [
-  { key: 'register', label: '登録', icon: '📸' },
-  { key: 'history', label: '履歴・管理', icon: '📊' },
-  { key: 'chat', label: 'AIチャット', icon: '💬' },
-  { key: 'dashboard', label: '統計', icon: '📈' },
+  { key: 'register', label: '登録', shortLabel: '登録', Icon: SquarePlus },
+  { key: 'history', label: '履歴・管理', shortLabel: '履歴', Icon: History },
+  { key: 'chat', label: 'AIチャット', shortLabel: 'チャット', Icon: MessageSquareText },
+  { key: 'dashboard', label: '統計', shortLabel: '統計', Icon: ChartColumn },
 ]
 
-export const MainLayout = () => {
-  const [activeTab, setActiveTab] = useState<TabKey>('register')
+interface MainLayoutProps {
+  email: string
+  onLogout: () => void
+}
+
+const Brand = () => (
+  <span className="flex items-center gap-2">
+    <ReceiptText aria-hidden="true" className="h-6 w-6 text-[var(--rm-primary)]" />
+    <span className="text-lg font-bold text-[var(--rm-text-primary)]">AI家計簿</span>
+  </span>
+)
+
+/** スマホ用のアカウントメニュー。下部のタブバーは4画面の切り替えだけに使う */
+const AccountMenu: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
+  const [isOpen, setIsOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!isOpen) return
+    const closeOnOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) setIsOpen(false)
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutside)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutside)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [isOpen])
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 w-full overflow-hidden">
-      <div className="relative w-full max-w-4xl mx-auto px-3 sm:px-6 pt-3 sm:pt-6 xl:pt-3 shrink-0">
-        {/* スマホ幅ではプルダウンで切り替え（タブがつぶれるのを防ぐ） */}
-        <div className="sm:hidden mb-4 shrink-0">
-          <label htmlFor="main-tab-select" className="sr-only">
-            表示するページを選択
-          </label>
-          <div className="relative">
-            <select
-              id="main-tab-select"
-              value={activeTab}
-              onChange={(e) => setActiveTab(e.target.value as TabKey)}
-              className="rm-field w-full appearance-none text-stone-900 text-sm font-semibold py-3 pl-4 pr-10 focus:outline-none"
-            >
-              {TABS.map((tab) => (
-                <option key={tab.key} value={tab.key}>
-                  {tab.icon} {tab.label}
-                </option>
-              ))}
-            </select>
-            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-stone-600">
-              ▼
-            </span>
-          </div>
-        </div>
-
-        {/* タブレット幅では従来通りタブを表示 */}
-        <div className="hidden sm:flex xl:hidden shrink-0 bg-stone-100 p-1 rounded-xl mb-6 border border-stone-200">
-          {TABS.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              aria-pressed={activeTab === tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`min-h-10 flex-1 py-2.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
-                activeTab === tab.key
-                  ? 'bg-white text-stone-900 shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/70'
-              }`}
-            >
-              <span className="text-lg">{tab.icon}</span> {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <nav aria-label="メインナビゲーション" className="hidden xl:flex absolute top-3 right-full mr-1 w-[180px] flex-col gap-1">
-          {TABS.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              aria-pressed={activeTab === tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`min-h-11 w-full px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
-                activeTab === tab.key
-                  ? 'bg-stone-200 text-stone-900'
-                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
-              }`}
-            >
-              <span className="text-lg" aria-hidden="true">{tab.icon}</span> {tab.label}
-            </button>
-          ))}
-        </nav>
-      </div>
-
-      <div
-        className={`flex-1 min-h-0 transition-opacity duration-300 w-full max-w-4xl mx-auto px-3 sm:px-6 pb-3 sm:pb-6 ${
-          activeTab === 'chat'
-            ? 'flex flex-col'
-            : 'overflow-y-auto rm-scrollbar-stable'
-        }`}
+    <div ref={menuRef} className="relative">
+      <button
+        type="button"
+        aria-label="アカウント"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((open) => !open)}
+        className="flex h-11 w-11 items-center justify-center rounded-md text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
       >
-        {activeTab === 'register' && <RegisterPage />}
-        {activeTab === 'history' && <HistoryPage />}
-        {activeTab === 'chat' && <ChatInterface />}
-        {activeTab === 'dashboard' && <DashboardPage />}
+        <CircleUser aria-hidden="true" className="h-6 w-6" />
+      </button>
+      {isOpen && (
+        <div className="absolute right-0 top-12 z-50 w-64 rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] p-2 shadow-[var(--rm-shadow-popover)]">
+          <p className="truncate px-2 py-2 text-sm text-[var(--rm-text-secondary)]">{email}</p>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-sm font-semibold text-[var(--rm-danger)] hover:bg-[var(--rm-danger-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--rm-focus)]"
+          >
+            <LogOut aria-hidden="true" className="h-4 w-4" />
+            ログアウト
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
+  const [activeTab, setActiveTab] = useState<TabKey>('register')
+  const activeIndex = TABS.findIndex((tab) => tab.key === activeTab)
+
+  return (
+    <div className="flex h-dvh overflow-hidden bg-[var(--rm-canvas)]">
+      {/* PC: 左のサイドバーに画面の切り替えとアカウントを置く */}
+      <aside className="hidden w-56 shrink-0 flex-col border-r border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] lg:flex">
+        <div className="px-5 py-5">
+          <h1>
+            <Brand />
+          </h1>
+        </div>
+        <nav aria-label="メインナビゲーション" className="relative flex flex-1 flex-col gap-1 px-3">
+          {/* 選択中の背景は項目の間を滑らせて移す（1項目 44px + 間隔 4px） */}
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-3 top-0 h-11 rounded-md bg-[var(--rm-primary-subtle)] transition-transform duration-200 ease-out motion-reduce:transition-none"
+            style={{ transform: `translateY(${activeIndex * 48}px)` }}
+          />
+          {TABS.map(({ key, label, Icon }) => {
+            const isActive = activeTab === key
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => setActiveTab(key)}
+                className={`relative flex h-11 shrink-0 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+                  isActive
+                    ? 'text-[var(--rm-primary)]'
+                    : 'text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] hover:text-[var(--rm-text-primary)]'
+                }`}
+              >
+                <Icon aria-hidden="true" className="h-5 w-5" />
+                {label}
+              </button>
+            )
+          })}
+        </nav>
+        <div className="border-t border-[var(--rm-border-subtle)] px-3 py-3">
+          <p className="truncate px-3 py-1 text-xs text-[var(--rm-text-muted)]" title={email}>
+            {email}
+          </p>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="mt-1 flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold text-[var(--rm-text-secondary)] hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+          >
+            <LogOut aria-hidden="true" className="h-5 w-5" />
+            ログアウト
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* スマホ: 上は細いヘッダー、画面の切り替えは下部のタブバー */}
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] pl-4 pr-2 lg:hidden">
+          <h1>
+            <Brand />
+          </h1>
+          <AccountMenu email={email} onLogout={onLogout} />
+        </header>
+
+        <main
+          className={`min-h-0 flex-1 px-3 py-3 sm:px-6 sm:py-5 lg:px-8 lg:py-6 ${
+            activeTab === 'chat' ? 'flex flex-col' : 'overflow-y-auto rm-scrollbar-stable'
+          }`}
+        >
+          <div className={`mx-auto w-full max-w-screen-2xl ${activeTab === 'chat' ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
+            {activeTab === 'register' && <RegisterPage />}
+            {activeTab === 'history' && <HistoryPage />}
+            {activeTab === 'chat' && <ChatInterface />}
+            {activeTab === 'dashboard' && <DashboardPage />}
+          </div>
+        </main>
+
+        <nav
+          aria-label="メインナビゲーション"
+          className="relative grid shrink-0 grid-cols-4 border-t border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
+        >
+          <span
+            aria-hidden="true"
+            className="absolute -top-px left-0 h-0.5 w-1/4 bg-[var(--rm-primary)] transition-transform duration-200 ease-out motion-reduce:transition-none"
+            style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          />
+          {TABS.map(({ key, shortLabel, Icon }) => {
+            const isActive = activeTab === key
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => setActiveTab(key)}
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+                  isActive ? 'text-[var(--rm-primary)]' : 'text-[var(--rm-text-muted)]'
+                }`}
+              >
+                <Icon aria-hidden="true" className="h-6 w-6" strokeWidth={isActive ? 2.25 : 1.75} />
+                {shortLabel}
+              </button>
+            )
+          })}
+        </nav>
       </div>
     </div>
   )

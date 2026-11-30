@@ -1,3 +1,4 @@
+import { Lock, X } from 'lucide-react'
 import React, { useState } from 'react'
 import {
   type Receipt,
@@ -105,7 +106,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
     <div className="rm-card w-full p-4 sm:p-6">
       <div className="mb-6 border-b border-[var(--rm-border-subtle)] pb-3">
         <h2 className="text-xl font-bold text-[var(--rm-text-primary)]">
-          レシート内容の確認・修正
+          {mode === 'manual' ? 'レシート内容の入力' : 'レシート内容の確認・修正'}
         </h2>
       </div>
 
@@ -129,7 +130,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
           <select
             value={paymentMethod}
             onChange={(e) => setPaymentMethod(e.target.value)}
-            className="rm-field w-full px-3 py-2 focus:border-blue-600"
+            className="rm-field w-full px-3 py-2 focus:border-[var(--rm-primary)]"
           >
             <option value="unknown">不明</option>
             <option value="cash">現金</option>
@@ -142,7 +143,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
             htmlFor="store"
             className="mb-1 block text-sm font-semibold text-[var(--rm-text-secondary)]"
           >
-            店舗名 <span className="text-red-700 text-xs ml-1">必須</span>
+            店舗名 <span className="text-[var(--rm-danger)] text-xs ml-1">必須</span>
           </label>
           <Input
             id="store"
@@ -175,7 +176,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
             <thead className="bg-[var(--rm-surface-muted)]">
               <tr>
                 <th className="min-w-[200px] border-b border-[var(--rm-border-subtle)] p-3 text-xs font-semibold text-[var(--rm-text-secondary)]">
-                  商品名 <span className="text-red-700">*</span>
+                  商品名 <span className="text-[var(--rm-danger)]">*</span>
                 </th>
                 <th className="w-32 border-b border-[var(--rm-border-subtle)] p-3 text-right text-xs font-semibold text-[var(--rm-text-secondary)]">
                   金額
@@ -213,8 +214,9 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
                       variant="danger"
                       onClick={() => handleDeleteItem(index)}
                       className="px-3"
+                      aria-label="この品目を削除"
                     >
-                      ✕
+                      <X aria-hidden="true" className="h-4 w-4" />
                     </Button>
                   </td>
                 </tr>
@@ -223,7 +225,10 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
               {adjustmentAmount !== 0 && (
                 <tr className="bg-[var(--rm-surface-muted)]">
                   <td className="p-2 text-sm font-bold text-[var(--rm-text-muted)] pl-4">
-                    🔒 消費税・自動調整額
+                    <span className="inline-flex items-center gap-1.5">
+                      <Lock aria-hidden="true" className="h-4 w-4" />
+                      消費税・自動調整額
+                    </span>
                   </td>
                   <td
                     className={`p-2 pr-4 text-right font-bold ${adjustmentAmount < 0 ? 'text-[var(--rm-danger)]' : 'text-[var(--rm-text-secondary)]'}`}
@@ -252,15 +257,16 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
             >
               <div className="mb-2 flex items-center justify-between border-b border-[var(--rm-border-subtle)] pb-2">
                 <label className="block text-sm font-semibold text-[var(--rm-text-secondary)]">
-                  商品名 <span className="text-red-700">*</span>
+                  商品名 <span className="text-[var(--rm-danger)]">*</span>
                 </label>
 
                 <Button
                   variant="danger"
                   onClick={() => handleDeleteItem(index)}
-                  className="flex items-center gap-1 border border-red-200 bg-white px-2.5 py-1 text-xs font-bold text-red-700 shadow-sm hover:bg-red-50"
+                  className="flex items-center gap-1 border border-[var(--rm-danger-border)] bg-white px-2.5 py-1 text-xs font-bold text-[var(--rm-danger)] shadow-sm hover:bg-[var(--rm-danger-subtle)]"
                 >
-                  ✕ 削除
+                  <X aria-hidden="true" className="h-3.5 w-3.5" />
+                  削除
                 </Button>
               </div>
 
@@ -290,9 +296,12 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
           ))}
 
           {adjustmentAmount !== 0 && (
-            <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-[var(--rm-receipt-subtle)] p-3">
-              <span className="text-sm font-semibold text-blue-800">
-                🔒 消費税・調整額
+            <div className="flex items-center justify-between rounded-lg border border-[var(--rm-primary-border)] bg-[var(--rm-primary-subtle)] p-3">
+              <span className="text-sm font-semibold text-[var(--rm-primary-strong)]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Lock aria-hidden="true" className="h-4 w-4" />
+                  消費税・調整額
+                </span>
               </span>
               <span
                 className={`pr-1 text-base font-bold ${adjustmentAmount < 0 ? 'text-[var(--rm-danger)]' : 'text-[var(--rm-text-primary)]'}`}

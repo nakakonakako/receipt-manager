@@ -1,3 +1,4 @@
+import { Check, Image, Pencil, X } from 'lucide-react'
 import React, { useState } from 'react'
 import { type Receipt, type ReceiptReviewWorkspaceProps } from '../types'
 import { ReceiptEditor } from './ReceiptEditor'
@@ -9,7 +10,9 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
   notice = null,
   onSave,
   onCancel,
+  variant = 'modal',
 }) => {
+  const isInline = variant === 'inline'
   const [activeTab, setActiveTab] = useState<'edit' | 'image'>('edit')
 
   const currentReceipt = task.results[resultIndex]
@@ -26,7 +29,13 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-center items-center p-0 sm:p-6">
+    <div
+      className={
+        isInline
+          ? 'relative flex h-full min-h-0 flex-col'
+          : 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-center items-center p-0 sm:p-6'
+      }
+    >
       {notice?.tone === 'success' && (
         <div
           key={notice.id}
@@ -34,10 +43,8 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
           className="rm-review-done pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6"
         >
           <div className="flex max-w-xs flex-col items-center gap-2 rounded-2xl bg-[var(--rm-surface)] px-8 py-6 text-center shadow-[var(--rm-shadow-popover)]">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-green-600 text-white">
-              <svg aria-hidden="true" className="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="m5 12 4.5 4.5L19 7" />
-              </svg>
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--rm-success)] text-white">
+              <Check aria-hidden="true" className="h-8 w-8" strokeWidth={2.5} />
             </span>
             <span className="text-base font-bold text-[var(--rm-text-primary)]">
               {notice.title}
@@ -50,7 +57,13 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
           </div>
         </div>
       )}
-      <div className="flex h-full w-full flex-col overflow-hidden bg-[var(--rm-surface-subtle)] shadow-2xl sm:h-[95vh] sm:max-w-[1400px] sm:rounded-xl">
+      <div
+        className={
+          isInline
+            ? 'flex h-full w-full flex-col overflow-hidden rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)]'
+            : 'flex h-full w-full flex-col overflow-hidden bg-[var(--rm-surface-subtle)] shadow-2xl sm:h-[95vh] sm:max-w-[1400px] sm:rounded-xl'
+        }
+      >
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex min-w-0 flex-1 flex-col pr-3">
             <span className="text-base font-bold text-[var(--rm-text-primary)] sm:text-lg">
@@ -74,7 +87,7 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
             )}
           </div>
           <div className="flex shrink-0 items-center gap-4 sm:gap-6">
-            <span className="whitespace-nowrap text-xl font-bold text-blue-600 sm:text-2xl">
+            <span className="whitespace-nowrap text-xl font-bold text-[var(--rm-primary)] sm:text-2xl">
               {resultIndex + 1}
               <span className="text-sm sm:text-lg text-[var(--rm-text-muted)]">
                 {' '}
@@ -86,49 +99,51 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
               aria-label="確認画面を閉じる"
               className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--rm-surface-muted)] text-[var(--rm-text-secondary)] transition-colors hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
             >
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M6 18L18 6M6 6l12 12"
-                ></path>
-              </svg>
+              <X aria-hidden="true" className="h-6 w-6" />
             </button>
           </div>
         </div>
 
-        <div className="flex shrink-0 border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] lg:hidden">
+        <div
+          className={`flex shrink-0 border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] ${isInline ? '' : 'lg:hidden'}`}
+        >
           <button
             onClick={() => setActiveTab('edit')}
             aria-pressed={activeTab === 'edit'}
-            className={`min-h-11 flex-1 border-b-2 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--rm-focus)] ${activeTab === 'edit' ? 'border-[var(--rm-receipt)] bg-[var(--rm-receipt-subtle)] text-[var(--rm-receipt)]' : 'border-transparent text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-subtle)]'}`}
+            className={`min-h-11 flex-1 border-b-2 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--rm-focus)] ${activeTab === 'edit' ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] text-[var(--rm-primary)]' : 'border-transparent text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-subtle)]'}`}
           >
-            ✏️ 内容の確認・修正
+            <span className="inline-flex items-center justify-center gap-1.5">
+              <Pencil aria-hidden="true" className="h-4 w-4" />
+              内容の確認・修正
+            </span>
           </button>
           <button
             onClick={() => setActiveTab('image')}
             aria-pressed={activeTab === 'image'}
-            className={`min-h-11 flex-1 border-b-2 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--rm-focus)] ${activeTab === 'image' ? 'border-[var(--rm-receipt)] bg-[var(--rm-receipt-subtle)] text-[var(--rm-receipt)]' : 'border-transparent text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-subtle)]'}`}
+            className={`min-h-11 flex-1 border-b-2 py-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--rm-focus)] ${activeTab === 'image' ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] text-[var(--rm-primary)]' : 'border-transparent text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-subtle)]'}`}
           >
-            📸 レシート画像
+            <span className="inline-flex items-center justify-center gap-1.5">
+              <Image aria-hidden="true" className="h-4 w-4" />
+              レシート画像
+            </span>
           </button>
         </div>
 
-        <div className="flex flex-col lg:flex-row flex-1 overflow-hidden p-0 sm:p-4 lg:p-6 gap-0 lg:gap-6">
+        <div
+          className={
+            isInline
+              ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
+              : 'flex flex-col lg:flex-row flex-1 overflow-hidden p-0 sm:p-4 lg:p-6 gap-0 lg:gap-6'
+          }
+        >
           <div
-            className={`${activeTab === 'image' ? 'flex' : 'hidden'} lg:flex w-full lg:w-1/2 h-full flex-col`}
+            className={`${activeTab === 'image' ? 'flex' : 'hidden'} ${isInline ? 'p-4' : 'lg:flex lg:w-1/2'} w-full h-full flex-col`}
           >
             <ReceiptViewer urls={task.previewUrls} />
           </div>
 
           <div
-            className={`${activeTab === 'edit' ? 'flex' : 'hidden'} lg:flex w-full lg:w-1/2 h-full flex-col overflow-y-auto custom-scrollbar p-4 lg:p-0`}
+            className={`${activeTab === 'edit' ? 'flex' : 'hidden'} ${isInline ? '' : 'lg:flex lg:w-1/2 lg:p-0'} w-full h-full flex-col overflow-y-auto custom-scrollbar p-4`}
           >
             <ReceiptEditor
               key={`${task.id}-${resultIndex}`}

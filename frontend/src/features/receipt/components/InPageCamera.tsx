@@ -176,7 +176,7 @@ export const InPageCamera: React.FC<InPageCameraProps> = ({
           />
         )}
         {error && (
-          <div className="absolute inset-x-4 top-4 rounded-md bg-red-700/90 p-3 text-sm">
+          <div className="absolute inset-x-4 top-4 rounded-md bg-[color-mix(in_srgb,var(--rm-danger)_90%,transparent)] p-3 text-sm">
             {error}
           </div>
         )}

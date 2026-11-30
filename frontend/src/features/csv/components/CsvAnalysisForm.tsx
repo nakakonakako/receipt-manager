@@ -1,7 +1,8 @@
+import { ChevronDown } from 'lucide-react'
 import React from 'react'
 import { Button } from '@/components/ui/Button'
 import { type CsvAnalysisFormProps } from '../types'
-import { resolvePresetIcon } from '../utils/emoji'
+import { PresetIcon } from './PresetIcon'
 import {
   formatPresetLastUsedLabel,
   formatPresetLastUsedShort,
@@ -19,14 +20,14 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
   const selectedPreset = presets.find((p) => p.id === selectedPresetId)
 
   const selectedDisplayText = selectedPreset
-    ? `${resolvePresetIcon(selectedPreset.icon)} ${selectedPreset.name}`
+    ? selectedPreset.name
     : '新規フォーマットのCSVを解析'
 
   return (
     <div className="rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)] p-4">
       <h3 className="mb-4 font-bold text-[var(--rm-text-primary)]">解析方法の選択</h3>
 
-      <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-3 bg-white p-3 rounded shadow-sm border border-gray-200 overflow-hidden">
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-3 bg-white p-3 rounded shadow-sm border border-[var(--rm-border-subtle)] overflow-hidden">
         <label className="shrink-0 text-sm font-semibold text-[var(--rm-text-secondary)]">
           プリセット設定:
         </label>
@@ -41,7 +42,7 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
             <option value="">新規フォーマットのCSVを解析</option>
             {presets.map((p) => (
               <option key={p.id} value={p.id}>
-                {resolvePresetIcon(p.icon)} {p.name}（最終使用:{' '}
+                {p.name}（最終使用:{' '}
                 {formatPresetLastUsedShort(p.last_used_at)}）
               </option>
             ))}
@@ -50,9 +51,12 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
             className="pointer-events-none flex min-h-[42px] items-center rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 pr-8 text-sm text-[var(--rm-text-primary)]"
             aria-hidden="true"
           >
+            {selectedPreset && (
+              <PresetIcon value={selectedPreset.icon} size={16} className="mr-2 shrink-0 text-[var(--rm-text-secondary)]" />
+            )}
             <span className="truncate">{selectedDisplayText}</span>
             <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--rm-text-muted)] text-xs">
-              ▼
+              <ChevronDown aria-hidden="true" className="h-4 w-4" />
             </span>
           </div>
         </div>
@@ -64,7 +68,7 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
         </p>
       )}
 
-      <pre className="mb-4 max-h-40 overflow-auto rounded-md bg-stone-800 p-3 text-xs text-stone-50">
+      <pre className="mb-4 max-h-40 overflow-auto rounded-md bg-[var(--rm-text-primary)] p-3 text-xs text-[var(--rm-text-muted)]">
         {csvText}
       </pre>
 

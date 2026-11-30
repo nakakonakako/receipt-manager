@@ -1,3 +1,4 @@
+import { Image } from 'lucide-react'
 import React, { useState, useRef, useEffect } from 'react'
 import type { ReceiptViewerProps } from '../types'
 
@@ -155,19 +156,22 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({ urls }) => {
   }
 
   return (
-    <div className="w-full h-full bg-white sm:rounded-xl shadow-sm border-gray-200 flex flex-col relative z-10 overflow-hidden">
-      <div className="flex justify-between items-center p-3 border-b bg-gray-50 relative z-20 shrink-0">
-        <span className="text-sm font-bold text-gray-700">
-          📸 画像プレビュー
+    <div className="w-full h-full bg-white sm:rounded-xl shadow-sm border-[var(--rm-border-subtle)] flex flex-col relative z-10 overflow-hidden">
+      <div className="flex justify-between items-center p-3 border-b bg-[var(--rm-surface-subtle)] relative z-20 shrink-0">
+        <span className="text-sm font-bold text-[var(--rm-text-secondary)]">
+          <span className="inline-flex items-center gap-1.5">
+            <Image aria-hidden="true" className="h-4 w-4" />
+            画像プレビュー
+          </span>
         </span>
-        <span className="text-xs font-bold text-gray-600 bg-white px-2 py-1 rounded border shadow-sm">
+        <span className="text-xs font-bold text-[var(--rm-text-secondary)] bg-white px-2 py-1 rounded border shadow-sm">
           {Math.round(transform.scale * 100)}%
         </span>
       </div>
 
       <div
         ref={containerRef}
-        className={`relative flex-1 overflow-hidden bg-gray-100 touch-none cursor-${isDragging ? 'grabbing' : 'grab'}`}
+        className={`relative flex-1 overflow-hidden bg-[var(--rm-surface-muted)] touch-none cursor-${isDragging ? 'grabbing' : 'grab'}`}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}

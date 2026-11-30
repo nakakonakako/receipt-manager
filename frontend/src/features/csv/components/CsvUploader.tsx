@@ -6,7 +6,7 @@ import { CsvPresetSaveModal } from './CsvPresetSaveModal'
 import { CsvPresetDeleteModal } from './CsvPresetDeleteModal'
 import { CsvPresetRenameModal } from './CsvPresetRenameModal'
 import { CsvPresetIconModal } from './CsvPresetIconModal'
-import { resolvePresetIcon } from '../utils/emoji'
+import { PresetIcon } from './PresetIcon'
 import { formatPresetLastUsedLabel } from '../utils/date'
 
 export const CsvUploader: React.FC = () => {
@@ -63,7 +63,7 @@ export const CsvUploader: React.FC = () => {
             accept=".csv"
             ref={fileInputRef}
             onChange={handleFileChange}
-            className="rm-field w-full cursor-pointer text-sm text-[var(--rm-text-secondary)] file:mr-3 file:cursor-pointer file:border-0 file:border-r file:border-[var(--rm-border)] file:bg-[var(--rm-surface-muted)] file:px-3 file:py-2 file:font-medium file:text-[var(--rm-text-secondary)] hover:file:bg-stone-200"
+            className="rm-field w-full cursor-pointer text-sm text-[var(--rm-text-secondary)] file:mr-3 file:cursor-pointer file:border-0 file:border-r file:border-[var(--rm-border)] file:bg-[var(--rm-surface-muted)] file:px-3 file:py-2 file:font-medium file:text-[var(--rm-text-secondary)] hover:file:bg-[var(--rm-surface-strong)]"
           />
           <p className="mt-3 text-xs text-[var(--rm-text-muted)]">
             1ファイルあたり20,000行（ヘッダー含む）・20MiBまで。複数年の履歴を含められます。
@@ -83,20 +83,21 @@ export const CsvUploader: React.FC = () => {
               <div className="h-12 w-full animate-pulse rounded border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-muted)]"></div>
             </div>
           ) : presets.length > 0 ? (
-            <div className="space-y-2">
+            <div className="divide-y divide-[var(--rm-border-subtle)]">
               {presets.map((p) => (
                 <div
                   key={p.id}
-                  className="flex flex-col gap-2 rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)] p-3 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <button
                       type="button"
                       onClick={() => openIconModal(p.id!, p.name, p.icon)}
                       title="アイコンを変更"
+                      aria-label={`${p.name}のアイコンを変更`}
                       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] text-lg transition-colors hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
                     >
-                      {resolvePresetIcon(p.icon)}
+                      <PresetIcon value={p.icon} />
                     </button>
                     <div className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-[var(--rm-text-primary)]">

@@ -27,17 +27,17 @@ export const CsvPresetSaveModal: React.FC<CsvPresetSaveModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-center items-center p-4">
       <div className="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full animate-in fade-in zoom-in duration-200">
-        <h2 className="text-xl font-bold text-gray-800 mb-2">
-          ✨ 解析ルールの保存
+        <h2 className="text-xl font-bold text-[var(--rm-text-primary)] mb-2">
+          解析ルールの保存
         </h2>
-        <p className="text-sm text-gray-600 mb-6">
+        <p className="text-sm text-[var(--rm-text-secondary)] mb-6">
           保存することで同じフォーマットのCSVを次回から瞬時に読み込めるようになります！
         </p>
 
         <div className="mb-6">
-          <label className="block text-sm font-bold text-gray-700 mb-2">
+          <label className="block text-sm font-bold text-[var(--rm-text-secondary)] mb-2">
             プリセットの名前{' '}
-            <span className="text-red-700 text-xs ml-1">必須</span>
+            <span className="text-[var(--rm-danger)] text-xs ml-1">必須</span>
           </label>
           <Input
             value={presetName}
@@ -49,7 +49,7 @@ export const CsvPresetSaveModal: React.FC<CsvPresetSaveModalProps> = ({
         </div>
 
         <div className="mb-6">
-          <label className="block text-sm font-bold text-gray-700 mb-2">
+          <label className="block text-sm font-bold text-[var(--rm-text-secondary)] mb-2">
             アイコン
           </label>
           <CsvIconPicker value={presetIcon} onChange={onIconChange} />

@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react'
 import React, { useState, useEffect, useRef } from 'react'
 import axios from 'axios'
 import ReactMarkdown from 'react-markdown'
@@ -5,6 +6,7 @@ import remarkGfm from 'remark-gfm'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize from 'rehype-sanitize'
 import { useApiConfig } from '@/hooks/useApiConfig'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { searchReceipts } from '../api/searchApi'
@@ -12,7 +14,21 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { type Message } from '../types'
 
+const DATA_TYPE_OPTIONS = [
+  { value: 'all', label: 'すべて' },
+  { value: 'receipt', label: 'レシート詳細のみ' },
+  { value: 'log', label: '決済履歴のみ' },
+]
+
+const PERIOD_OPTIONS = [
+  { value: '3months', label: '過去3ヶ月' },
+  { value: '1month', label: '今月のみ' },
+  { value: 'all', label: '全期間' },
+]
+
 export const ChatInterface: React.FC = () => {
+  // PCでは絞り込みと過去の質問を左に出し、会話を広く使う
+  const isWide = useMediaQuery('(min-width: 1024px)')
   const { getHeaders } = useApiConfig()
   const { session } = useAuth()
 
@@ -134,11 +150,79 @@ export const ChatInterface: React.FC = () => {
   )
 
   return (
-    <div className="rm-card flex flex-col h-[600px] sm:h-auto sm:flex-1 sm:min-h-0 overflow-hidden relative">
+    <div className="flex flex-1 min-h-0 gap-5">
+      {isWide && (
+        <aside className="rm-card flex w-72 shrink-0 flex-col overflow-hidden">
+          <div className="border-b border-[var(--rm-border-subtle)] p-4">
+            <h2 className="font-semibold text-[var(--rm-text-primary)]">絞り込み</h2>
+            <label
+              htmlFor="chat-data-type"
+              className="mt-3 block text-xs font-semibold text-[var(--rm-text-secondary)]"
+            >
+              対象データ
+            </label>
+            <select
+              id="chat-data-type"
+              value={dataType}
+              onChange={(e) => setDataType(e.target.value)}
+              className="rm-field mt-1 w-full px-2 py-2 text-sm font-medium"
+            >
+              {DATA_TYPE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <label
+              htmlFor="chat-period"
+              className="mt-3 block text-xs font-semibold text-[var(--rm-text-secondary)]"
+            >
+              対象期間
+            </label>
+            <select
+              id="chat-period"
+              value={period}
+              onChange={(e) => setPeriod(e.target.value)}
+              className="rm-field mt-1 w-full px-2 py-2 text-sm font-medium"
+            >
+              {PERIOD_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col p-4">
+            <h2 className="font-semibold text-[var(--rm-text-primary)]">過去の質問</h2>
+            {historyQueries.length === 0 ? (
+              <p className="mt-2 text-sm text-[var(--rm-text-muted)]">まだ質問はありません。</p>
+            ) : (
+              <ul className="-mx-2 mt-2 min-h-0 flex-1 divide-y divide-[var(--rm-border-subtle)] overflow-y-auto">
+                {[...historyQueries].reverse().map((historyQuery) => (
+                  <li key={historyQuery}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery(historyQuery)
+                        setShowSuggestions(false)
+                      }}
+                      className="w-full rounded-md px-2 py-2.5 text-left text-sm text-[var(--rm-text-primary)] [overflow-wrap:anywhere] hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+                    >
+                      {historyQuery}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </aside>
+      )}
+    <div className="rm-card flex flex-col flex-1 min-h-0 min-w-0 overflow-hidden relative">
       <div className="bg-[var(--rm-surface-muted)] border-b border-[var(--rm-border-subtle)] p-4 text-[var(--rm-text-primary)] font-semibold flex justify-between items-center shrink-0 z-10">
         <span>家計簿AIチャット</span>
       </div>
 
+      {!isWide && (
       <div className="bg-[var(--rm-surface-subtle)] border-b border-[var(--rm-border-subtle)] p-3 flex flex-col sm:flex-row gap-3 text-sm shrink-0">
         <div className="flex items-center gap-2 flex-1">
           <span className="text-[var(--rm-text-secondary)] font-semibold text-xs whitespace-nowrap">
@@ -149,9 +233,11 @@ export const ChatInterface: React.FC = () => {
             onChange={(e) => setDataType(e.target.value)}
             className="rm-field flex-1 px-2 py-1.5 font-medium"
           >
-            <option value="all">すべて</option>
-            <option value="receipt">レシート詳細のみ</option>
-            <option value="log">決済履歴のみ</option>
+            {DATA_TYPE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </div>
         <div className="flex items-center gap-2 flex-1">
@@ -163,12 +249,15 @@ export const ChatInterface: React.FC = () => {
             onChange={(e) => setPeriod(e.target.value)}
             className="rm-field flex-1 px-2 py-1.5 font-medium"
           >
-            <option value="3months">過去3ヶ月</option>
-            <option value="1month">今月のみ</option>
-            <option value="all">全期間</option>
+            {PERIOD_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </div>
       </div>
+      )}
 
       <div className="flex-1 p-4 overflow-y-auto rm-scrollbar-stable space-y-5 bg-[var(--rm-surface-subtle)] custom-scrollbar relative">
         {isFetchingHistory ? (
@@ -176,14 +265,12 @@ export const ChatInterface: React.FC = () => {
             role="status"
             className="flex flex-col items-center justify-center h-full text-[var(--rm-text-secondary)] gap-3"
           >
-            <span className="w-8 h-8 border-4 border-[var(--rm-receipt)] border-t-transparent rounded-full animate-spin"></span>
+            <span className="w-8 h-8 border-4 border-[var(--rm-primary)] border-t-transparent rounded-full animate-spin"></span>
             <span className="font-semibold text-sm">履歴を読み込み中...</span>
           </div>
         ) : messages.length === 0 && !isLoading ? (
           <div className="flex flex-col items-center justify-center h-full text-[var(--rm-text-secondary)] gap-2">
-            <span className="text-4xl mb-2 text-[var(--rm-receipt)]" aria-hidden="true">
-              ⌕
-            </span>
+            <Search aria-hidden="true" className="mb-2 h-8 w-8 text-[var(--rm-primary)]" />
             <span className="font-semibold text-sm text-center">
               こんにちは！
               <br />
@@ -199,7 +286,7 @@ export const ChatInterface: React.FC = () => {
               <div
                 className={`max-w-[85%] sm:max-w-[75%] rounded-[var(--rm-radius-panel)] p-3.5 whitespace-pre-wrap [overflow-wrap:anywhere] shadow-[var(--rm-shadow-raised)] ${
                   msg.role === 'user'
-                    ? 'bg-[var(--rm-receipt)] text-white rounded-br-[var(--rm-radius-control)]'
+                    ? 'bg-[var(--rm-primary)] text-white rounded-br-[var(--rm-radius-control)]'
                     : msg.isError
                       ? 'bg-[var(--rm-danger-subtle)] text-[var(--rm-danger)] border border-[var(--rm-danger)] rounded-bl-[var(--rm-radius-control)]'
                       : 'bg-[var(--rm-surface)] text-[var(--rm-text-primary)] border border-[var(--rm-border-subtle)] rounded-bl-[var(--rm-radius-control)]'
@@ -207,7 +294,7 @@ export const ChatInterface: React.FC = () => {
                 role={msg.isError ? 'alert' : undefined}
               >
                 {msg.role === 'assistant' && !msg.isError ? (
-                  <div className="prose prose-sm max-w-none prose-p:text-[var(--rm-text-primary)] prose-headings:text-[var(--rm-text-primary)] prose-strong:text-[var(--rm-text-primary)] prose-li:text-[var(--rm-text-primary)] prose-a:text-[var(--rm-receipt)] [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto">
+                  <div className="prose prose-sm max-w-none prose-p:text-[var(--rm-text-primary)] prose-headings:text-[var(--rm-text-primary)] prose-strong:text-[var(--rm-text-primary)] prose-li:text-[var(--rm-text-primary)] prose-a:text-[var(--rm-primary)] [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto">
                     <ReactMarkdown
                       remarkPlugins={[remarkGfm]}
                       rehypePlugins={[rehypeRaw, rehypeSanitize]}
@@ -276,9 +363,7 @@ export const ChatInterface: React.FC = () => {
                 }}
                 className="w-full text-left px-4 py-3 text-sm font-medium text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] border-b border-[var(--rm-border-subtle)] last:border-0 transition-colors"
               >
-                <span aria-hidden="true" className="mr-2 text-[var(--rm-text-muted)]">
-                  ⌕
-                </span>
+                <Search aria-hidden="true" className="mr-2 inline h-4 w-4 align-[-2px] text-[var(--rm-text-muted)]" />
                 {suggestion}
               </button>
             ))}
@@ -316,12 +401,13 @@ export const ChatInterface: React.FC = () => {
           <Button
             onClick={handleSend}
             disabled={isLoading || !query.trim()}
-            className="!rounded-[var(--rm-radius-control)] !bg-[var(--rm-receipt)] hover:!bg-[var(--rm-receipt)] !shadow-[var(--rm-shadow-raised)] px-5 py-2.5 font-semibold flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] disabled:!bg-[var(--rm-surface-muted)] disabled:!text-[var(--rm-text-muted)] disabled:!shadow-none"
+            className="!rounded-[var(--rm-radius-control)] !bg-[var(--rm-primary)] hover:!bg-[var(--rm-primary)] !shadow-[var(--rm-shadow-raised)] px-5 py-2.5 font-semibold flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] disabled:!bg-[var(--rm-surface-muted)] disabled:!text-[var(--rm-text-muted)] disabled:!shadow-none"
           >
             送信
           </Button>
         </div>
       </div>
+    </div>
     </div>
   )
 }
