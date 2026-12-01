@@ -100,27 +100,17 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, s
       <div className="flex flex-col sm:flex-row lg:flex-col gap-3">
         <button
           onClick={() => setIsInPageCameraOpen(true)}
-          className={`flex min-h-36 lg:min-h-20 flex-1 flex-col lg:flex-row items-center justify-center lg:justify-start gap-2 lg:gap-3 rounded-xl border p-5 lg:p-4 text-center lg:text-left text-[var(--rm-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
+          className={`flex min-h-36 lg:min-h-14 flex-1 flex-col lg:flex-row items-center justify-center lg:justify-start gap-2 lg:gap-3 rounded-xl border p-5 lg:p-4 text-center lg:text-left text-[var(--rm-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
         >
-          <Camera aria-hidden="true" className="h-9 w-9 shrink-0 lg:h-8 lg:w-8" strokeWidth={1.75} />
-          <span className="flex flex-col gap-1 lg:gap-0">
-            <span className="font-semibold text-[var(--rm-text-primary)]">カメラで撮影</span>
-            <span className="text-xs text-[var(--rm-text-muted)]">
-              {isCombineMode ? '撮影を終えたら1件として解析' : '撮るたびに解析'}
-            </span>
-          </span>
+          <Camera aria-hidden="true" className="h-9 w-9 shrink-0 lg:h-6 lg:w-6" strokeWidth={1.75} />
+          <span className="font-semibold text-[var(--rm-text-primary)]">カメラで撮影</span>
         </button>
 
         <label
-          className={`flex min-h-20 flex-1 cursor-pointer flex-row items-center justify-start gap-3 rounded-xl border border-dashed p-4 text-left transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
+          className={`flex min-h-14 flex-1 cursor-pointer flex-row items-center justify-start gap-3 rounded-xl border border-dashed p-4 text-left transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
         >
-          <FolderOpen aria-hidden="true" className="h-8 w-8 shrink-0 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
-          <span className="flex flex-col">
-            <span className="font-semibold text-[var(--rm-text-primary)]">画像を選択</span>
-            <span className="text-xs text-[var(--rm-text-muted)]">
-              JPEG / PNG / WebP・10枚まで・合計12MiB
-            </span>
-          </span>
+          <FolderOpen aria-hidden="true" className="h-6 w-6 shrink-0 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
+          <span className="font-semibold text-[var(--rm-text-primary)]">画像を選択</span>
           <input
             type="file"
             multiple

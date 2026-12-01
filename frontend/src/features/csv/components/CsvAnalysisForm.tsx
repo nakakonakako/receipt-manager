@@ -3,24 +3,22 @@ import React from 'react'
 import { Button } from '@/components/ui/Button'
 import { type CsvAnalysisFormProps } from '../types'
 import { PresetIcon } from './PresetIcon'
-import { formatPresetLastUsedShort } from '../utils/date'
 
 interface RuleOptionProps {
   isSelected: boolean
   onSelect: () => void
   icon: React.ReactNode
   title: string
-  detail: string
 }
 
-const RuleOption: React.FC<RuleOptionProps> = ({ isSelected, onSelect, icon, title, detail }) => (
+const RuleOption: React.FC<RuleOptionProps> = ({ isSelected, onSelect, icon, title }) => (
   <li>
     <button
       type="button"
       role="radio"
       aria-checked={isSelected}
       onClick={onSelect}
-      className={`flex min-h-14 w-full items-center gap-3 rounded-md border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+      className={`flex min-h-12 w-full items-center gap-3 rounded-md border px-3 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
         isSelected
           ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)]'
           : 'border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'
@@ -29,10 +27,7 @@ const RuleOption: React.FC<RuleOptionProps> = ({ isSelected, onSelect, icon, tit
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] text-[var(--rm-text-secondary)]">
         {icon}
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-[var(--rm-text-primary)]">{title}</span>
-        <span className="block truncate text-xs text-[var(--rm-text-muted)]">{detail}</span>
-      </span>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--rm-text-primary)]">{title}</span>
       {isSelected && <Check aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--rm-primary)]" />}
     </button>
   </li>
@@ -71,7 +66,6 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
               onSelect={() => onSelectPreset(p.id ?? '')}
               icon={<PresetIcon value={p.icon} size={18} />}
               title={p.name}
-              detail={`AIを使わずに読み込む・最終使用 ${formatPresetLastUsedShort(p.last_used_at)}`}
             />
           ))}
           <RuleOption
@@ -79,7 +73,6 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
             onSelect={() => onSelectPreset('')}
             icon={<Columns3 aria-hidden="true" className="h-[18px] w-[18px]" />}
             title="AIで列を判定する"
-            detail="初めての形式のとき。保存後に抽出ルールとして残せます"
           />
         </ul>
       </section>

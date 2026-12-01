@@ -22,12 +22,12 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <p role="status" className="text-sm text-[var(--rm-text-secondary)]">
         <span className="font-bold text-[var(--rm-text-primary)]">{parsedData.length.toLocaleString()}件</span>
-        を読み取りました。内容を確かめて保存してください。
+        を読み取りました
       </p>
 
       <details className="rounded-md border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)]">
         <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-[var(--rm-text-secondary)]">
-          元のファイルの中身を見る
+          元のファイル
         </summary>
         <pre className="max-h-48 overflow-auto border-t border-[var(--rm-border-subtle)] p-3 font-mono text-xs leading-5 text-[var(--rm-text-primary)]">
           {csvText}

@@ -23,15 +23,10 @@ export const CsvFilePicker: React.FC<CsvPartProps & { className?: string }> = ({
   const { fileInputRef, handleFileChange } = csv
   return (
   <label
-    className={`flex min-h-20 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 text-left transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${className}`}
+    className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 text-left transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${className}`}
   >
-    <FileSpreadsheet aria-hidden="true" className="h-8 w-8 shrink-0 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
-    <span className="min-w-0">
-      <span className="block font-semibold text-[var(--rm-text-primary)]">CSVを読み込む</span>
-      <span className="block text-xs text-[var(--rm-text-muted)]">
-        カードや電子マネーの利用明細。20,000行・20MiBまで
-      </span>
-    </span>
+    <FileSpreadsheet aria-hidden="true" className="h-6 w-6 shrink-0 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
+    <span className="font-semibold text-[var(--rm-text-primary)]">CSVを読み込む</span>
     <input
       type="file"
       accept=".csv,text/csv"
@@ -43,78 +38,94 @@ export const CsvFilePicker: React.FC<CsvPartProps & { className?: string }> = ({
   )
 }
 
-/** 保存済みの抽出ルール1件。編集ボタンでその場に名前とアイコンの入力を開く */
-const CsvPresetRow: React.FC<{
-  preset: CsvUploaderState['presets'][number]
+type CsvPreset = CsvUploaderState['presets'][number]
+
+/** 抽出ルールの名前とアイコンを変えるモーダル */
+const CsvPresetEditModal: React.FC<{
+  preset: CsvPreset
   onUpdate: CsvUploaderState['updatePreset']
-  onDelete: (id: string, name: string) => void
-}> = ({ preset, onUpdate, onDelete }) => {
-  const [isEditing, setIsEditing] = useState(false)
+  onClose: () => void
+}> = ({ preset, onUpdate, onClose }) => {
   const [draftName, setDraftName] = useState(preset.name)
   const [draftIcon, setDraftIcon] = useState(preset.icon ?? '')
   const [isSaving, setIsSaving] = useState(false)
 
-  if (!isEditing) {
-    return (
-      <li className="flex items-center gap-3 py-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--rm-border-subtle)] text-[var(--rm-text-secondary)]">
-          <PresetIcon value={preset.icon} size={18} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-[var(--rm-text-primary)]">{preset.name}</span>
-          <span className="block text-xs text-[var(--rm-text-muted)]">{formatPresetLastUsedLabel(preset.last_used_at)}</span>
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            setDraftName(preset.name)
-            setDraftIcon(preset.icon ?? '')
-            setIsEditing(true)
-          }}
-          aria-label={`${preset.name}を編集`}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] hover:text-[var(--rm-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:h-9 sm:w-9"
-        >
-          <Pencil aria-hidden="true" className="h-4 w-4" />
-        </button>
-      </li>
-    )
-  }
-
   return (
-    <li className="space-y-3 py-3">
-      <label className="block">
-        <span className="mb-1 block text-xs font-semibold text-[var(--rm-text-secondary)]">名前</span>
-        <Input value={draftName} onChange={(e) => setDraftName(e.target.value)} className="w-full" autoFocus />
-      </label>
-      <CsvIconPicker value={draftIcon} onChange={setDraftIcon} />
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => onDelete(preset.id ?? '', preset.name)}
-          className="mr-auto inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-[var(--rm-danger)] hover:bg-[var(--rm-danger-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:min-h-9"
-        >
-          <Trash2 aria-hidden="true" className="h-4 w-4" />
-          削除
-        </button>
-        <Button variant="secondary" onClick={() => setIsEditing(false)} disabled={isSaving}>
-          キャンセル
-        </Button>
-        <Button
-          variant="primary"
-          disabled={isSaving}
-          onClick={async () => {
-            setIsSaving(true)
-            const ok = await onUpdate(preset.id ?? '', draftName, draftIcon)
-            setIsSaving(false)
-            if (ok) setIsEditing(false)
-          }}
-        >
-          保存する
-        </Button>
-      </div>
-    </li>
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[var(--rm-scrim)] p-4" onClick={onClose}>
+      <form
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="preset-edit-title"
+        className="rm-pop w-full max-w-md space-y-5 rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] p-6 shadow-[var(--rm-shadow-popover)]"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.key === 'Escape' && onClose()}
+        onSubmit={async (event) => {
+          event.preventDefault()
+          setIsSaving(true)
+          const ok = await onUpdate(preset.id ?? '', draftName, draftIcon)
+          setIsSaving(false)
+          if (ok) onClose()
+        }}
+      >
+        <h2 id="preset-edit-title" className="text-lg font-bold text-[var(--rm-text-primary)]">
+          抽出ルールを編集
+        </h2>
+        <label className="block">
+          <span className="mb-1 block text-sm font-semibold text-[var(--rm-text-secondary)]">名前</span>
+          <Input value={draftName} onChange={(e) => setDraftName(e.target.value)} maxLength={50} className="w-full" autoFocus />
+        </label>
+        <div>
+          <span className="mb-2 block text-sm font-semibold text-[var(--rm-text-secondary)]">アイコン</span>
+          <CsvIconPicker value={draftIcon} onChange={setDraftIcon} />
+        </div>
+        <div className="flex justify-end gap-3">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={isSaving}>
+            キャンセル
+          </Button>
+          <Button type="submit" variant="primary" disabled={isSaving}>
+            保存する
+          </Button>
+        </div>
+      </form>
+    </div>
   )
 }
+
+const rowIconButton =
+  'flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:h-9 sm:w-9'
+
+/** 保存済みの抽出ルール1件。編集と削除は別のボタン */
+const CsvPresetRow: React.FC<{
+  preset: CsvPreset
+  onEdit: (preset: CsvPreset) => void
+  onDelete: (id: string, name: string) => void
+}> = ({ preset, onEdit, onDelete }) => (
+  <li className="flex items-center gap-3 py-2">
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--rm-border-subtle)] text-[var(--rm-text-secondary)]">
+      <PresetIcon value={preset.icon} size={18} />
+    </span>
+    <span className="min-w-0 flex-1">
+      <span className="block truncate text-sm font-semibold text-[var(--rm-text-primary)]">{preset.name}</span>
+      <span className="block text-xs text-[var(--rm-text-muted)]">{formatPresetLastUsedLabel(preset.last_used_at)}</span>
+    </span>
+    <button
+      type="button"
+      onClick={() => onEdit(preset)}
+      aria-label={`${preset.name}を編集`}
+      className={`${rowIconButton} hover:bg-[var(--rm-surface-muted)] hover:text-[var(--rm-primary)]`}
+    >
+      <Pencil aria-hidden="true" className="h-4 w-4" />
+    </button>
+    <button
+      type="button"
+      onClick={() => onDelete(preset.id ?? '', preset.name)}
+      aria-label={`${preset.name}を削除`}
+      className={`${rowIconButton} hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)]`}
+    >
+      <Trash2 aria-hidden="true" className="h-4 w-4" />
+    </button>
+  </li>
+)
 
 const PRESET_PREVIEW_COUNT = 5
 
@@ -122,6 +133,7 @@ const PRESET_PREVIEW_COUNT = 5
 export const CsvPresetManager: React.FC<CsvPartProps> = ({ csv }) => {
   const { isLoadingPresets, presets, deleteTarget, openDeleteModal, closeDeleteModal, executeDeletePreset, updatePreset } = csv
   const [showAll, setShowAll] = useState(false)
+  const [editing, setEditing] = useState<CsvPreset | null>(null)
   const sorted = [...presets].sort((a, b) => (b.last_used_at ?? '').localeCompare(a.last_used_at ?? ''))
   const visible = showAll ? sorted : sorted.slice(0, PRESET_PREVIEW_COUNT)
 
@@ -137,13 +149,13 @@ export const CsvPresetManager: React.FC<CsvPartProps> = ({ csv }) => {
         </div>
       ) : presets.length === 0 ? (
         <p className="mt-2 text-sm text-[var(--rm-text-muted)]">
-          まだありません。AIで解析したCSVを保存するときに名前を付けると、次から同じ形式をAIを使わずに読み込めます。
+          まだありません。
         </p>
       ) : (
         <>
           <ul className="mt-1 divide-y divide-[var(--rm-border-subtle)]">
             {visible.map((p) => (
-              <CsvPresetRow key={p.id} preset={p} onUpdate={updatePreset} onDelete={openDeleteModal} />
+              <CsvPresetRow key={p.id} preset={p} onEdit={setEditing} onDelete={openDeleteModal} />
             ))}
           </ul>
           {sorted.length > PRESET_PREVIEW_COUNT && (
@@ -158,10 +170,11 @@ export const CsvPresetManager: React.FC<CsvPartProps> = ({ csv }) => {
           )}
         </>
       )}
+      {editing && <CsvPresetEditModal preset={editing} onUpdate={updatePreset} onClose={() => setEditing(null)} />}
       <ConfirmDialog
         isOpen={!!deleteTarget}
         title="抽出ルールを削除しますか？"
-        message={<>「{deleteTarget?.name}」を削除します。保存済みの取引は消えません。</>}
+        message={<>「{deleteTarget?.name}」を削除します。取り込み済みの明細は消えません。</>}
         confirmLabel="削除する"
         tone="danger"
         onCancel={closeDeleteModal}

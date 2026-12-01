@@ -78,9 +78,9 @@ export const RegisterPage = () => {
         <button
           type="button"
           onClick={() => setIsManualOpen(true)}
-          className="-mt-3 flex min-h-20 w-full items-center gap-3 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 text-left font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+          className="-mt-3 flex min-h-14 w-full items-center gap-3 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 text-left font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
         >
-          <PencilLine aria-hidden="true" className="h-8 w-8 shrink-0 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
+          <PencilLine aria-hidden="true" className="h-6 w-6 shrink-0 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
           手動で入力
         </button>
       )}
