@@ -190,8 +190,8 @@ export const useReceiptUploader = () => {
       const analysisDurationMs = performance.now() - analysisStartedAt
 
       if (!data || !data.receipts || data.receipts.length === 0) {
-        alert(
-          '画像からレシートを読み取れませんでした。別の画像でお試しください。'
+        toast.error(
+          '画像からレシートを読み取れませんでした。明るい場所で撮り直すか、別の画像でお試しください。'
         )
         updateTasks(
           (previous) =>
@@ -220,7 +220,7 @@ export const useReceiptUploader = () => {
         context
       )
       if (didUpdate && !isReviewOpen(context)) {
-        toast.success(`${data.receipts.length}枚のレシートを検出しました！`)
+        toast.success(`${data.receipts.length}件のレシートを読み取りました`)
       }
     } catch (error) {
       if (!receiptUploaderStateCache.isCurrent(context)) return

@@ -1,81 +1,109 @@
-import { useState } from 'react'
+import { PencilLine, X } from 'lucide-react'
+import React, { useState } from 'react'
 import { ReceiptUploader } from '@/features/receipt/components/ReceiptUploader'
-import { CsvUploader } from '@/features/csv/components/CsvUploader'
 import { ManualRegister } from '@/features/receipt/components/ManualRegister'
+import {
+  CsvFilePicker,
+  CsvPresetManager,
+  CsvWorkspace,
+} from '@/features/csv/components/CsvUploader'
+import { useCsvUploader } from '@/features/csv/hooks/useCsvUploader'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 
-type InputType = 'camera' | 'manual' | 'csv'
+interface RegisterPanelProps {
+  title: string
+  description?: string
+  onClose?: () => void
+  closeLabel?: string
+  children: React.ReactNode
+}
 
-const INPUT_TYPES: { key: InputType; label: string }[] = [
-  { key: 'camera', label: 'レシート撮影' },
-  { key: 'manual', label: '手動入力' },
-  { key: 'csv', label: 'CSV読込' },
-]
+/** PCでは右側、スマホでは全面に出す作業パネル（手動入力・CSVの取り込み） */
+const RegisterPanel: React.FC<RegisterPanelProps> = ({ title, description, onClose, closeLabel, children }) => (
+  <div className="flex h-full flex-col overflow-hidden bg-[var(--rm-surface)]">
+    <div className="flex min-h-14 shrink-0 items-center gap-3 border-b border-[var(--rm-border-subtle)] px-4 py-3 sm:px-6 lg:min-h-[4.5rem]">
+      <div className="min-w-0 flex-1">
+        <h3 className="text-lg font-bold text-[var(--rm-text-primary)]">{title}</h3>
+        {description && <p className="mt-0.5 text-sm text-[var(--rm-text-muted)]">{description}</p>}
+      </div>
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={closeLabel}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+        >
+          <X aria-hidden="true" className="h-5 w-5" />
+        </button>
+      )}
+    </div>
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-4 sm:px-6 sm:pt-6">{children}</div>
+  </div>
+)
 
+/**
+ * 登録画面。レシートの撮影・画像、手動入力、CSVを1画面にまとめる。
+ * PCは左に取り込み、右に作業パネル（確認中のレシート > CSVの取り込み > 手動入力）。
+ * スマホは取り込みを縦に並べ、手動入力とCSVの取り込みは全面に開く。
+ */
 export const RegisterPage = () => {
-  const [selectedType, setInputType] = useState<InputType>('camera')
-  // PCでは手動入力をレシート撮影の右側に置くので、切り替えは2つにする
+  const csv = useCsvUploader()
   const isWide = useMediaQuery('(min-width: 1024px)')
-  const inputTypes = isWide
-    ? INPUT_TYPES.filter((type) => type.key !== 'manual').map((type) =>
-        type.key === 'camera' ? { ...type, label: 'レシート撮影・手動入力' } : type
-      )
-    : INPUT_TYPES
-  const inputType = isWide && selectedType === 'manual' ? 'camera' : selectedType
+  const [isManualOpen, setIsManualOpen] = useState(false)
+  const isCsvActive = csv.csvText !== ''
+
+  const manualPanel = (
+    <RegisterPanel
+      title="手動で入力"
+      onClose={isWide ? undefined : () => setIsManualOpen(false)}
+      closeLabel="手動入力を閉じる"
+    >
+      <ManualRegister showIntro={false} />
+    </RegisterPanel>
+  )
+
+  const csvPanel = (
+    <RegisterPanel
+      title="CSVの取り込み"
+      onClose={csv.handleReset}
+      closeLabel="CSVの取り込みをやめる"
+    >
+      <CsvWorkspace csv={csv} />
+    </RegisterPanel>
+  )
+
+  const extraInputs = (
+    <>
+      {!isWide && (
+        <button
+          type="button"
+          onClick={() => setIsManualOpen(true)}
+          className="-mt-3 flex min-h-14 w-full items-center gap-3 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 text-left font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+        >
+          <PencilLine aria-hidden="true" className="h-6 w-6 shrink-0 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
+          手動で入力
+        </button>
+      )}
+      <section aria-labelledby="register-csv-title" className="space-y-4 border-t border-[var(--rm-border-subtle)] pt-6">
+        <h2 id="register-csv-title" className="text-lg font-bold text-[var(--rm-text-primary)]">
+          CSV
+        </h2>
+        <CsvFilePicker csv={csv} />
+        <CsvPresetManager csv={csv} />
+      </section>
+    </>
+  )
+
+  const mobileSheet = isCsvActive ? csvPanel : isManualOpen ? manualPanel : null
 
   return (
-    <div className="space-y-6">
-      <div className="relative flex rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-1 shadow-sm">
-        {/* 選択中の白い面を滑らせて移す */}
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/var(--segments))] rounded-lg bg-[var(--rm-surface)] shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
-          style={
-            {
-              '--segments': inputTypes.length,
-              transform: `translateX(${inputTypes.findIndex((type) => type.key === inputType) * 100}%)`,
-            } as React.CSSProperties
-          }
-        />
-        {inputTypes.map((type) => (
-          <button
-            key={type.key}
-            type="button"
-            onClick={() => setInputType(type.key)}
-            aria-pressed={inputType === type.key}
-            className={`relative min-h-11 flex-1 rounded-lg px-2 py-2 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
-              inputType === type.key
-                ? 'text-[var(--rm-primary)]'
-                : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)]'
-            }`}
-          >
-            {type.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="rm-card min-w-0 p-3 sm:p-5">
-        {inputType === 'camera' ? (
-          <ReceiptUploader />
-        ) : inputType === 'csv' ? (
-          <CsvUploader />
-        ) : (
-          <ManualRegister />
-        )}
-      </div>
-
-      <p className="text-center text-sm text-[var(--rm-text-muted)] lg:hidden">
-        {inputType === 'camera' && (
-          <>
-            カメラで撮影したレシート画像から
-            <br />
-            自動でデータを抽出して登録できます。
-          </>
-        )}
-        {inputType === 'manual' && 'レシートの内容を直接入力して登録できます。'}
-        {inputType === 'csv' &&
-          'CSVファイルから取引データを一括で登録できます。'}
-      </p>
+    <div className="rm-card min-w-0 overflow-hidden p-3 sm:p-5 lg:p-0">
+      <ReceiptUploader extraInputs={extraInputs} sidePanel={isCsvActive ? csvPanel : manualPanel} />
+      {!isWide && mobileSheet && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-[var(--rm-surface)] pb-[env(safe-area-inset-bottom)]">
+          {mobileSheet}
+        </div>
+      )}
     </div>
   )
 }

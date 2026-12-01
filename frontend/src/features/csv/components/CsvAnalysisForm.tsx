@@ -1,13 +1,42 @@
-import { ChevronDown } from 'lucide-react'
+import { Check, Columns3 } from 'lucide-react'
 import React from 'react'
 import { Button } from '@/components/ui/Button'
 import { type CsvAnalysisFormProps } from '../types'
 import { PresetIcon } from './PresetIcon'
-import {
-  formatPresetLastUsedLabel,
-  formatPresetLastUsedShort,
-} from '../utils/date'
 
+interface RuleOptionProps {
+  isSelected: boolean
+  onSelect: () => void
+  icon: React.ReactNode
+  title: string
+}
+
+const RuleOption: React.FC<RuleOptionProps> = ({ isSelected, onSelect, icon, title }) => (
+  <li>
+    <button
+      type="button"
+      role="radio"
+      aria-checked={isSelected}
+      onClick={onSelect}
+      className={`flex min-h-12 w-full items-center gap-3 rounded-md border px-3 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+        isSelected
+          ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)]'
+          : 'border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'
+      }`}
+    >
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] text-[var(--rm-text-secondary)]">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--rm-text-primary)]">{title}</span>
+      {isSelected && <Check aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--rm-primary)]" />}
+    </button>
+  </li>
+)
+
+/**
+ * 読み込んだCSVの解析方法を選ぶ。保存済みの抽出ルールを先に並べ、
+ * 選ぶとAIを使わずに読み込む。ファイルの中身は残りの高さいっぱいに表示する。
+ */
 export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
   csvText,
   presets,
@@ -17,81 +46,52 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
   onAnalyze,
   onReset,
 }) => {
-  const selectedPreset = presets.find((p) => p.id === selectedPresetId)
-
-  const selectedDisplayText = selectedPreset
-    ? selectedPreset.name
-    : '新規フォーマットのCSVを解析'
+  const lineCount = csvText.split(/\r?\n/).filter((line) => line.trim() !== '').length
 
   return (
-    <div className="rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)] p-4">
-      <h3 className="mb-4 font-bold text-[var(--rm-text-primary)]">解析方法の選択</h3>
-
-      <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-3 bg-white p-3 rounded shadow-sm border border-[var(--rm-border-subtle)] overflow-hidden">
-        <label className="shrink-0 text-sm font-semibold text-[var(--rm-text-secondary)]">
-          プリセット設定:
-        </label>
-
-        <div className="relative flex-1 min-w-0 w-full">
-          <select
-            value={selectedPresetId}
-            onChange={(e) => onSelectPreset(e.target.value)}
-            aria-label="プリセット設定"
-            className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-          >
-            <option value="">新規フォーマットのCSVを解析</option>
-            {presets.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}（最終使用:{' '}
-                {formatPresetLastUsedShort(p.last_used_at)}）
-              </option>
-            ))}
-          </select>
-          <div
-            className="pointer-events-none flex min-h-[42px] items-center rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 pr-8 text-sm text-[var(--rm-text-primary)]"
-            aria-hidden="true"
-          >
-            {selectedPreset && (
-              <PresetIcon value={selectedPreset.icon} size={16} className="mr-2 shrink-0 text-[var(--rm-text-secondary)]" />
-            )}
-            <span className="truncate">{selectedDisplayText}</span>
-            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--rm-text-muted)] text-xs">
-              <ChevronDown aria-hidden="true" className="h-4 w-4" />
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {selectedPreset && (
-        <p className="text-xs text-[var(--rm-text-muted)] mb-4 -mt-2 px-1">
-          {formatPresetLastUsedLabel(selectedPreset.last_used_at)}
-        </p>
-      )}
-
-      <pre className="mb-4 max-h-40 overflow-auto rounded-md bg-[var(--rm-text-primary)] p-3 text-xs text-[var(--rm-text-muted)]">
-        {csvText}
-      </pre>
-
-      <div className="flex flex-col sm:flex-row sm:justify-end gap-3">
-        <Button
-          variant="secondary"
-          onClick={onReset}
-          disabled={isAnalyzing}
-          className="w-full sm:w-auto"
+    <div className="flex min-h-0 flex-1 flex-col gap-5">
+      <section aria-labelledby="csv-rule-title">
+        <h4 id="csv-rule-title" className="text-sm font-semibold text-[var(--rm-text-secondary)]">
+          抽出ルールを選ぶ
+        </h4>
+        <ul
+          role="radiogroup"
+          aria-labelledby="csv-rule-title"
+          className="mt-2 max-h-64 space-y-2 overflow-y-auto p-0.5"
         >
+          {presets.map((p) => (
+            <RuleOption
+              key={p.id}
+              isSelected={selectedPresetId === p.id}
+              onSelect={() => onSelectPreset(p.id ?? '')}
+              icon={<PresetIcon value={p.icon} size={18} />}
+              title={p.name}
+            />
+          ))}
+          <RuleOption
+            isSelected={selectedPresetId === ''}
+            onSelect={() => onSelectPreset('')}
+            icon={<Columns3 aria-hidden="true" className="h-[18px] w-[18px]" />}
+            title="AIで列を判定する"
+          />
+        </ul>
+      </section>
+
+      <section aria-labelledby="csv-preview-title" className="flex min-h-48 flex-1 flex-col">
+        <h4 id="csv-preview-title" className="text-sm font-semibold text-[var(--rm-text-secondary)]">
+          ファイルの中身（{lineCount.toLocaleString()}行）
+        </h4>
+        <pre className="mt-2 min-h-0 flex-1 overflow-auto rounded-md border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)] p-3 font-mono text-xs leading-5 text-[var(--rm-text-primary)]">
+          {csvText}
+        </pre>
+      </section>
+
+      <div className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-3 border-t border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-4 py-3 sm:-mx-6 sm:flex-row sm:justify-end sm:px-6">
+        <Button variant="secondary" onClick={onReset} disabled={isAnalyzing}>
           ファイルを選び直す
         </Button>
-        <Button
-          onClick={onAnalyze}
-          disabled={isAnalyzing}
-          variant="primary"
-          className="w-full sm:w-auto"
-        >
-          {isAnalyzing
-            ? '解析処理を実行中...'
-            : selectedPresetId
-              ? 'プリセットを使って解析する'
-              : '解析を開始する'}
+        <Button onClick={onAnalyze} disabled={isAnalyzing} variant="primary">
+          {isAnalyzing ? '解析しています…' : selectedPresetId ? 'この抽出ルールで読み込む' : 'AIで解析する'}
         </Button>
       </div>
     </div>

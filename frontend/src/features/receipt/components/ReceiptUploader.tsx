@@ -1,12 +1,18 @@
 import { Camera, FolderOpen } from 'lucide-react'
 import React, { useState } from 'react'
 import { InPageCamera } from './InPageCamera'
-import { ManualRegister } from './ManualRegister'
 import { ReceiptReviewWorkspace } from './ReceiptReviewWorkspace'
 import { useReceiptUploader } from '../hooks/useReceiptUploader'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 
-export const ReceiptUploader: React.FC = () => {
+interface ReceiptUploaderProps {
+  /** 左の列（スマホでは画面）の最後に並べる、レシート以外の取り込み */
+  extraInputs?: React.ReactNode
+  /** PCで確認中のレシートがないときに右側へ出す内容 */
+  sidePanel?: React.ReactNode
+}
+
+export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, sidePanel }) => {
   const {
     tasks,
     editingState,
@@ -56,20 +62,18 @@ export const ReceiptUploader: React.FC = () => {
     <div
       className={
         isWide
-          ? 'grid h-[calc(100dvh-10.5rem)] min-h-[560px] grid-cols-[minmax(0,24rem)_minmax(0,1fr)] gap-6'
+          ? 'grid h-[calc(100dvh-3rem-2px)] min-h-[560px] grid-cols-[minmax(0,24rem)_minmax(0,1fr)]'
           : ''
       }
     >
     <div
       className={
         isWide
-          ? '-mx-1.5 min-h-0 space-y-6 overflow-y-auto px-1.5 py-1.5 -my-1.5'
+          ? 'min-h-0 space-y-6 overflow-y-auto p-6'
           : 'mx-auto max-w-2xl space-y-6 p-1 sm:p-2'
       }
     >
-      <h2 className="text-center lg:text-left text-xl font-bold tracking-tight text-[var(--rm-text-primary)] sm:text-2xl">
-        レシート一括登録
-      </h2>
+      <h2 className="text-lg font-bold text-[var(--rm-text-primary)]">レシート</h2>
 
       <div className="flex items-center gap-3 rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)] p-3">
         <label className="flex min-h-11 cursor-pointer items-center">
@@ -93,26 +97,20 @@ export const ReceiptUploader: React.FC = () => {
         </label>
       </div>
 
-      <div className="flex flex-col sm:flex-row lg:flex-col gap-4">
+      <div className="flex flex-col sm:flex-row lg:flex-col gap-3">
         <button
           onClick={() => setIsInPageCameraOpen(true)}
-          className={`flex min-h-36 lg:min-h-28 flex-1 flex-col items-center justify-center gap-2 rounded-xl border p-5 text-center text-[var(--rm-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
+          className={`flex min-h-36 lg:min-h-14 flex-1 flex-col lg:flex-row items-center justify-center lg:justify-start gap-2 lg:gap-3 rounded-xl border p-5 lg:p-4 text-center lg:text-left text-[var(--rm-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
         >
-          <Camera aria-hidden="true" className="h-9 w-9" strokeWidth={1.75} />
+          <Camera aria-hidden="true" className="h-9 w-9 shrink-0 lg:h-6 lg:w-6" strokeWidth={1.75} />
           <span className="font-semibold text-[var(--rm-text-primary)]">カメラで撮影</span>
-          <span className="text-xs text-[var(--rm-text-muted)]">
-            {isCombineMode ? '撮影を終えたら1件として解析' : '撮るたびに解析'}
-          </span>
         </button>
 
         <label
-          className={`flex min-h-36 lg:min-h-28 flex-1 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-5 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
+          className={`flex min-h-14 flex-1 cursor-pointer flex-row items-center justify-start gap-3 rounded-xl border border-dashed p-4 text-left transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
         >
-          <FolderOpen aria-hidden="true" className="h-9 w-9 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
-          <span className="font-semibold text-[var(--rm-text-primary)]">ファイルを選択</span>
-          <span className="text-xs text-[var(--rm-text-muted)] text-center px-2">
-            JPEG / PNG / WebP・10枚まで・合計12MiB
-          </span>
+          <FolderOpen aria-hidden="true" className="h-6 w-6 shrink-0 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
+          <span className="font-semibold text-[var(--rm-text-primary)]">画像を選択</span>
           <input
             type="file"
             multiple
@@ -220,6 +218,8 @@ export const ReceiptUploader: React.FC = () => {
         ))}
       </div>
 
+      {extraInputs}
+
       {isInPageCameraOpen && (
         <InPageCamera
           isCombineMode={isCombineMode}
@@ -235,21 +235,8 @@ export const ReceiptUploader: React.FC = () => {
     </div>
 
       {isWide && (
-        <div className="relative min-h-0">
-          {/* 確認するレシートがないときは、右側で手動入力できるようにする */}
-          {review ?? (
-            <div className="flex h-full flex-col overflow-hidden rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)]">
-              <div className="shrink-0 border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-6 py-4">
-                <h3 className="text-lg font-bold text-[var(--rm-text-primary)]">手動で入力</h3>
-                <p className="mt-0.5 text-sm text-[var(--rm-text-muted)]">
-                  撮影しないレシートは、ここで内容を入力して保存できます。撮影したレシートの「確認・登録」を押すと、ここに確認画面を表示します。
-                </p>
-              </div>
-              <div className="min-h-0 flex-1 overflow-y-auto p-4">
-                <ManualRegister showIntro={false} />
-              </div>
-            </div>
-          )}
+        <div className="relative min-h-0 border-l border-[var(--rm-border-subtle)]">
+          {review ?? sidePanel}
         </div>
       )}
     </div>

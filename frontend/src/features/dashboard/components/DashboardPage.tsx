@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import React, { useState, useEffect, useEffectEvent, useMemo } from 'react'
 import { useApiConfig } from '@/hooks/useApiConfig'
 import { MonthPicker } from '@/components/MonthPicker'
@@ -117,7 +118,8 @@ export const DashboardPage: React.FC = () => {
       .map(([name, { value, count }]) => ({ name, value, count }))
       .sort((a, b) => b.value - a.value)
   }, [receipts, csvData])
-  const topStores = storeData.slice(0, STORE_LIMIT)
+  const [showAllStores, setShowAllStores] = useState(false)
+  const topStores = showAllStores ? storeData : storeData.slice(0, STORE_LIMIT)
   const otherStores = storeData.slice(STORE_LIMIT)
 
   const totalAmount = chartData.reduce((sum, item) => sum + item.value, 0)
@@ -231,11 +233,26 @@ export const DashboardPage: React.FC = () => {
                 )
               })}
               {otherStores.length > 0 && (
-                <li className="flex items-baseline justify-between gap-3 py-3 text-sm text-[var(--rm-text-secondary)]">
-                  <span>ほか{otherStores.length}件</span>
-                  <span className="rm-amount">
-                    ¥{otherStores.reduce((sum, store) => sum + store.value, 0).toLocaleString()}
-                  </span>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setShowAllStores((v) => !v)}
+                    aria-expanded={showAllStores}
+                    className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md py-3 text-left text-sm font-semibold text-[var(--rm-primary)] hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+                  >
+                    <span className="flex items-center gap-1">
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={`h-4 w-4 transition-transform duration-200 ${showAllStores ? 'rotate-180' : ''}`}
+                      />
+                      {showAllStores ? `上位${STORE_LIMIT}件だけ表示` : `ほか${otherStores.length}件を表示`}
+                    </span>
+                    {!showAllStores && (
+                      <span className="rm-amount text-[var(--rm-text-secondary)]">
+                        ¥{otherStores.reduce((sum, store) => sum + store.value, 0).toLocaleString()}
+                      </span>
+                    )}
+                  </button>
                 </li>
               )}
             </ul>

@@ -60,7 +60,7 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
       <div
         className={
           isInline
-            ? 'flex h-full w-full flex-col overflow-hidden rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)]'
+            ? 'flex h-full w-full flex-col overflow-hidden bg-[var(--rm-surface)]'
             : 'flex h-full w-full flex-col overflow-hidden bg-[var(--rm-surface-subtle)] shadow-2xl sm:h-[95vh] sm:max-w-[1400px] sm:rounded-xl'
         }
       >
@@ -143,11 +143,12 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
           </div>
 
           <div
-            className={`${activeTab === 'edit' ? 'flex' : 'hidden'} ${isInline ? '' : 'lg:flex lg:w-1/2 lg:p-0'} w-full h-full flex-col overflow-y-auto custom-scrollbar p-4`}
+            className={`${activeTab === 'edit' ? 'flex' : 'hidden'} ${isInline ? '' : 'lg:flex lg:w-1/2 lg:p-0'} w-full h-full flex-col overflow-y-auto custom-scrollbar p-4 sm:p-6`}
           >
             <ReceiptEditor
               key={`${task.id}-${resultIndex}`}
               initialData={currentReceipt}
+              embedded
               onSave={handleSave}
               onCancel={handleCancel}
             />

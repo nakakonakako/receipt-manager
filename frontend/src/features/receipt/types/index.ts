@@ -22,6 +22,8 @@ export type EditingItem = Omit<ReceiptItem, 'price'> & {
 export interface ReceiptEditorProps {
   initialData: Receipt
   mode?: 'manual' | 'ocr'
+  /** 見出しのあるパネルに埋め込むとき true。枠と見出しを省き、保存ボタンを下に固定する */
+  embedded?: boolean
   onSave: (data: Receipt) => void
   onCancel: () => void
 }

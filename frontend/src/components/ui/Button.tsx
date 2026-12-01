@@ -3,6 +3,7 @@ import React from 'react'
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'danger' | 'icon'
   children: React.ReactNode
+  ref?: React.Ref<HTMLButtonElement>
 }
 
 export const Button: React.FC<ButtonProps> = ({
