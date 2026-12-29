@@ -121,17 +121,27 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
         <h4 id="csv-preview-title" className="text-sm font-semibold text-[var(--rm-text-secondary)]">
           ファイルの中身（{lineCount.toLocaleString()}行）
         </h4>
-        <pre className="mt-2 min-h-0 flex-1 overflow-auto rounded-md border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)] p-3 font-mono text-xs leading-5 text-[var(--rm-text-primary)]">
+        <pre className="mt-2 max-h-80 min-h-0 flex-1 overflow-auto lg:max-h-none rounded-md border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)] p-3 font-mono text-xs leading-5 text-[var(--rm-text-primary)]">
           {csvText}
         </pre>
       </section>
 
-      <div className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-3 border-t border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-4 py-3 sm:-mx-6 sm:flex-row sm:justify-end sm:px-6">
-        <Button variant="secondary" onClick={onReset} disabled={isAnalyzing}>
+      {/* スマホは main の下余白の分だけ下げ、ボタンの下に行が見えないようにする */}
+      <div className="sticky -bottom-3 z-10 sm:-bottom-5 lg:bottom-0 -mx-4 flex justify-end gap-3 rounded-b-[var(--rm-radius-panel)] border-t border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-4 py-3 sm:-mx-6 sm:px-6">
+        <Button variant="secondary" onClick={onReset} disabled={isAnalyzing} className="whitespace-nowrap !px-3 text-sm sm:!px-4 sm:text-base">
           ファイルを選び直す
         </Button>
-        <Button onClick={onAnalyze} disabled={isAnalyzing} variant="primary">
-          {isAnalyzing ? '解析しています…' : selectedPresetId ? 'この明細の形式で読み込む' : 'AIで解析する'}
+        <Button onClick={onAnalyze} disabled={isAnalyzing} variant="primary" className="whitespace-nowrap">
+          {isAnalyzing ? (
+            '解析しています…'
+          ) : selectedPresetId ? (
+            // スマホは2つのボタンを横に並べるので短くする
+            <span>
+              <span className="hidden sm:inline">この明細の形式で</span>読み込む
+            </span>
+          ) : (
+            'AIで解析する'
+          )}
         </Button>
       </div>
     </div>

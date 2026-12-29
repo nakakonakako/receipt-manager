@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, FileSpreadsheet, PencilLine, ReceiptText, X, type LucideIcon } from 'lucide-react'
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { ReceiptUploader } from '@/features/receipt/components/ReceiptUploader'
 import { ManualRegister } from '@/features/receipt/components/ManualRegister'
 import {
@@ -91,6 +91,15 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
   const isWide = useMediaQuery('(min-width: 1024px)')
 
   const flow = csv.csvText !== '' ? 'csv' : receiptTotal > 0 ? 'receipt' : isManual ? 'manual' : 'start'
+
+  // 取り込み画面を開いたときと結果が出たときは、前の画面のスクロール位置を引き継がず上端から見せる
+  const csvCardRef = useRef<HTMLDivElement>(null)
+  const isCsvFlow = flow === 'csv'
+  const hasCsvResult = csv.parsedData.length > 0
+  useEffect(() => {
+    if (isCsvFlow) csvCardRef.current?.scrollIntoView({ block: 'start' })
+  }, [isCsvFlow, hasCsvResult])
+
   const isManualBeside = isWide && flow === 'manual'
   const showStart = flow === 'start' || isManualBeside
 
@@ -195,9 +204,13 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
       </div>
 
       {flow === 'csv' && (
-        <div className={`rm-card flex min-h-0 w-full max-w-[75rem] min-w-0 flex-col overflow-hidden border-t-4 ${METHOD_STYLE.statement.accent} lg:flex-1`}>
+        // スマホは画面全体のスクロールに任せ、下のボタンを画面の下端に固定する
+        <div
+          ref={csvCardRef}
+          className={`rm-card flex min-h-0 w-full max-w-[75rem] min-w-0 scroll-mt-3 flex-col border-t-4 ${METHOD_STYLE.statement.accent} lg:flex-1 lg:overflow-hidden`}
+        >
           <FlowHeader title="カード明細の取り込み" onBack={csv.handleReset} backLabel="取り込みをやめる" icon="close" />
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <div className="flex min-h-0 flex-1 flex-col lg:overflow-y-auto">
             <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-6">
               <CsvWorkspace csv={csv} />
             </div>
