@@ -38,6 +38,8 @@ export interface UploadTask {
   previewUrls: string[]
   status: 'idle' | 'analyzing' | 'success' | 'error'
   results: Receipt[]
+  /** 読み取れた直後。画像の上に「読み取りました」を出し、消えたら外す */
+  isJustRead?: boolean
   /** Time spent waiting for /analyze, recorded to compare capture flows. */
   analysisDurationMs?: number
 }

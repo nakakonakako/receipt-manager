@@ -1,4 +1,4 @@
-import React, { useState, useSyncExternalStore } from 'react'
+import React, { useEffect, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { useApiConfig } from '@/hooks/useApiConfig'
 import { useAuth } from '@/contexts/AuthContext'
@@ -23,6 +23,10 @@ const sameEditingState = (
   right: ReceiptUploaderEditingState
 ) => left?.taskId === right?.taskId && left?.resultIndex === right?.resultIndex
 
+// 登録画面を開いているか。開いていれば読み取りの結果を画像の上に出し、
+// ほかの画面にいるときだけ通知で知らせる
+let mountedUploaderCount = 0
+
 /** onSaved: レシートを1件保存できたとき */
 export const useReceiptUploader = (onSaved?: () => void) => {
   const { getHeaders } = useApiConfig()
@@ -41,6 +45,13 @@ export const useReceiptUploader = (onSaved?: () => void) => {
   const requestContext = ownerUserId
     ? receiptUploaderStateCache.getRequestContext(ownerUserId)
     : null
+
+  useEffect(() => {
+    mountedUploaderCount += 1
+    return () => {
+      mountedUploaderCount -= 1
+    }
+  }, [])
 
   // Shown inside the review screen instead of a toast, which would cover its
   // header and tabs.
@@ -208,6 +219,7 @@ export const useReceiptUploader = (onSaved?: () => void) => {
         return
       }
 
+      const isUploaderMounted = mountedUploaderCount > 0
       const didUpdate = updateTasks(
         (previous) =>
           previous.map((task) =>
@@ -216,13 +228,14 @@ export const useReceiptUploader = (onSaved?: () => void) => {
                   ...task,
                   status: 'success',
                   results: data.receipts,
+                  isJustRead: isUploaderMounted,
                   analysisDurationMs,
                 }
               : task
           ),
         context
       )
-      if (didUpdate && !isReviewOpen(context)) {
+      if (didUpdate && !isUploaderMounted) {
         toast.success(`${data.receipts.length}件のレシートを読み取りました`)
       }
     } catch (error) {
@@ -617,6 +630,11 @@ export const useReceiptUploader = (onSaved?: () => void) => {
     )
   }
 
+  const clearJustRead = (taskId: string) =>
+    updateTasks((previous) =>
+      previous.map((task) => (task.id === taskId ? { ...task, isJustRead: false } : task))
+    )
+
   const handleDeleteTask = (taskId: string) => {
     if (!requestContext) return
     updateTasks((previous) => previous.filter((task) => task.id !== taskId))
@@ -639,6 +657,7 @@ export const useReceiptUploader = (onSaved?: () => void) => {
     handleSaveCurrent,
     handleSkipCurrent,
     handleDeleteTask,
+    clearJustRead,
     pendingCapturePreviewUrl: ownedSnapshot?.cameraPreviewUrls[0] ?? null,
     addCapturedFile,
     handleRetakeCamera,

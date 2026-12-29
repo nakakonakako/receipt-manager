@@ -1,4 +1,4 @@
-import { Camera, CircleAlert, FolderOpen, LoaderCircle, X } from 'lucide-react'
+import { Camera, Check, CircleAlert, FolderOpen, LoaderCircle, X } from 'lucide-react'
 import React, { useEffect, useEffectEvent, useState } from 'react'
 import { InPageCamera } from './InPageCamera'
 import { ReceiptViewer } from './ReceiptViewer'
@@ -27,11 +27,15 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
     handleSaveCurrent,
     handleSkipCurrent,
     handleDeleteTask,
+    clearJustRead,
     pendingCapturePreviewUrl,
     addCapturedFile,
     handleRetakeCamera,
     handleFinishCamera,
   } = useReceiptUploader(onSaved)
+
+  // PCでは左に取り込み、右に確認画面を並べる。スマホは確認画面を全面に重ねる
+  const isWide = useMediaQuery('(min-width: 1024px)')
 
   const [isInPageCameraOpen, setIsInPageCameraOpen] = useState(false)
   const [reviewInitialTab, setReviewInitialTab] = useState<'edit' | 'image'>('edit')
@@ -48,10 +52,10 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
   }
   const startReview = (taskId: string) => {
     setReviewInitialTab('edit')
+    // スマホは一覧が隠れるので、戻ったときに「読み取りました」を出し直さない
+    if (!isWide) clearJustRead(taskId)
     handleStartEdit(taskId)
   }
-  // PCでは左に取り込み、右に確認画面を並べる。スマホは確認画面を全面に重ねる
-  const isWide = useMediaQuery('(min-width: 1024px)')
   const hasFailedTask = tasks.some((task) => task.status === 'error')
   const hasStrandedIdleTask =
     !tasks.some((task) => task.status === 'analyzing') &&
@@ -232,6 +236,17 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
                   {task.previewUrls.length > 1 && (
                     <span className="absolute bottom-1 left-1 rounded bg-[var(--rm-text-primary)]/80 px-1.5 text-xs leading-5 text-white rm-amount">
                       {task.previewUrls.length}枚
+                    </span>
+                  )}
+                  {/* カメラを開いている間は見えないので、閉じてから出す */}
+                  {task.isJustRead && !isInPageCameraOpen && (
+                    <span
+                      role="status"
+                      onAnimationEnd={() => clearJustRead(task.id)}
+                      className="rm-review-done absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-[var(--rm-success)]/90 text-sm font-bold text-white"
+                    >
+                      <Check aria-hidden="true" className="h-6 w-6" strokeWidth={3} />
+                      {task.results.length > 1 ? `${task.results.length}件読み取りました` : '読み取りました'}
                     </span>
                   )}
                 </span>

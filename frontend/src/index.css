@@ -216,7 +216,7 @@ input[type='date'].rm-date-input {
   }
 }
 
-/* 確認画面の「保存する」の上に出す「保存しました！」。少しして自然に消える */
+/* 「保存しました！」「読み取りました」。その場に出て、少しして自然に消える */
 @keyframes rm-review-done {
   0% {
     opacity: 0;
