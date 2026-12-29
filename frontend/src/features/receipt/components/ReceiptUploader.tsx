@@ -1,4 +1,4 @@
-import { Camera, Check, CircleAlert, FolderOpen, LoaderCircle, X } from 'lucide-react'
+import { Camera, Check, ChevronRight, CircleAlert, FolderOpen, LoaderCircle, X } from 'lucide-react'
 import React, { useEffect, useEffectEvent, useState } from 'react'
 import { InPageCamera } from './InPageCamera'
 import { ReceiptViewer } from './ReceiptViewer'
@@ -282,8 +282,9 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
                       (isOpen ? (
                         <span className="font-semibold leading-5 text-[var(--rm-primary)]">確認中</span>
                       ) : (
-                        <span className="rounded bg-[var(--rm-primary)] px-1.5 font-semibold leading-5 text-white">
+                        <span className="flex flex-1 items-center justify-between font-semibold leading-5 text-[var(--rm-text-primary)]">
                           {task.results.length > 1 ? `確認待ち・${task.results.length}件` : '確認待ち'}
+                          <ChevronRight aria-hidden="true" className="h-4 w-4 text-[var(--rm-text-muted)]" />
                         </span>
                       ))}
                     {task.status === 'error' && (
