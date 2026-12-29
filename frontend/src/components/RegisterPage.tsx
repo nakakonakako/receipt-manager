@@ -9,6 +9,7 @@ import {
 } from '@/features/csv/components/CsvUploader'
 import { useCsvUploader } from '@/features/csv/hooks/useCsvUploader'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { RecentRegistrations } from '@/features/history/components/RecentRegistrations'
 
 type Method = 'receipt' | 'manual' | 'statement'
 
@@ -80,7 +81,7 @@ const FlowHeader: React.FC<FlowHeaderProps> = ({ title, onBack, backLabel, icon 
  * 登録画面。開始画面に「レシート」「手動で入力」「カード明細」の3つの枠を並べ、
  * 選んだ作業の画面に移る。PCの手動入力は、開始画面の右に別の枠として開く。
  */
-export const RegisterPage = () => {
+export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenHistory }) => {
   const csv = useCsvUploader()
   const [isManual, setIsManual] = useState(false)
   const [receiptTotal, setReceiptTotal] = useState(0)
@@ -160,7 +161,7 @@ export const RegisterPage = () => {
           <MethodCard method="manual" className="!p-0">
             <button
               type="button"
-              onClick={() => setIsManual(true)}
+              onClick={() => setIsManual((open) => !open)}
               aria-pressed={isManual}
               className={`flex w-full items-center gap-3 rounded-[inherit] p-4 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:p-5 ${
                 isManual ? 'bg-[var(--rm-method-manual-subtle)]' : 'hover:bg-[var(--rm-surface-subtle)]'
@@ -197,6 +198,13 @@ export const RegisterPage = () => {
               <CsvWorkspace csv={csv} />
             </div>
           </div>
+        </div>
+      )}
+
+      {/* PCの開始画面の右側。手動入力を開いている間は入力欄と入れ替わる */}
+      {isWide && flow === 'start' && (
+        <div className="w-full max-w-md shrink-0">
+          <RecentRegistrations onOpenHistory={onOpenHistory} />
         </div>
       )}
 
