@@ -204,7 +204,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
             onClick={handleRetryPending}
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[var(--rm-primary)] px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
-            {hasFailedTask ? '失敗した分を再解析' : '解析を開始'}
+            {hasFailedTask ? '失敗した分を読み取り直す' : '読み取りを始める'}
           </button>
         </div>
       )}
@@ -212,6 +212,8 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
       <ul className="grid grid-cols-2 gap-2">
         {tasks.map((task) => {
           const isOpen = editingState?.taskId === task.id
+          // 読み取りが済むまでは画像を薄くし、確認できるものだけをはっきり見せる
+          const isWaiting = task.status === 'analyzing' || (task.status === 'idle' && task.id !== cameraDraftTaskId)
           const canDelete = task.status === 'idle' || task.status === 'error'
           const name =
             task.files.length > 1 ? `${task.files[0].name} ほか${task.files.length - 1}件` : task.files[0].name
@@ -232,7 +234,19 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
                 className="block w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
               >
                 <span className="relative block h-24 overflow-hidden bg-[var(--rm-surface-muted)]">
-                  <img src={task.previewUrls[0]} alt="" className="h-full w-full object-cover object-top" />
+                  <img
+                    src={task.previewUrls[0]}
+                    alt=""
+                    className={`h-full w-full object-cover object-top transition-opacity ${isWaiting ? 'opacity-30' : ''}`}
+                  />
+                  {task.status === 'analyzing' && (
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <LoaderCircle
+                        aria-hidden="true"
+                        className="h-8 w-8 animate-spin text-[var(--rm-primary)] motion-reduce:animate-none"
+                      />
+                    </span>
+                  )}
                   {task.previewUrls.length > 1 && (
                     <span className="absolute bottom-1 left-1 rounded bg-[var(--rm-text-primary)]/80 px-1.5 text-xs leading-5 text-white rm-amount">
                       {task.previewUrls.length}枚
@@ -252,19 +266,17 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
                 </span>
                 <span className="block px-2 py-1.5">
                   <span className="block truncate text-xs font-semibold text-[var(--rm-text-primary)]">{name}</span>
-                  <span className="mt-0.5 flex items-center gap-1 text-xs text-[var(--rm-text-muted)]">
-                    {task.status === 'idle' && (task.id === cameraDraftTaskId ? '撮影中' : '解析待ち')}
-                    {task.status === 'analyzing' && (
-                      <>
-                        <LoaderCircle aria-hidden="true" className="h-3 w-3 animate-spin motion-reduce:animate-none" />
-                        解析中
-                      </>
-                    )}
-                    {task.status === 'success' && (
-                      <span className={isOpen ? 'font-semibold text-[var(--rm-primary)]' : ''}>
-                        {isOpen ? '確認中' : task.results.length > 1 ? `確認待ち・${task.results.length}件` : '確認待ち'}
-                      </span>
-                    )}
+                  <span className="mt-0.5 flex min-h-5 items-center gap-1 text-xs text-[var(--rm-text-muted)]">
+                    {task.status === 'idle' && (task.id === cameraDraftTaskId ? '撮影中' : '読み取り待ち')}
+                    {task.status === 'analyzing' && '読み取り中'}
+                    {task.status === 'success' &&
+                      (isOpen ? (
+                        <span className="font-semibold leading-5 text-[var(--rm-primary)]">確認中</span>
+                      ) : (
+                        <span className="rounded bg-[var(--rm-primary)] px-1.5 font-semibold leading-5 text-white">
+                          {task.results.length > 1 ? `確認待ち・${task.results.length}件` : '確認待ち'}
+                        </span>
+                      ))}
                     {task.status === 'error' && (
                       <span className="flex items-center gap-1 text-[var(--rm-danger)]">
                         <CircleAlert aria-hidden="true" className="h-3 w-3" />
@@ -310,7 +322,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
             {isAnalyzing ? (
               <>
                 <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-                解析中
+                読み取り中
               </>
             ) : (
               '確認するレシートはありません'
