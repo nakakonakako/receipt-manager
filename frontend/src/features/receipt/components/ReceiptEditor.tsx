@@ -197,9 +197,14 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
             <span>分類</span>
             <span className="text-right">金額</span>
           </div>
-          <ul className="mt-1 divide-y divide-[var(--rm-border-subtle)] border-y border-[var(--rm-border-subtle)]">
+          {/* 1品目が2段になるとき（スマホ・小分類の表示中）は、段の間より品目の間を広く空けて区切りを見せる */}
+          <ul
+            className={`mt-1 divide-y divide-[var(--rm-border-field)] border-y border-[var(--rm-border-field)] ${
+              showDetails ? '' : 'sm:divide-[var(--rm-border)] sm:border-[var(--rm-border)]'
+            }`}
+          >
             {items.map((item, index) => (
-              <li key={index} className={`${itemGrid} relative py-2`}>
+              <li key={index} className={`${itemGrid} relative py-3.5 ${showDetails ? '' : 'sm:py-2'}`}>
                 <Input
                   value={item.item_name}
                   onChange={(e) => handleItemChange(index, 'item_name', e.target.value)}
