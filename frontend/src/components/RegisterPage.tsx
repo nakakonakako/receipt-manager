@@ -12,7 +12,7 @@ import { useCsvUploader } from '@/features/csv/hooks/useCsvUploader'
 type RegisterTab = 'receipt' | 'manual' | 'csv'
 
 const TABS: { key: RegisterTab; label: string }[] = [
-  { key: 'receipt', label: 'レシート' },
+  { key: 'receipt', label: '撮影・画像' },
   { key: 'manual', label: '手動入力' },
   { key: 'csv', label: 'CSV' },
 ]
@@ -78,7 +78,7 @@ export const RegisterPage = () => {
       </div>
 
       <div className={`rm-card flex min-h-0 w-full min-w-0 flex-col overflow-hidden ${cardSize}`}>
-        <div role="tabpanel" aria-label="レシート" className={`${panel('receipt')} min-h-0 flex-1 flex-col`}>
+        <div role="tabpanel" aria-label="撮影・画像" className={`${panel('receipt')} min-h-0 flex-1 flex-col`}>
           <ReceiptUploader onStatusChange={setReceiptStatus} />
         </div>
 

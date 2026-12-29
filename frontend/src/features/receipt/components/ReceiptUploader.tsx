@@ -206,84 +206,75 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
           </button>
         </div>
       )}
-      <div className="divide-y divide-[var(--rm-border-subtle)]">
-        {tasks.map((task) => (
-          <div
-            key={task.id}
-            className={`flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:gap-0 ${
-              editingState?.taskId === task.id
-                ? '-mx-2 bg-[var(--rm-primary-subtle)] px-2'
-                : ''
-            }`}
-          >
-            <div className="flex items-center flex-1 min-w-0">
+      {/* 2列のタイル。タイルのどこを押しても、確認待ちなら確認画面、それ以外なら画像を開く */}
+      <ul className="grid grid-cols-2 gap-2">
+        {tasks.map((task) => {
+          const isOpen = editingState?.taskId === task.id
+          const canDelete = task.status === 'idle' || task.status === 'error'
+          const name =
+            task.files.length > 1 ? `${task.files[0].name} ほか${task.files.length - 1}件` : task.files[0].name
+          return (
+            <li
+              key={task.id}
+              className={`group relative overflow-hidden rounded-lg border transition-colors ${
+                isOpen
+                  ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)]'
+                  : 'border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] hover:border-[var(--rm-primary-border)] hover:bg-[var(--rm-surface-subtle)]'
+              }`}
+            >
               <button
                 type="button"
-                onClick={() => openTaskImage(task.id, task.status)}
-                aria-label="レシート画像を見る"
-                className="relative mr-3 sm:mr-4 shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+                onClick={() => (task.status === 'success' ? startReview(task.id) : openTaskImage(task.id, task.status))}
+                aria-label={task.status === 'success' ? `${name}を確認する` : `${name}の画像を見る`}
+                aria-current={isOpen ? 'true' : undefined}
+                className="block w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
               >
-                <img
-                  src={task.previewUrls[0]}
-                  alt=""
-                  className="h-14 w-14 rounded-lg border border-[var(--rm-border-subtle)] object-cover transition-opacity hover:opacity-80 sm:h-16 sm:w-16"
-                />
-                {task.previewUrls.length > 1 && (
-                  <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--rm-surface)] bg-[var(--rm-primary)] text-xs font-semibold text-white shadow-sm">
-                    {task.previewUrls.length}
-                  </span>
-                )}
-              </button>
-
-              <div className="flex-1 min-w-0 pr-2">
-                <div className="truncate text-sm font-semibold text-[var(--rm-text-primary)]">
-                  {task.files.length > 1
-                    ? `${task.files[0].name} ほか ${task.files.length - 1}件`
-                    : task.files[0].name}
-                </div>
-
-                <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--rm-text-muted)]">
-                  {task.status === 'idle' && (task.id === cameraDraftTaskId ? '撮影中' : '解析待ち')}
-                  {task.status === 'analyzing' && (
-                    <>
-                      <LoaderCircle aria-hidden="true" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-                      解析中
-                    </>
-                  )}
-                  {task.status === 'success' &&
-                    (task.results.length > 1 ? `確認待ち・${task.results.length}件` : '確認待ち')}
-                  {task.status === 'error' && (
-                    <span className="flex items-center gap-1 text-[var(--rm-danger)]">
-                      <CircleAlert aria-hidden="true" className="h-3.5 w-3.5" />
-                      読み取れませんでした
+                <span className="relative block h-24 overflow-hidden bg-[var(--rm-surface-muted)]">
+                  <img src={task.previewUrls[0]} alt="" className="h-full w-full object-cover object-top" />
+                  {task.previewUrls.length > 1 && (
+                    <span className="absolute bottom-1 left-1 rounded bg-[var(--rm-text-primary)]/80 px-1.5 text-xs leading-5 text-white rm-amount">
+                      {task.previewUrls.length}枚
                     </span>
                   )}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex shrink-0 justify-end sm:ml-3">
-              {(task.status === 'idle' || task.status === 'error') && (
+                </span>
+                <span className="block px-2 py-1.5">
+                  <span className="block truncate text-xs font-semibold text-[var(--rm-text-primary)]">{name}</span>
+                  <span className="mt-0.5 flex items-center gap-1 text-xs text-[var(--rm-text-muted)]">
+                    {task.status === 'idle' && (task.id === cameraDraftTaskId ? '撮影中' : '解析待ち')}
+                    {task.status === 'analyzing' && (
+                      <>
+                        <LoaderCircle aria-hidden="true" className="h-3 w-3 animate-spin motion-reduce:animate-none" />
+                        解析中
+                      </>
+                    )}
+                    {task.status === 'success' && (
+                      <span className={isOpen ? 'font-semibold text-[var(--rm-primary)]' : ''}>
+                        {isOpen ? '確認中' : task.results.length > 1 ? `確認待ち・${task.results.length}件` : '確認待ち'}
+                      </span>
+                    )}
+                    {task.status === 'error' && (
+                      <span className="flex items-center gap-1 text-[var(--rm-danger)]">
+                        <CircleAlert aria-hidden="true" className="h-3 w-3" />
+                        読み取れませんでした
+                      </span>
+                    )}
+                  </span>
+                </span>
+              </button>
+              {canDelete && (
                 <button
+                  type="button"
                   onClick={() => handleDeleteTask(task.id)}
-                  className="min-h-11 w-full rounded-md bg-[var(--rm-surface-muted)] px-4 py-2 text-center text-sm font-semibold text-[var(--rm-text-secondary)] transition-colors hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:w-auto"
+                  aria-label={`${name}を削除`}
+                  className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-md bg-[var(--rm-surface)]/90 text-[var(--rm-text-secondary)] shadow-sm hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-[var(--rm-focus)]"
                 >
-                  削除
+                  <X aria-hidden="true" className="h-4 w-4" />
                 </button>
               )}
-
-              {task.status === 'success' && !(isWide && editingState?.taskId === task.id) && (
-                <button
-                  onClick={() => startReview(task.id)}
-                  className="flex min-h-11 w-full items-center justify-center gap-1 rounded-md bg-[var(--rm-primary)] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:w-auto"
-                >
-                  確認・登録
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 
