@@ -100,7 +100,7 @@ const MethodGuide: React.FC<{ method: Method; guide: GuideWidth }> = ({ method, 
   const Tag = typeof how === 'string' ? 'span' : 'div'
   return (
     <Tag
-      className={`hidden flex-col border-r border-dashed p-5 text-left text-[0.9375rem] [word-break:auto-phrase] ${METHOD_STYLE[method].guide} ${
+      className={`hidden flex-col justify-center border-r border-dashed p-5 text-left text-[0.9375rem] [word-break:auto-phrase] ${METHOD_STYLE[method].guide} ${
         guide === 'wide' ? 'xl:flex' : '2xl:flex'
       }`}
     >
@@ -108,16 +108,12 @@ const MethodGuide: React.FC<{ method: Method; guide: GuideWidth }> = ({ method, 
       {typeof how === 'string' ? (
         <span className="mt-1.5 block leading-relaxed text-[var(--rm-text-secondary)]">{how}</span>
       ) : (
-        // 手順の間隔は枠の高さに合わせて広げる（つなぐ線が伸びる）
-        <ol className="mt-3.5 flex flex-1 flex-col">
+        <ol className="mt-3.5">
           {how.map(({ Icon, text }, index) => (
-            <li
-              key={text}
-              className={`flex gap-2.5 leading-6 text-[var(--rm-text-secondary)] ${index < how.length - 1 ? 'flex-1' : ''}`}
-            >
+            <li key={text} className="flex gap-2.5 leading-6 text-[var(--rm-text-secondary)]">
               <span aria-hidden="true" className={`flex shrink-0 flex-col items-center ${METHOD_STYLE[method].icon}`}>
                 <Icon className="my-0.5 h-5 w-5" />
-                {index < how.length - 1 && <span className="my-1 min-h-2 flex-1 border-l border-current opacity-40" />}
+                {index < how.length - 1 && <span className="my-1 h-2 border-l border-current opacity-40" />}
               </span>
               {text}
             </li>
