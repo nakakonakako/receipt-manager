@@ -87,7 +87,7 @@ type GuideWidth = 'wide' | 'widest' | null
 
 const guideGrid = (guide: GuideWidth) =>
   guide === 'wide'
-    ? 'xl:grid xl:grid-cols-[14rem_minmax(0,1fr)] 2xl:grid-cols-[16rem_minmax(0,1fr)]'
+    ? 'xl:grid xl:grid-cols-[15rem_minmax(0,1fr)] 2xl:grid-cols-[16rem_minmax(0,1fr)]'
     : guide === 'widest'
       ? '2xl:grid 2xl:grid-cols-[16rem_minmax(0,1fr)]'
       : ''
@@ -100,22 +100,25 @@ const MethodGuide: React.FC<{ method: Method; guide: GuideWidth }> = ({ method, 
   const Tag = typeof how === 'string' ? 'span' : 'div'
   return (
     <Tag
-      className={`hidden border-r border-dashed p-5 text-left text-sm [word-break:auto-phrase] ${METHOD_STYLE[method].guide} ${
-        guide === 'wide' ? 'xl:block' : '2xl:block'
+      className={`hidden flex-col border-r border-dashed p-5 text-left text-[0.9375rem] [word-break:auto-phrase] ${METHOD_STYLE[method].guide} ${
+        guide === 'wide' ? 'xl:flex' : '2xl:flex'
       }`}
     >
-      <span className="block font-bold text-[var(--rm-text-primary)]">{when}</span>
+      <span className="block text-base font-bold text-[var(--rm-text-primary)]">{when}</span>
       {typeof how === 'string' ? (
         <span className="mt-1.5 block leading-relaxed text-[var(--rm-text-secondary)]">{how}</span>
       ) : (
-        <ol className="mt-3 space-y-3">
+        // 手順の間隔は枠の高さに合わせて広げる（つなぐ線が伸びる）
+        <ol className="mt-3.5 flex flex-1 flex-col">
           {how.map(({ Icon, text }, index) => (
-            <li key={text} className="relative flex items-center gap-2.5 leading-5 text-[var(--rm-text-secondary)]">
-              {/* 次の手順へつなぐ線 */}
-              {index < how.length - 1 && (
-                <span aria-hidden="true" className="absolute top-5 left-2 h-2 border-l border-current opacity-40" />
-              )}
-              <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 ${METHOD_STYLE[method].icon}`} />
+            <li
+              key={text}
+              className={`flex gap-2.5 leading-6 text-[var(--rm-text-secondary)] ${index < how.length - 1 ? 'flex-1' : ''}`}
+            >
+              <span aria-hidden="true" className={`flex shrink-0 flex-col items-center ${METHOD_STYLE[method].icon}`}>
+                <Icon className="my-0.5 h-5 w-5" />
+                {index < how.length - 1 && <span className="my-1 min-h-2 flex-1 border-l border-current opacity-40" />}
+              </span>
               {text}
             </li>
           ))}
@@ -268,7 +271,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
             : isReceiptFlow
               ? 'flex min-h-0 w-full max-w-[75rem] flex-col lg:flex-1'
               : `w-full max-w-md shrink-0 space-y-4 ${
-                  isManualBeside ? 'xl:w-[24.5rem]' : 'xl:w-[38.5rem] xl:max-w-none'
+                  isManualBeside ? 'xl:w-[24.5rem]' : 'xl:w-[39.5rem] xl:max-w-none'
                 } 2xl:w-[43.5rem] 2xl:max-w-none`
         }
       >
@@ -300,7 +303,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
             >
               <MethodGuide method="manual" guide={guide} />
               {/* 説明を出しても隠しても枠の高さが変わらないよう、PCでは説明の高さに合わせる */}
-              <span className="flex items-center gap-3 p-4 sm:p-5 xl:min-h-28">
+              <span className="flex items-center gap-3 p-4 sm:p-5 xl:min-h-30">
                 <span className="flex-1">
                   <MethodTitle method="manual" Icon={PencilLine} title="手動で入力" />
                 </span>
@@ -313,7 +316,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
         {showStart && (
           <section data-motion-part="statement" className={`${cardClass('statement')} ${guideGrid(guide)}`}>
             <MethodGuide method="statement" guide={guide} />
-            <div className="p-4 sm:p-5 xl:min-h-39">
+            <div className="p-4 sm:p-5 xl:min-h-46">
               <div className="mb-4">
                 <MethodTitle method="statement" Icon={FileSpreadsheet} title="カード明細" />
               </div>
