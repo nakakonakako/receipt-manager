@@ -196,6 +196,7 @@ export const CsvWorkspace: React.FC<CsvPartProps> = ({ csv }) => {
     progress,
     presets,
     selectedPresetId,
+    matchedPresetId,
     newPresetName,
     newPresetIcon,
     showPresetSaveModal,
@@ -218,6 +219,7 @@ export const CsvWorkspace: React.FC<CsvPartProps> = ({ csv }) => {
           csvText={csvText}
           presets={presets}
           selectedPresetId={selectedPresetId}
+          matchedPresetId={matchedPresetId}
           onSelectPreset={setSelectedPresetId}
           isAnalyzing={isAnalyzing}
           onAnalyze={handleAnalyze}

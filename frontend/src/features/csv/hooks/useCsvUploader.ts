@@ -3,6 +3,7 @@ import axios from 'axios'
 import { toast } from 'sonner'
 import { analyzeCsv, saveCsv } from '../api/csvApi'
 import { csvAnalysisErrorMessage } from '../utils/csvAnalysisError'
+import { csvHeaderSignature, findMatchingPreset, toRequestMapping, withSourceHeader } from '../utils/presetMatch'
 import {
   type ParsedTransaction,
   type EditingTransaction,
@@ -38,6 +39,7 @@ export const useCsvUploader = () => {
 
   const [presets, setPresets] = useState<CsvPreset[]>([])
   const [selectedPresetId, setSelectedPresetId] = useState<string>('')
+  const [matchedPresetId, setMatchedPresetId] = useState<string>('')
   const [currentMapping, setCurrentMapping] = useState<CsvMapping | null>(null)
   const [isLoadingPresets, setIsLoadingPresets] = useState<boolean>(true)
   const [showPresetSaveModal, setShowPresetSaveModal] = useState<boolean>(false)
@@ -114,6 +116,10 @@ export const useCsvUploader = () => {
         return
       }
 
+      // 見出し行が同じ抽出ルールがあれば、それを最初から選んでおく
+      const matched = findMatchingPreset(presets, text)
+      setMatchedPresetId(matched?.id ?? '')
+      setSelectedPresetId(matched?.id ?? '')
       setCsvText(text)
     }
   }
@@ -125,7 +131,7 @@ export const useCsvUploader = () => {
       return
     }
     const preset = presets.find((p) => p.id === selectedPresetId)
-    if (encodedCsvRequestBytes(csvText, preset?.mapping) > MAX_CSV_FILE_BYTES) {
+    if (encodedCsvRequestBytes(csvText, toRequestMapping(preset?.mapping)) > MAX_CSV_FILE_BYTES) {
       toast.error(CSV_REQUEST_SIZE_LIMIT_MESSAGE)
       return
     }
@@ -135,7 +141,7 @@ export const useCsvUploader = () => {
     setIsAnalyzing(true)
 
     try {
-      const result = await analyzeCsv(csvText, preset?.mapping, headers)
+      const result = await analyzeCsv(csvText, toRequestMapping(preset?.mapping), headers)
 
       if (result.transactions.length === 0) {
         toast.error(
@@ -149,6 +155,12 @@ export const useCsvUploader = () => {
 
       if (selectedPresetId) {
         await touchPresetLastUsed(selectedPresetId)
+        // 見出しを覚えていないルールは、今回の見出しを覚えさせて次から自動で選べるようにする
+        const learned = preset ? withSourceHeader(preset.mapping, csvText) : undefined
+        if (preset && learned) {
+          const { error } = await supabase.from('csv_presets').update({ mapping: learned }).eq('id', selectedPresetId)
+          if (!error) setPresets((prev) => prev.map((p) => (p.id === selectedPresetId ? { ...p, mapping: learned } : p)))
+        }
       }
     } catch (error) {
       const status = axios.isAxiosError(error) ? error.response?.status : undefined
@@ -186,7 +198,9 @@ export const useCsvUploader = () => {
     const newPreset = {
       user_id: user.id,
       name: newPresetName,
-      mapping: currentMapping,
+      mapping: currentMapping.has_header
+        ? { ...currentMapping, source_header: csvHeaderSignature(csvText) }
+        : currentMapping,
       icon: resolvePresetIcon(newPresetIcon),
       last_used_at: now,
     }
@@ -361,6 +375,7 @@ export const useCsvUploader = () => {
     progress,
     presets,
     selectedPresetId,
+    matchedPresetId,
     newPresetName,
     newPresetIcon,
     showPresetSaveModal,
