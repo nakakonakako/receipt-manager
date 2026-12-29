@@ -278,6 +278,7 @@ DB は private スキーマ `ai_quota` のみ。FastAPI は専用ロール `ai_q
 | Docker + Compose | 本番コンテナ |
 | Nginx | SPA + `/api` プロキシ（`client_max_body_size 20M`） |
 | GitHub Actions | `main` push / `workflow_dispatch` で quality、固定SHAのshared Reader gate、読み取り専用integrityの後にGHCR pushとVPS deploy。migrationは適用しない |
+| VPSのcron | 1日1回 `scripts/supabase-keepalive.sh` でDev/ProdのDBを読み、Supabase Freeプランの停止を防ぐ。登録は手動（[手順](./spec-supabase-keepalive.md)） |
 | 共有DB運用 | hosted Dev/ProdのReader確認、Writer identity probe、承認付きmigration適用は `shared-supabase-db` の手動workflow。receipt-managerに本番apply/bootstrap workflowはない |
 | 品質チェック | リポジトリルートで `npm run check` |
 
@@ -386,6 +387,7 @@ receipt-manager/
 | [planned-history-category-filter.md](./planned-history-category-filter.md) | 予定: 履歴の分類フィルタ構想 |
 | [spec-ai-quota-database.md](./spec-ai-quota-database.md) | Gemini 利用枠 DB と FastAPI の3エンドポイント統合 |
 | [spec-price-memo-realtime.md](./spec-price-memo-realtime.md) | price-memo向けPrivate Broadcast通知のtopic・認可・trigger契約 |
+| [spec-supabase-keepalive.md](./spec-supabase-keepalive.md) | Supabase Freeプランの停止を防ぐVPSのcronと設定手順 |
 
 新規の仕様・設計メモを足したら、上記索引と本節にも行を追加する。
 
@@ -395,6 +397,7 @@ receipt-manager/
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-29 | Supabase Freeプランの停止を防ぐ `scripts/supabase-keepalive.sh` を追加し、本番deployでVPSへ配置 |
 | 2026-11-29 | PCとスマホで画面の枠を分離。PCは左サイドバーと2列表示（履歴の明細、登録の確認画面、統計の店別合計、チャットの絞り込みと過去の質問）、スマホは下部タブバー |
 | 2026-11-29 | 履歴・解析待ち・CSVプリセットの一覧を区切り線の行に変更。統計の円グラフを、金額の多い順の1色の横棒と数値の一覧にまとめ、recharts依存を削除 |
 | 2026-11-29 | DESIGN.mdの色・文字を反映。感熱紙寄りの背景と紺1色の操作色に変え、機能ごとの色分けをやめ、BIZ UDPGothicを適用。入力欄の枠をコントラスト3:1に |

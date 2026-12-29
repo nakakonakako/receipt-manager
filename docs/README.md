@@ -15,3 +15,4 @@
 | [database-migration-deployment.md](./database-migration-deployment.md) | reader role migrationと履歴検証の実装メモ |
 | [production-database-migration-gate.md](./production-database-migration-gate.md) | 本番Reader gate、shared Writer運用状態、旧Secret保持条件 |
 | [spec-price-memo-realtime.md](./spec-price-memo-realtime.md) | price-memo向けPrivate Broadcast通知のtopic・認可・trigger契約 |
+| [spec-supabase-keepalive.md](./spec-supabase-keepalive.md) | Supabase Freeプランの停止を防ぐVPSのcronと設定手順 |
