@@ -17,7 +17,7 @@ const stepButtonClass =
   'inline-flex shrink-0 items-center justify-center min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-text-secondary)] shadow-sm transition-colors hover:bg-[var(--rm-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]'
 
 const iconButtonClass =
-  'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] transition-colors hover:bg-[var(--rm-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)]'
+  'inline-flex h-11 w-10 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] transition-colors hover:bg-[var(--rm-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)]'
 
 /** 前後の月への移動と、年・月を選ぶポップオーバー。履歴と統計で共通に使う */
 export const MonthPicker: React.FC<MonthPickerProps> = ({ months, value, onChange, summary }) => {
@@ -102,7 +102,9 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({ months, value, onChang
         >
           <ChevronLeft aria-hidden="true" className="h-6 w-6" />
         </button>
-        <div className="min-w-0 flex-1">{summary}</div>
+        {/* 右のカレンダーと同じ幅を空け、合計を画面の中心に置く */}
+        <span aria-hidden="true" className="w-10 shrink-0" />
+        <div className="flex min-w-0 flex-1 justify-center">{summary}</div>
         <button
           type="button"
           onClick={toggleOpen}

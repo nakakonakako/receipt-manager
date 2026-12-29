@@ -82,10 +82,12 @@ export const HistoryPage: React.FC = () => {
     )
   }
 
+  // スマホは幅が足りないので短い名前にする
+  const statementLabel = isWide ? 'カード明細' : 'カード'
   const monthTotal = (
     <p className="flex flex-col items-center whitespace-nowrap text-xs font-semibold text-[var(--rm-text-secondary)] text-center">
       {formattedCurrentMonth}の
-      {activeTab === 'receipts' ? 'レシート' : 'カード明細'}合計
+      {activeTab === 'receipts' ? 'レシート' : statementLabel}合計
       <span className="rm-amount text-2xl font-bold text-[var(--rm-text-primary)]">
         {viewStatus === 'ready'
           ? `¥${(activeTab === 'receipts' ? receiptTotal : csvTotal).toLocaleString()}`
@@ -139,7 +141,7 @@ export const HistoryPage: React.FC = () => {
                 : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)] hover:bg-[color-mix(in_srgb,var(--rm-surface-strong)_70%,transparent)]'
             }`}
           >
-            カード明細
+            {statementLabel}
           </button>
         </div>
         {/* スマホの月の移動は合計の行にまとめている */}
