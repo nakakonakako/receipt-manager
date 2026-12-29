@@ -97,7 +97,7 @@ export const RegisterPage = () => {
   const mobileSheet = isCsvActive ? csvPanel : isManualOpen ? manualPanel : null
 
   return (
-    <div className="rm-card min-w-0 overflow-hidden p-3 sm:p-5 lg:p-0">
+    <div className="rm-card min-w-0 overflow-hidden p-3 sm:p-5 lg:mx-auto lg:max-w-[75rem] lg:p-0">
       <ReceiptUploader extraInputs={extraInputs} sidePanel={isCsvActive ? csvPanel : manualPanel} />
       {!isWide && mobileSheet && (
         <div className="fixed inset-0 z-50 flex flex-col bg-[var(--rm-surface)] pb-[env(safe-area-inset-bottom)]">
