@@ -144,7 +144,7 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
           </div>
 
           <div
-            className={`${activeTab === 'edit' ? 'flex' : 'hidden'} ${isInline ? '' : 'lg:flex lg:w-1/2 lg:p-0'} w-full h-full flex-col overflow-y-auto custom-scrollbar p-4 sm:p-6`}
+            className={`${activeTab === 'edit' ? 'flex' : 'hidden'} ${isInline ? '' : 'lg:flex lg:w-1/2 lg:p-0'} w-full h-full flex-col overflow-y-auto custom-scrollbar px-4 pt-4 sm:px-6 sm:pt-6`}
           >
             <ReceiptEditor
               key={`${task.id}-${resultIndex}`}

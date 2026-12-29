@@ -1,5 +1,5 @@
-import { Camera, CircleAlert, FolderOpen, LoaderCircle, X } from 'lucide-react'
-import React, { useState } from 'react'
+import { Camera, CircleAlert, FolderOpen, LoaderCircle, ReceiptText, X } from 'lucide-react'
+import React, { useEffect, useEffectEvent, useState } from 'react'
 import { InPageCamera } from './InPageCamera'
 import { ReceiptViewer } from './ReceiptViewer'
 import { ReceiptReviewWorkspace } from './ReceiptReviewWorkspace'
@@ -7,13 +7,11 @@ import { useReceiptUploader } from '../hooks/useReceiptUploader'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 
 interface ReceiptUploaderProps {
-  /** 左の列（スマホでは画面）の最後に並べる、レシート以外の取り込み */
-  extraInputs?: React.ReactNode
-  /** PCで確認中のレシートがないときに右側へ出す内容 */
-  sidePanel?: React.ReactNode
+  /** 確認待ちのレシート件数が変わったとき（登録画面のタブに出す） */
+  onPendingCountChange?: (count: number) => void
 }
 
-export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, sidePanel }) => {
+export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onPendingCountChange }) => {
   const {
     tasks,
     editingState,
@@ -74,72 +72,128 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, s
       />
     ) : null
 
+  const pendingCount = tasks.filter((t) => t.status === 'success').length
+  const reportPending = useEffectEvent((count: number) => onPendingCountChange?.(count))
+  useEffect(() => reportPending(pendingCount), [pendingCount])
+
+  // PCでは、確認待ちのレシートがあれば右側に自動で開く（スマホは全面表示なので開かない）
+  const firstPendingId = tasks.find((t) => t.status === 'success' && t.results.length > 0)?.id
+  const openFirstPending = useEffectEvent((taskId: string) => startReview(taskId))
+  useEffect(() => {
+    if (isWide && !editingState && firstPendingId) openFirstPending(firstPendingId)
+  }, [isWide, editingState, firstPendingId])
+
   if (review && !isWide) return review
 
-  return (
-    <div
-      className={
-        isWide
-          ? 'grid h-[calc(100dvh-3rem-2px)] min-h-[560px] grid-cols-[minmax(0,24rem)_minmax(0,1fr)]'
-          : ''
-      }
-    >
-    <div
-      className={
-        isWide
-          ? 'min-h-0 space-y-6 overflow-y-auto p-6'
-          : 'mx-auto max-w-2xl space-y-6 p-1 sm:p-2'
-      }
-    >
-      <h2 className="text-lg font-bold text-[var(--rm-text-primary)]">レシート</h2>
+  const combineToggle = (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-[var(--rm-text-secondary)]">
+      <span className="relative">
+        <input
+          type="checkbox"
+          className="peer sr-only"
+          checked={isCombineMode}
+          onChange={() => setIsCombineMode(!isCombineMode)}
+        />
+        <span
+          className={`block h-6 w-10 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'bg-[var(--rm-primary)]' : 'bg-[var(--rm-border)]'}`}
+        />
+        <span
+          className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${isCombineMode ? 'translate-x-4' : ''}`}
+        />
+      </span>
+      複数の画像を1枚のレシートにまとめる
+    </label>
+  )
 
-      <div className="flex items-center gap-3 rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)] p-3">
-        <label className="flex min-h-11 cursor-pointer items-center">
-          <div className="relative">
-            <input
-              type="checkbox"
-              className="peer sr-only"
-              checked={isCombineMode}
-              onChange={() => setIsCombineMode(!isCombineMode)}
-            />
-            <div
-              className={`block h-7 w-12 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'bg-[var(--rm-primary)]' : 'bg-[var(--rm-border)]'}`}
-            ></div>
-            <div
-              className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${isCombineMode ? 'translate-x-5' : ''}`}
-            ></div>
-          </div>
-          <div className="ml-3 text-sm font-semibold text-[var(--rm-text-secondary)]">
-            複数画像を1枚のレシートとして結合する
-          </div>
-        </label>
-      </div>
+  const imageInput = (
+    <input type="file" multiple accept="image/*" onChange={handleFileChange} className="sr-only" />
+  )
 
-      <div className="flex flex-col sm:flex-row lg:flex-col gap-3">
-        <button
-          onClick={() => setIsInPageCameraOpen(true)}
-          className={`flex min-h-36 lg:min-h-14 flex-1 flex-col lg:flex-row items-center justify-center lg:justify-start gap-2 lg:gap-3 rounded-xl border p-5 lg:p-4 text-center lg:text-left text-[var(--rm-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
+  const primaryButton =
+    'flex items-center justify-center gap-2 rounded-xl bg-[var(--rm-primary)] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]'
+  const secondaryButton =
+    'flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)]'
+
+  const shared = (
+    <>
+      {imagePreviewTask && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--rm-scrim)] p-4"
+          onClick={() => setImagePreviewTaskId(null)}
         >
-          <Camera aria-hidden="true" className="h-9 w-9 shrink-0 lg:h-6 lg:w-6" strokeWidth={1.75} />
-          <span className="font-semibold text-[var(--rm-text-primary)]">カメラで撮影</span>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="レシート画像"
+            className="relative flex h-[85dvh] w-full max-w-2xl flex-col"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.key === 'Escape' && setImagePreviewTaskId(null)}
+          >
+            <button
+              type="button"
+              onClick={() => setImagePreviewTaskId(null)}
+              aria-label="画像を閉じる"
+              autoFocus
+              className="absolute -top-2 right-0 z-30 flex h-11 w-11 -translate-y-full items-center justify-center rounded-full bg-[var(--rm-surface)] text-[var(--rm-text-secondary)] shadow-[var(--rm-shadow-popover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+            >
+              <X aria-hidden="true" className="h-5 w-5" />
+            </button>
+            <ReceiptViewer urls={imagePreviewTask.previewUrls} />
+          </div>
+        </div>
+      )}
+
+      {isInPageCameraOpen && (
+        <InPageCamera
+          isCombineMode={isCombineMode}
+          pendingPreviewUrl={pendingCapturePreviewUrl}
+          onCapture={addCapturedFile}
+          onRetake={handleRetakeCamera}
+          onFinish={() => {
+            handleFinishCamera()
+            setIsInPageCameraOpen(false)
+          }}
+        />
+      )}
+    </>
+  )
+
+  // まだレシートがないとき: 撮影と画像選択だけを中央に置く
+  if (tasks.length === 0) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center px-4 py-12">
+        <div className="w-full max-w-sm space-y-3">
+          <ReceiptText aria-hidden="true" className="mx-auto mb-4 h-10 w-10 text-[var(--rm-text-muted)]" strokeWidth={1.5} />
+          <button type="button" onClick={() => setIsInPageCameraOpen(true)} className={`${primaryButton} min-h-14 w-full text-base`}>
+            <Camera aria-hidden="true" className="h-5 w-5" />
+            カメラで撮影
+          </button>
+          <label className={`${secondaryButton} min-h-12 w-full`}>
+            <FolderOpen aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-secondary)]" />
+            画像を選択
+            {imageInput}
+          </label>
+          <div className="flex justify-center pt-1">{combineToggle}</div>
+        </div>
+        {shared}
+      </div>
+    )
+  }
+
+  const queue = (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => setIsInPageCameraOpen(true)} className={`${primaryButton} min-h-11 text-sm`}>
+          <Camera aria-hidden="true" className="h-4 w-4" />
+          撮影
         </button>
-
-        <label
-          className={`flex min-h-14 flex-1 cursor-pointer flex-row items-center justify-start gap-3 rounded-xl border border-dashed p-4 text-left transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
-        >
-          <FolderOpen aria-hidden="true" className="h-6 w-6 shrink-0 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
-          <span className="font-semibold text-[var(--rm-text-primary)]">画像を選択</span>
-          <input
-            type="file"
-            multiple
-            accept="image/*"
-            onChange={handleFileChange}
-            className="sr-only"
-          />
+        <label className={`${secondaryButton} min-h-11 text-sm`}>
+          <FolderOpen aria-hidden="true" className="h-4 w-4 text-[var(--rm-text-secondary)]" />
+          画像を選択
+          {imageInput}
         </label>
       </div>
-
-
+      {combineToggle}
       {(hasFailedTask || hasStrandedIdleTask) && (
         <div className="flex justify-center border-t border-[var(--rm-border-subtle)] pt-4 sm:justify-end">
           <button
@@ -150,7 +204,6 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, s
           </button>
         </div>
       )}
-
       <div className="divide-y divide-[var(--rm-border-subtle)]">
         {tasks.map((task) => (
           <div
@@ -217,7 +270,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, s
                 </button>
               )}
 
-              {task.status === 'success' && (
+              {task.status === 'success' && !(isWide && editingState?.taskId === task.id) && (
                 <button
                   onClick={() => startReview(task.id)}
                   className="flex min-h-11 w-full items-center justify-center gap-1 rounded-md bg-[var(--rm-primary)] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:w-auto"
@@ -229,55 +282,37 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, s
           </div>
         ))}
       </div>
-
-      {extraInputs}
-
-      {imagePreviewTask && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--rm-scrim)] p-4"
-          onClick={() => setImagePreviewTaskId(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="レシート画像"
-            className="relative flex h-[85dvh] w-full max-w-2xl flex-col"
-            onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => event.key === 'Escape' && setImagePreviewTaskId(null)}
-          >
-            <button
-              type="button"
-              onClick={() => setImagePreviewTaskId(null)}
-              aria-label="画像を閉じる"
-              autoFocus
-              className="absolute -top-2 right-0 z-30 flex h-11 w-11 -translate-y-full items-center justify-center rounded-full bg-[var(--rm-surface)] text-[var(--rm-text-secondary)] shadow-[var(--rm-shadow-popover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-            >
-              <X aria-hidden="true" className="h-5 w-5" />
-            </button>
-            <ReceiptViewer urls={imagePreviewTask.previewUrls} />
-          </div>
-        </div>
-      )}
-
-      {isInPageCameraOpen && (
-        <InPageCamera
-          isCombineMode={isCombineMode}
-          pendingPreviewUrl={pendingCapturePreviewUrl}
-          onCapture={addCapturedFile}
-          onRetake={handleRetakeCamera}
-          onFinish={() => {
-            handleFinishCamera()
-            setIsInPageCameraOpen(false)
-          }}
-        />
-      )}
     </div>
+  )
 
-      {isWide && (
-        <div className="relative min-h-0 border-l border-[var(--rm-border-subtle)]">
-          {review ?? sidePanel}
-        </div>
-      )}
+  if (!isWide) {
+    return (
+      <div className="p-3 sm:p-5">
+        {queue}
+        {shared}
+      </div>
+    )
+  }
+
+  const isAnalyzing = tasks.some((t) => t.status === 'analyzing' || t.status === 'idle')
+  return (
+    <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+      <div className="min-h-0 overflow-y-auto p-5">{queue}</div>
+      <div className="relative min-h-0 border-l border-[var(--rm-border-subtle)]">
+        {review ?? (
+          <div className="flex h-full items-center justify-center gap-2 text-sm text-[var(--rm-text-muted)]">
+            {isAnalyzing ? (
+              <>
+                <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+                解析中
+              </>
+            ) : (
+              '確認するレシートはありません'
+            )}
+          </div>
+        )}
+      </div>
+      {shared}
     </div>
   )
 }
