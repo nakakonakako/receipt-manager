@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react'
 import React, { useState, useEffect, useEffectEvent, useMemo } from 'react'
 import { useApiConfig } from '@/hooks/useApiConfig'
 import { MonthPicker } from '@/components/MonthPicker'
+import { LoadError } from '@/components/ui/LoadError'
 import {
   fetchAvailableMonths,
   fetchTransactions,
@@ -31,51 +32,65 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
   const [isLoading, setIsLoading] = useState(false)
   const getHeadersForEffect = useEffectEvent(getHeaders)
 
+  // 取得できなかったときは「データがない」と区別して、再試行を出す
+  const [hasError, setHasError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
   useEffect(() => {
+    let active = true
     const initLoad = async () => {
       setIsLoading(true)
-      const headers = await getHeadersForEffect()
-      if (headers) {
-        try {
-          const monthsData = await fetchAvailableMonths(headers)
-          const mergedMonths = Array.from(
-            new Set([...monthsData.receipts, ...monthsData.csv])
-          )
-            .sort()
-            .reverse()
-
-          setAllMonths(mergedMonths)
-
-          if (mergedMonths.length > 0) {
-            setCurrentMonth(mergedMonths[0])
-          }
-        } catch (error) {
-          console.error('月の取得に失敗しました', error)
-        }
+      setHasError(false)
+      try {
+        const headers = await getHeadersForEffect()
+        if (!headers) throw new Error('認証情報を取得できませんでした')
+        const monthsData = await fetchAvailableMonths(headers)
+        if (!active) return
+        const mergedMonths = Array.from(new Set([...monthsData.receipts, ...monthsData.csv]))
+          .sort()
+          .reverse()
+        setAllMonths(mergedMonths)
+        // 再試行では選んでいた月のまま読み直す
+        setCurrentMonth((month) => month || (mergedMonths[0] ?? ''))
+        if (mergedMonths.length === 0) setIsLoading(false)
+      } catch (error) {
+        if (!active) return
+        console.error('月の取得に失敗しました', error)
+        setHasError(true)
+        setIsLoading(false)
       }
-      setIsLoading(false)
     }
-    initLoad()
-  }, [])
+    void initLoad()
+    return () => {
+      active = false
+    }
+  }, [attempt])
 
   useEffect(() => {
+    if (!currentMonth) return
+    let active = true
     const loadTransactions = async () => {
-      if (!currentMonth) return
       setIsLoading(true)
-      const headers = await getHeadersForEffect()
-      if (headers) {
-        try {
-          const data = await fetchTransactions(currentMonth, headers)
-          setReceipts(data.receipts || [])
-          setCsvData(data.csv_transactions || [])
-        } catch (error) {
-          console.error('データの取得に失敗しました', error)
-        }
+      setHasError(false)
+      try {
+        const headers = await getHeadersForEffect()
+        if (!headers) throw new Error('認証情報を取得できませんでした')
+        const data = await fetchTransactions(currentMonth, headers)
+        if (!active) return
+        setReceipts(data.receipts || [])
+        setCsvData(data.csv_transactions || [])
+      } catch (error) {
+        if (!active) return
+        console.error('データの取得に失敗しました', error)
+        setHasError(true)
       }
       setIsLoading(false)
     }
-    loadTransactions()
-  }, [currentMonth])
+    void loadTransactions()
+    return () => {
+      active = false
+    }
+  }, [currentMonth, attempt])
 
   const chartData = useMemo(() => {
     const categoryMap: Record<string, number> = {}
@@ -160,6 +175,8 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
         >
           <span className="w-8 h-8 border-4 border-[var(--rm-primary)] border-t-transparent rounded-full animate-spin inline-block"></span>
         </div>
+      ) : hasError ? (
+        <LoadError onRetry={() => setAttempt((value) => value + 1)} />
       ) : chartData.length === 0 ? (
         <div className="flex flex-col items-center gap-4 rounded-[var(--rm-radius-panel)] border border-dashed border-[var(--rm-border)] bg-[var(--rm-surface-subtle)] px-4 py-16 text-center text-sm text-[var(--rm-text-secondary)]">
           この月のデータはありません

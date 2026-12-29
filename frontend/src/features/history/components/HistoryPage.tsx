@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, ChevronDown, Pencil, Search, Trash2 } from 'lucide-
 import React, { useEffect, useRef, useState } from 'react'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { BackToTopButton } from '@/components/ui/BackToTopButton'
+import { LoadError } from '@/components/ui/LoadError'
 import { MonthPicker } from '@/components/MonthPicker'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useHistory } from '../hooks/useHistory'
@@ -25,6 +26,8 @@ export const HistoryPage: React.FC = () => {
     activeTab,
     setActiveTab,
     isLoading,
+    hasInitError,
+    retryInit,
     expandedReceiptId,
     setExpandedReceiptId,
     toggleAccordion,
@@ -79,6 +82,14 @@ export const HistoryPage: React.FC = () => {
       >
         <span className="w-8 h-8 border-4 border-[var(--rm-primary)] border-t-transparent rounded-full animate-spin"></span>
         データを読み込み中...
+      </div>
+    )
+  }
+
+  if (hasInitError) {
+    return (
+      <div className="rm-card p-4 sm:p-5">
+        <LoadError onRetry={retryInit} />
       </div>
     )
   }
