@@ -9,6 +9,7 @@ import {
 } from '@/features/csv/components/CsvUploader'
 import { useCsvUploader } from '@/features/csv/hooks/useCsvUploader'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { runViewTransition } from '@/lib/viewTransition'
 import { RecentRegistrations } from '@/features/history/components/RecentRegistrations'
 
 type Method = 'receipt' | 'manual' | 'statement'
@@ -38,13 +39,66 @@ const MethodTitle: React.FC<{ method: Method; Icon: LucideIcon; title: string }>
   </span>
 )
 
-/** 開始画面の1つの登録方法の枠 */
-const MethodCard: React.FC<{ method: Method; className?: string; children: React.ReactNode }> = ({
+// 枠の左に出す説明。どんなときに使うかと、何をするとどうなるかだけを書く
+const METHOD_GUIDE: Record<Method, { when: string; how: string }> = {
+  receipt: {
+    when: 'レシートがあるとき',
+    how: '写真からAIが店名・日付・品目・金額を読み取ります。内容を確かめてから保存します。',
+  },
+  manual: {
+    when: 'レシートがないとき',
+    how: '日付・店名・品目を自分で入力して登録します。',
+  },
+  statement: {
+    when: 'カード払いをまとめて',
+    how: 'カード会社のサイトでダウンロードしたCSVを読み込みます。形式を保存しておくと、次からは選ぶだけです。',
+  },
+}
+
+/**
+ * 登録方法の枠1つと、その左の説明。説明は横に余裕があるPCだけに出す。
+ * guide が null でも枠の位置は変えない（位置が変わると撮影中のカメラが作り直される）
+ */
+const MethodRow: React.FC<{ method: Method; guide: 'wide' | 'widest' | null; className?: string; children: React.ReactNode }> = ({
   method,
+  guide,
   className = '',
   children,
 }) => (
-  <section className={`rm-card border-t-4 ${METHOD_STYLE[method].accent} p-4 sm:p-5 ${className}`}>{children}</section>
+  <div
+    className={
+      guide === 'wide'
+        ? 'xl:grid xl:items-start xl:grid-cols-[12.5rem_minmax(0,1fr)] xl:gap-6 2xl:grid-cols-[15rem_minmax(0,1fr)]'
+        : guide === 'widest'
+          ? '2xl:grid 2xl:items-start 2xl:grid-cols-[15rem_minmax(0,1fr)] 2xl:gap-6'
+          : className
+    }
+  >
+    {guide && (
+      <div data-motion-part={`guide-${method}`} className={`hidden [word-break:auto-phrase] ${method === 'manual' ? 'self-center' : 'pt-5'} ${
+          guide === 'wide' ? 'xl:block' : '2xl:block'
+        }`}>
+        <p className="text-sm font-bold text-[var(--rm-text-primary)]">{METHOD_GUIDE[method].when}</p>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--rm-text-secondary)]">{METHOD_GUIDE[method].how}</p>
+      </div>
+    )}
+    {children}
+  </div>
+)
+
+/** 開始画面の1つの登録方法の枠 */
+const MethodCard: React.FC<{ method: Method; motionPart: string; className?: string; children: React.ReactNode }> = ({
+  method,
+  motionPart,
+  className = '',
+  children,
+}) => (
+  <section
+    data-motion-part={motionPart}
+    className={`rm-card border-t-4 ${METHOD_STYLE[method].accent} p-4 sm:p-5 ${className}`}
+  >
+    {children}
+  </section>
 )
 
 interface FlowHeaderProps {
@@ -102,18 +156,28 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
     if (isCsvFlow) csvCardRef.current?.scrollIntoView({ block: 'start' })
   }, [isCsvFlow, hasCsvResult])
 
-  const isManualBeside = isWide && flow === 'manual'
+  // 入力欄が細くなりすぎる幅では、スマホと同じく画面を切り替える
+  const canOpenBeside = useMediaQuery('(min-width: 1280px)')
+  const isManualBeside = canOpenBeside && flow === 'manual'
   const showStart = flow === 'start' || isManualBeside
+  // 手動入力を右に開いている間は、画面がかなり広いときだけ説明を残す
+  const guide = !showStart ? null : isManualBeside ? 'widest' : 'wide'
+  // PCでは、押した枠がそのまま右の入力欄に広がり、閉じると枠に戻る
+  const toggleManual = (open: boolean) => {
+    if (canOpenBeside) runViewTransition('manual', () => setIsManual(open))
+    else setIsManual(open)
+  }
 
   const manualForm = (
     <div
+      data-motion-part="manual"
       className={`${flow === 'manual' ? 'flex' : 'hidden'} rm-card min-h-0 w-full min-w-0 flex-col overflow-hidden border-t-4 ${METHOD_STYLE.manual.accent} ${
         isManualBeside ? 'max-w-3xl flex-1 lg:max-h-[calc(100dvh-3rem)]' : 'max-w-3xl'
       }`}
     >
       <FlowHeader
         title="手動で入力"
-        onBack={() => setIsManual(false)}
+        onBack={() => toggleManual(false)}
         backLabel={isManualBeside ? '手動入力を閉じる' : '登録方法の選択に戻る'}
         icon={isManualBeside ? 'close' : 'back'}
       />
@@ -150,58 +214,67 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
       {/* 左の枠は上端にそろえ、右の手動入力の高さが変わっても動かないようにする */}
       <div
         className={
-          flow === 'csv' || (flow === 'manual' && !isWide)
+          flow === 'csv' || (flow === 'manual' && !isManualBeside)
             ? 'hidden'
             : isReceiptFlow
               ? 'flex min-h-0 w-full max-w-[75rem] flex-col lg:flex-1'
-              : 'w-full max-w-md shrink-0 space-y-4'
+              : `w-full max-w-md shrink-0 space-y-4 ${
+                  isManualBeside ? 'xl:w-[24.5rem]' : 'xl:w-[38.5rem] xl:max-w-none'
+                } 2xl:w-[43.5rem] 2xl:max-w-none`
         }
       >
-        <section
-          className={
-            isReceiptFlow
-              ? `rm-card flex min-h-0 flex-1 flex-col overflow-hidden border-t-4 ${METHOD_STYLE.receipt.accent}`
-              : `rm-card border-t-4 ${METHOD_STYLE.receipt.accent} p-4 sm:p-5`
-          }
-        >
-          {!isReceiptFlow && (
-            <div className="mb-4">
-              <MethodTitle method="receipt" Icon={ReceiptText} title="レシート" />
-            </div>
-          )}
-          {receipt}
-        </section>
+        <MethodRow method="receipt" guide={guide} className="flex min-h-0 flex-1 flex-col">
+          <section
+            data-motion-part="receipt"
+            className={
+              isReceiptFlow
+                ? `rm-card flex min-h-0 flex-1 flex-col overflow-hidden border-t-4 ${METHOD_STYLE.receipt.accent}`
+                : `rm-card border-t-4 ${METHOD_STYLE.receipt.accent} p-4 sm:p-5`
+            }
+          >
+            {!isReceiptFlow && (
+              <div className="mb-4">
+                <MethodTitle method="receipt" Icon={ReceiptText} title="レシート" />
+              </div>
+            )}
+            {receipt}
+          </section>
+        </MethodRow>
 
         {showStart && (
-          <MethodCard method="manual" className="!p-0">
-            <button
-              type="button"
-              onClick={() => setIsManual((open) => !open)}
-              aria-pressed={isManual}
-              className={`flex w-full items-center gap-3 rounded-[inherit] p-4 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:p-5 ${
-                isManual ? 'bg-[var(--rm-method-manual-subtle)]' : 'hover:bg-[var(--rm-surface-subtle)]'
-              }`}
-            >
-              <span className="flex-1">
-                <MethodTitle method="manual" Icon={PencilLine} title="手動で入力" />
-              </span>
-              <ChevronRight aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-muted)]" />
-            </button>
-          </MethodCard>
+          <MethodRow method="manual" guide={guide}>
+            <MethodCard method="manual" motionPart={isManualBeside ? 'manual-card' : 'manual'} className="!p-0">
+              <button
+                type="button"
+                onClick={() => toggleManual(!isManual)}
+                aria-pressed={isManual}
+                className={`flex w-full items-center gap-3 rounded-[inherit] p-4 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:p-5 ${
+                  isManual ? 'bg-[var(--rm-method-manual-subtle)]' : 'hover:bg-[var(--rm-surface-subtle)]'
+                }`}
+              >
+                <span className="flex-1">
+                  <MethodTitle method="manual" Icon={PencilLine} title="手動で入力" />
+                </span>
+                <ChevronRight aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-muted)]" />
+              </button>
+            </MethodCard>
+          </MethodRow>
         )}
 
         {showStart && (
-          <MethodCard method="statement">
-            <div className="mb-4">
-              <MethodTitle method="statement" Icon={FileSpreadsheet} title="カード明細" />
-            </div>
-            <CsvFilePicker csv={csv} className="w-full" />
-            {csv.presets.length > 0 && (
-              <div className="mt-4 border-t border-[var(--rm-border-subtle)] pt-3">
-                <CsvPresetManager csv={csv} />
+          <MethodRow method="statement" guide={guide}>
+            <MethodCard method="statement" motionPart="statement">
+              <div className="mb-4">
+                <MethodTitle method="statement" Icon={FileSpreadsheet} title="カード明細" />
               </div>
-            )}
-          </MethodCard>
+              <CsvFilePicker csv={csv} className="w-full" />
+              {csv.presets.length > 0 && (
+                <div className="mt-4 border-t border-[var(--rm-border-subtle)] pt-3">
+                  <CsvPresetManager csv={csv} />
+                </div>
+              )}
+            </MethodCard>
+          </MethodRow>
         )}
       </div>
 
@@ -228,7 +301,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
 
       {/* PCの開始画面の右側。手動入力を開いている間は入力欄と入れ替わる */}
       {isWide && (
-        <div className={flow === 'start' ? 'w-full max-w-md shrink-0' : 'hidden'}>
+        <div data-motion-part="recent" className={flow === 'start' ? 'min-w-0 max-w-md flex-1' : 'hidden'}>
           <RecentRegistrations
             isVisible={flow === 'start'}
             savedCount={savedCount}

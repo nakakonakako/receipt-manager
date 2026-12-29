@@ -265,3 +265,72 @@ input[type='date'].rm-date-input {
     animation: none;
   }
 }
+
+/* 登録画面（PC）: 「手動で入力」の枠が右の入力欄に広がり、閉じると枠に戻る。
+   view-transition-name は重なり順を変えるので、動かす間だけ付ける（lib/viewTransition.ts） */
+html[data-motion='manual'] {
+  [data-motion-part='receipt'] {
+    view-transition-name: rm-receipt;
+  }
+  [data-motion-part='manual'] {
+    view-transition-name: rm-manual;
+  }
+  [data-motion-part='manual-card'] {
+    view-transition-name: rm-manual-card;
+  }
+  [data-motion-part='statement'] {
+    view-transition-name: rm-statement;
+  }
+  [data-motion-part='recent'] {
+    view-transition-name: rm-recent;
+  }
+  [data-motion-part='guide-receipt'] {
+    view-transition-name: rm-guide-receipt;
+  }
+  [data-motion-part='guide-manual'] {
+    view-transition-name: rm-guide-manual;
+  }
+  [data-motion-part='guide-statement'] {
+    view-transition-name: rm-guide-statement;
+  }
+
+  &::view-transition-old(root),
+  &::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  &::view-transition-group(*) {
+    animation-duration: 240ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  &::view-transition-old(*) {
+    animation-duration: 120ms;
+  }
+  &::view-transition-new(*) {
+    animation-duration: 200ms;
+  }
+  /* 広がる途中で文字が引き伸ばされないよう、中身は原寸のまま枠だけを広げる */
+  &::view-transition-group(rm-manual) {
+    z-index: 1;
+    border-radius: var(--rm-radius-panel);
+    background: var(--rm-surface);
+    box-shadow: var(--rm-shadow-popover);
+  }
+  &::view-transition-old(rm-manual),
+  &::view-transition-new(rm-manual) {
+    width: 100%;
+    height: 100%;
+    object-fit: none;
+    object-position: left top;
+    overflow: clip;
+  }
+  /* 位置だけが変わる枠は、途中で透けないよう重ねずに動かす */
+  &::view-transition-old(rm-receipt),
+  &::view-transition-old(rm-statement) {
+    display: none;
+  }
+  &::view-transition-new(rm-receipt),
+  &::view-transition-new(rm-statement) {
+    animation: none;
+  }
+}
