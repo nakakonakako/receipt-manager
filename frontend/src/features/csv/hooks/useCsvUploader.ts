@@ -25,7 +25,8 @@ import {
   groupTransactionsByMonth,
 } from '../utils/csvLimits'
 
-export const useCsvUploader = () => {
+/** onSaved: 明細を1か月分以上保存できたとき（途中で失敗した場合も含む） */
+export const useCsvUploader = (onSaved?: () => void) => {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [csvText, setCsvText] = useState<string>('')
@@ -349,6 +350,8 @@ export const useCsvUploader = () => {
         }
       }
     }
+
+    if (currentIdx > 0) onSaved?.()
 
     if (currentIdx === monthGroups.length) {
       toast.success(`${finalData.length}件の取引を保存しました`)

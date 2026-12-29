@@ -82,7 +82,10 @@ const FlowHeader: React.FC<FlowHeaderProps> = ({ title, onBack, backLabel, icon 
  * 選んだ作業の画面に移る。PCの手動入力は、開始画面の右に別の枠として開く。
  */
 export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenHistory }) => {
-  const csv = useCsvUploader()
+  // 保存のたびに増やし、今月の登録を次に見せるときだけ読み直す
+  const [savedCount, setSavedCount] = useState(0)
+  const handleSaved = () => setSavedCount((count) => count + 1)
+  const csv = useCsvUploader(handleSaved)
   const [isManual, setIsManual] = useState(false)
   const [receiptTotal, setReceiptTotal] = useState(0)
   const isWide = useMediaQuery('(min-width: 1024px)')
@@ -105,7 +108,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <div className="flex flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-6">
-          <ManualRegister showIntro={false} />
+          <ManualRegister showIntro={false} onSaved={handleSaved} />
         </div>
       </div>
     </div>
@@ -114,6 +117,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
   // 撮影・画像選択を始めたら手動入力は閉じる（入力の途中は残る）
   const receipt = (
     <ReceiptUploader
+      onSaved={handleSaved}
       onStatusChange={({ total }) => {
         setReceiptTotal(total)
         if (total > 0) setIsManual(false)
@@ -202,9 +206,13 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
       )}
 
       {/* PCの開始画面の右側。手動入力を開いている間は入力欄と入れ替わる */}
-      {isWide && flow === 'start' && (
-        <div className="w-full max-w-md shrink-0">
-          <RecentRegistrations onOpenHistory={onOpenHistory} />
+      {isWide && (
+        <div className={flow === 'start' ? 'w-full max-w-md shrink-0' : 'hidden'}>
+          <RecentRegistrations
+            isVisible={flow === 'start'}
+            savedCount={savedCount}
+            onOpenHistory={onOpenHistory}
+          />
         </div>
       )}
 

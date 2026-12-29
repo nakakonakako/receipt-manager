@@ -9,7 +9,10 @@ import { receiptUploaderStateCache } from '../hooks/receiptUploaderStateCache'
 import { type Receipt } from '../types'
 
 /** showIntro: PCで登録画面の右側に置くときは見出しをパネル側に出すので false */
-export const ManualRegister: React.FC<{ showIntro?: boolean }> = ({ showIntro = true }) => {
+export const ManualRegister: React.FC<{ showIntro?: boolean; onSaved?: () => void }> = ({
+  showIntro = true,
+  onSaved,
+}) => {
   const { getHeaders } = useApiConfig()
   const { session } = useAuth()
 
@@ -46,6 +49,7 @@ export const ManualRegister: React.FC<{ showIntro?: boolean }> = ({ showIntro = 
       }
 
       await saveTransaction(data, headers)
+      onSaved?.()
       if (!receiptUploaderStateCache.isCurrent(requestContext)) return
       toast.success(`${data.purchase_date} ${data.store_name} を保存しました`)
       setResetKey((prev) => prev + 1)

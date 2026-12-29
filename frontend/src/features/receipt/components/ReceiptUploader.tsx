@@ -9,9 +9,10 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 interface ReceiptUploaderProps {
   /** レシートの件数が変わったとき（登録画面のタブの件数と、カードの幅に使う） */
   onStatusChange?: (status: { pending: number; total: number }) => void
+  onSaved?: () => void
 }
 
-export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange }) => {
+export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange, onSaved }) => {
   const {
     tasks,
     editingState,
@@ -30,7 +31,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
     addCapturedFile,
     handleRetakeCamera,
     handleFinishCamera,
-  } = useReceiptUploader()
+  } = useReceiptUploader(onSaved)
 
   const [isInPageCameraOpen, setIsInPageCameraOpen] = useState(false)
   const [reviewInitialTab, setReviewInitialTab] = useState<'edit' | 'image'>('edit')

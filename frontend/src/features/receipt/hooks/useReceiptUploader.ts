@@ -23,7 +23,8 @@ const sameEditingState = (
   right: ReceiptUploaderEditingState
 ) => left?.taskId === right?.taskId && left?.resultIndex === right?.resultIndex
 
-export const useReceiptUploader = () => {
+/** onSaved: レシートを1件保存できたとき */
+export const useReceiptUploader = (onSaved?: () => void) => {
   const { getHeaders } = useApiConfig()
   const { session } = useAuth()
   const ownerUserId = session?.user.id ?? null
@@ -532,6 +533,7 @@ export const useReceiptUploader = () => {
       }
 
       await saveTransaction(data, headers)
+      onSaved?.()
       if (!receiptUploaderStateCache.isCurrent(context)) return
 
       const currentAfterSave = receiptUploaderStateCache.getSnapshot()

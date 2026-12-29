@@ -1,5 +1,5 @@
 import { ChevronRight, History } from 'lucide-react'
-import React, { useEffect, useEffectEvent, useState } from 'react'
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useApiConfig } from '@/hooks/useApiConfig'
 import { fetchTransactions } from '../api/historyApi'
 import type { HistoryCsvTransaction, HistoryReceipt } from '../types'
@@ -13,9 +13,13 @@ const currentMonth = () => {
 
 /**
  * 登録の開始画面（PC）に出す今月の登録。撮る前に登録済みかを確かめ、保存した結果を見られるようにする。
- * 開始画面に戻るたびに読み直す。
+ * 読み込むのは最初の表示と、保存（savedCount の増加）のあとに再び表示したときだけ。
  */
-export const RecentRegistrations: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenHistory }) => {
+export const RecentRegistrations: React.FC<{
+  isVisible: boolean
+  savedCount: number
+  onOpenHistory?: () => void
+}> = ({ isVisible, savedCount, onOpenHistory }) => {
   const { getHeaders } = useApiConfig()
   const [state, setState] = useState<
     | { status: 'loading' }
@@ -23,20 +27,30 @@ export const RecentRegistrations: React.FC<{ onOpenHistory?: () => void }> = ({ 
     | { status: 'ready'; receipts: HistoryReceipt[]; statements: HistoryCsvTransaction[] }
   >({ status: 'loading' })
   const month = currentMonth()
+  // 読み込み済み（読み込み中を含む）の savedCount。失敗したら null に戻し、次の表示で読み直す
+  const loadedCount = useRef<number | null>(null)
 
-  const load = useEffectEvent(async () => {
-    const headers = await getHeaders()
-    if (!headers) return
+  const load = useEffectEvent(async (count: number) => {
+    if (loadedCount.current === count) return
+    loadedCount.current = count
     try {
+      const headers = await getHeaders()
+      if (!headers) {
+        if (loadedCount.current === count) loadedCount.current = null
+        return
+      }
       const data = await fetchTransactions(month, headers)
+      if (loadedCount.current !== count) return
       setState({ status: 'ready', receipts: data.receipts ?? [], statements: data.csv_transactions ?? [] })
     } catch {
+      if (loadedCount.current !== count) return
+      loadedCount.current = null
       setState({ status: 'error' })
     }
   })
   useEffect(() => {
-    void load()
-  }, [])
+    if (isVisible) void load(savedCount)
+  }, [isVisible, savedCount])
 
   const monthLabel = `${parseInt(month.slice(5), 10)}月`
 
