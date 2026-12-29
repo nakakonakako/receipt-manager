@@ -34,7 +34,8 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
 }) => {
   const [date, setDate] = useState(initialData.purchase_date || '')
   const [store, setStore] = useState(initialData.store_name || '')
-  const [validationError, setValidationError] = useState<string | null>(null)
+  // 入力の不備は、その欄のすぐ下に出す
+  const [validationError, setValidationError] = useState<{ field: 'store' | 'items'; message: string } | null>(null)
   const [items, setItems] = useState<EditingItem[]>(() =>
     (initialData.items || []).map(normalizeEditingItem)
   )
@@ -71,15 +72,16 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
 
   const handleAddItem = () => {
     setItems([...items, emptyLineItem()])
+    setValidationError((current) => (current?.field === 'items' ? null : current))
   }
 
   const handleSaveClick = async () => {
     const error = !store.trim()
-      ? '店舗名を入力してください。'
+      ? ({ field: 'store', message: '店舗名を入力してください' } as const)
       : items.length === 0
-        ? '購入品目を1つ以上追加してください。'
+        ? ({ field: 'items', message: '品目を1つ以上追加してください' } as const)
         : items.some((item) => !item.item_name.trim())
-          ? '商品名が空欄の品目があります。入力するか削除してください。'
+          ? ({ field: 'items', message: '商品名が空欄の品目があります。入力するか削除してください' } as const)
           : null
     setValidationError(error)
     if (error) return
@@ -119,12 +121,12 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
 
       <div className="w-full max-w-3xl">
         {/* 日付と支払い方法は内容の長さが決まっているので、必要な幅だけにする */}
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div className="flex flex-wrap items-end gap-x-3 gap-y-3 sm:gap-x-4">
           <label className="w-[10.5rem] sm:w-44">
             <span className={fieldLabel}>購入日</span>
             <DateInput value={date} onChange={(e) => setDate(e.target.value)} className="w-full" />
           </label>
-          <label className="w-36">
+          <label className="min-w-0 flex-1 sm:w-36 sm:flex-none">
             <span className={fieldLabel}>支払い方法</span>
             <select
               value={paymentMethod}
@@ -140,7 +142,22 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
             <span className={fieldLabel}>
               店舗名 <span className="ml-1 text-xs text-[var(--rm-danger)]">必須</span>
             </span>
-            <Input value={store} onChange={(e) => setStore(e.target.value)} placeholder="例: スーパーABC" className="w-full" />
+            <Input
+              value={store}
+              onChange={(e) => {
+                setStore(e.target.value)
+                if (validationError?.field === 'store') setValidationError(null)
+              }}
+              placeholder="例: スーパーABC"
+              aria-invalid={validationError?.field === 'store'}
+              aria-describedby={validationError?.field === 'store' ? 'receipt-store-error' : undefined}
+              className={`w-full ${validationError?.field === 'store' ? '!border-[var(--rm-danger)]' : ''}`}
+            />
+            {validationError?.field === 'store' && (
+              <span id="receipt-store-error" role="alert" className="mt-1 block text-xs font-semibold text-[var(--rm-danger)]">
+                {validationError.message}
+              </span>
+            )}
           </label>
         </div>
 
@@ -148,6 +165,11 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
           <h3 id="receipt-items-title" className="text-sm font-semibold text-[var(--rm-text-secondary)]">
             品目
           </h3>
+          {validationError?.field === 'items' && (
+            <p role="alert" className="mt-1 text-xs font-semibold text-[var(--rm-danger)]">
+              {validationError.message}
+            </p>
+          )}
           <div aria-hidden="true" className={`${itemGrid} mt-2 hidden text-xs text-[var(--rm-text-muted)] sm:grid`}>
             <span>商品名</span>
             <span>分類</span>
@@ -229,11 +251,6 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
         </section>
       </div>
 
-      {validationError && (
-        <p role="alert" className="mt-6 rounded-md border border-[var(--rm-danger-border)] bg-[var(--rm-danger-subtle)] px-3 py-2 text-sm font-semibold text-[var(--rm-danger)]">
-          {validationError}
-        </p>
-      )}
       <div
         className={
           embedded

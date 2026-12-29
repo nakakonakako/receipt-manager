@@ -8,6 +8,7 @@ import {
   CsvWorkspace,
 } from '@/features/csv/components/CsvUploader'
 import { useCsvUploader } from '@/features/csv/hooks/useCsvUploader'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 
 interface FlowHeaderProps {
   title: string
@@ -86,10 +87,20 @@ export const RegisterPage = () => {
   const [isPresetsOpen, setIsPresetsOpen] = useState(false)
   const [receiptTotal, setReceiptTotal] = useState(0)
 
-  const flow = csv.csvText !== '' ? 'csv' : isManual ? 'manual' : receiptTotal > 0 ? 'receipt' : 'start'
+  const isWide = useMediaQuery('(min-width: 1024px)')
+
+  const flow = csv.csvText !== '' ? 'csv' : receiptTotal > 0 ? 'receipt' : isManual ? 'manual' : 'start'
+  // PCの手動入力は、開始画面を左に残したまま右側に開く。スマホは画面を切り替える
+  const isManualBeside = isWide && flow === 'manual'
   // カードの幅は中身に合わせる。一覧や表を並べる作業だけ横幅と高さいっぱいに使う
   const cardSize =
-    flow === 'receipt' || flow === 'csv' ? 'max-w-[75rem] lg:flex-1' : flow === 'manual' ? 'max-w-3xl' : 'max-w-xl'
+    flow === 'receipt' || flow === 'csv'
+      ? 'max-w-[75rem] lg:flex-1'
+      : flow === 'manual'
+        ? isWide
+          ? 'max-w-[72rem]'
+          : 'max-w-3xl'
+        : 'max-w-xl'
 
   const otherActions = (
     <div className="space-y-3 border-t border-[var(--rm-border-subtle)] pt-5">
@@ -97,7 +108,12 @@ export const RegisterPage = () => {
         <button
           type="button"
           onClick={() => setIsManual(true)}
-          className="flex min-h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2 font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+          aria-pressed={isManual}
+          className={`flex min-h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+            isManual
+              ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] text-[var(--rm-primary)]'
+              : 'border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-text-primary)] hover:bg-[var(--rm-surface-subtle)]'
+          }`}
         >
           <PencilLine aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-secondary)]" />
           手動で入力
@@ -131,19 +147,39 @@ export const RegisterPage = () => {
           </>
         )}
 
-        {/* 入力の途中で戻っても内容が消えないよう、手動入力は隠すだけにする */}
-        <div className={`${flow === 'manual' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col`}>
-          <FlowHeader title="手動で入力" onBack={() => setIsManual(false)} backLabel="登録方法の選択に戻る" icon="back" />
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            <div className="flex flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-6">
-              <ManualRegister showIntro={false} />
+        <div className={isManualBeside ? 'grid min-h-0 flex-1 grid-cols-[minmax(0,24rem)_minmax(0,1fr)]' : 'contents'}>
+          {(flow === 'start' || flow === 'receipt' || isManualBeside) && (
+            <div className={isManualBeside ? 'flex min-h-0 flex-col' : 'contents'}>
+              <ReceiptUploader
+                onStatusChange={({ total }) => {
+                  setReceiptTotal(total)
+                  // 撮影や画像選択を始めたら手動入力は閉じる（入力の途中は残る）
+                  if (total > 0) setIsManual(false)
+                }}
+                otherActions={otherActions}
+              />
+            </div>
+          )}
+
+          {/* 入力の途中で閉じても内容が消えないよう、手動入力は隠すだけにする */}
+          <div
+            className={`${flow === 'manual' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col ${
+              isManualBeside ? 'border-l border-[var(--rm-border-subtle)]' : ''
+            }`}
+          >
+            <FlowHeader
+              title="手動で入力"
+              onBack={() => setIsManual(false)}
+              backLabel={isManualBeside ? '手動入力を閉じる' : '登録方法の選択に戻る'}
+              icon={isManualBeside ? 'close' : 'back'}
+            />
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+              <div className="flex flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-6">
+                <ManualRegister showIntro={false} />
+              </div>
             </div>
           </div>
         </div>
-
-        {(flow === 'start' || flow === 'receipt') && (
-          <ReceiptUploader onStatusChange={({ total }) => setReceiptTotal(total)} otherActions={otherActions} />
-        )}
       </div>
       {isPresetsOpen && <PresetsDialog csv={csv} onClose={() => setIsPresetsOpen(false)} />}
     </div>
