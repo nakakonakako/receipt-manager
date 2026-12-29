@@ -1,6 +1,7 @@
 import { Pencil, ReceiptText, Trash2 } from 'lucide-react'
 import React from 'react'
 import type { HistoryCsvTransaction, HistoryReceipt } from '../types'
+import { formatAdjustment, getReceiptAdjustment } from '../utils/receiptAdjustment'
 
 interface HistoryDetailPanelProps {
   activeTab: 'receipts' | 'csv'
@@ -67,6 +68,8 @@ export const HistoryDetailPanel: React.FC<HistoryDetailPanelProps> = ({
     )
   }
 
+  const adjustment = getReceiptAdjustment(receipt)
+
   return (
     <section aria-labelledby="history-detail-title" className="flex min-h-0 flex-col">
       {/* 店名が長くても操作と重ならないよう、操作は日付の行に置き、店名は全幅で折り返す */}
@@ -114,6 +117,12 @@ export const HistoryDetailPanel: React.FC<HistoryDetailPanelProps> = ({
             </span>
           </li>
         ))}
+        {adjustment !== 0 && (
+          <li className="flex items-baseline justify-between gap-3 px-1 py-2.5 text-[var(--rm-text-secondary)]">
+            <span>消費税・調整額</span>
+            <span className="rm-amount text-right">{formatAdjustment(adjustment)}</span>
+          </li>
+        )}
       </ul>
 
       <div className="mt-auto flex items-baseline justify-between border-t-2 border-[var(--rm-text-primary)] px-1 pt-3">

@@ -7,6 +7,8 @@ interface ConfirmDialogProps {
   message: React.ReactNode
   confirmLabel: string
   tone?: 'primary' | 'danger'
+  /** 実行中。ボタンを押せなくし、閉じないようにする */
+  isBusy?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
@@ -18,6 +20,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   message,
   confirmLabel,
   tone = 'primary',
+  isBusy = false,
   onConfirm,
   onCancel,
 }) => {
@@ -27,18 +30,18 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     if (!isOpen) return
     cancelRef.current?.focus()
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCancel()
+      if (event.key === 'Escape' && !isBusy) onCancel()
     }
     document.addEventListener('keydown', closeOnEscape)
     return () => document.removeEventListener('keydown', closeOnEscape)
-  }, [isOpen, onCancel])
+  }, [isOpen, isBusy, onCancel])
 
   if (!isOpen) return null
 
   return (
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center bg-[var(--rm-scrim)] p-4"
-      onClick={onCancel}
+      onClick={isBusy ? undefined : onCancel}
     >
       <div
         role="alertdialog"
@@ -52,10 +55,18 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         </h2>
         <div className="mt-2 text-sm text-[var(--rm-text-secondary)]">{message}</div>
         <div className="mt-6 flex justify-end gap-3">
-          <Button ref={cancelRef} variant="secondary" onClick={onCancel}>
+          <Button ref={cancelRef} variant="secondary" onClick={onCancel} disabled={isBusy}>
             キャンセル
           </Button>
-          <Button variant={tone} onClick={onConfirm}>
+          <Button
+            onClick={onConfirm}
+            disabled={isBusy}
+            className={
+              tone === 'danger'
+                ? '!bg-[var(--rm-danger)] hover:!bg-[var(--rm-danger-hover)] focus-visible:outline-[var(--rm-danger)]'
+                : ''
+            }
+          >
             {confirmLabel}
           </Button>
         </div>

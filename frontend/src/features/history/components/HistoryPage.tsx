@@ -1,10 +1,11 @@
 import { ArrowDown, ArrowUp, ChevronDown, Pencil, Search, Trash2 } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
-import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { BackToTopButton } from '@/components/ui/BackToTopButton'
 import { MonthPicker } from '@/components/MonthPicker'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useHistory } from '../hooks/useHistory'
+import { formatAdjustment, getReceiptAdjustment } from '../utils/receiptAdjustment'
 import { HistoryDetailPanel } from './HistoryDetailPanel'
 import { HistoryEditModal } from './HistoryEditModal'
 
@@ -81,6 +82,16 @@ export const HistoryPage: React.FC = () => {
       </div>
     )
   }
+
+  // 削除の確認に、何を消すのかを出す
+  const deletingReceipt =
+    deleteTarget?.type === 'receipt' ? filteredReceipts.find(({ id }) => id === deleteTarget.id) : undefined
+  const deletingCsv = deleteTarget?.type === 'csv' ? filteredCsv.find(({ id }) => id === deleteTarget.id) : undefined
+  const deleting = deletingReceipt
+    ? { name: deletingReceipt.store_name, date: deletingReceipt.date, amount: deletingReceipt.total_amount }
+    : deletingCsv
+      ? { name: deletingCsv.store, date: deletingCsv.date, amount: deletingCsv.price }
+      : null
 
   // スマホは幅が足りないので短い名前にする
   const statementLabel = isWide ? 'カード明細' : 'カード'
@@ -333,6 +344,12 @@ export const HistoryPage: React.FC = () => {
                               </span>
                             </li>
                           ))}
+                          {getReceiptAdjustment(receipt) !== 0 && (
+                            <li className="flex justify-between text-[var(--rm-text-secondary)]">
+                              <span>消費税・調整額</span>
+                              <span className="rm-amount">{formatAdjustment(getReceiptAdjustment(receipt))}</span>
+                            </li>
+                          )}
                         </ul>
                       </div>
                     )}
@@ -423,42 +440,29 @@ export const HistoryPage: React.FC = () => {
 
       {!isWide && <BackToTopButton />}
 
-      {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--rm-scrim)] backdrop-blur-sm px-4">
-          <div className="bg-[var(--rm-surface)] rounded-[var(--rm-radius-panel)] shadow-[var(--rm-shadow-popover)] w-full max-w-sm p-6 text-center transform transition-all border border-[var(--rm-border-subtle)]">
-            <div className="w-16 h-16 bg-[var(--rm-danger-subtle)] rounded-full flex items-center justify-center mx-auto mb-4">
-              <Trash2 aria-hidden="true" className="h-8 w-8 text-[var(--rm-danger)]" />
-            </div>
-            <h3 className="text-xl font-bold text-[var(--rm-text-primary)] mb-2">
-              本当に削除しますか？
-            </h3>
-            <p className="text-sm text-[var(--rm-text-muted)] mb-6">
-              この操作は取り消せません。
-            </p>
-            <div className="flex gap-3">
-              <Button
-                variant="secondary"
-                onClick={() => setDeleteTarget(null)}
-                disabled={isDeleting}
-                className="flex-1 py-3 border-[var(--rm-border)] font-semibold"
-              >
-                キャンセル
-              </Button>
-              <Button
-                variant="primary"
-                onClick={executeDelete}
-                disabled={isDeleting}
-                className="flex-1 py-3 !bg-[var(--rm-danger)] hover:!bg-[var(--rm-danger-hover)] font-semibold shadow-sm border-none flex items-center justify-center gap-2 focus-visible:outline-[var(--rm-danger)]"
-              >
-                {isDeleting ? (
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                ) : null}
-                {isDeleting ? '削除中...' : '削除する'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        isOpen={!!deleteTarget}
+        title={deleteTarget?.type === 'csv' ? 'このカード明細を削除しますか？' : 'このレシートを削除しますか？'}
+        message={
+          deleting && (
+            <>
+              <span className="block break-words text-base font-semibold text-[var(--rm-text-primary)]">
+                {deleting.name}
+              </span>
+              <span className="rm-amount mt-0.5 flex gap-3">
+                <span>{deleting.date}</span>
+                <span>¥{deleting.amount.toLocaleString()}</span>
+              </span>
+              <span className="mt-3 block">この操作は取り消せません。</span>
+            </>
+          )
+        }
+        confirmLabel={isDeleting ? '削除中...' : '削除する'}
+        tone="danger"
+        isBusy={isDeleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={executeDelete}
+      />
 
       {editTarget && editType && (
         <HistoryEditModal
