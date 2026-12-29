@@ -57,6 +57,7 @@ export const useReceiptUploader = (onSaved?: () => void) => {
     if (isReviewOpen(context)) {
       setReviewNotice((previous) => ({
         ...notice,
+        title: notice.tone === 'success' ? `${notice.title}！` : notice.title,
         id: (previous?.id ?? 0) + 1,
       }))
       return
@@ -64,6 +65,7 @@ export const useReceiptUploader = (onSaved?: () => void) => {
     setReviewNotice(null)
     const text = notice.detail ? `${notice.detail} を${notice.title}` : notice.title
     if (notice.tone === 'success') toast.success(text)
+    else if (notice.tone === 'skipped') toast(text)
     else toast.error(text)
   }
 
@@ -610,7 +612,7 @@ export const useReceiptUploader = (onSaved?: () => void) => {
       setEditingStateWithCache(nextEditingState)
     }
     announceReviewResult(
-      { tone: 'success', title: '登録しませんでした' },
+      { tone: 'skipped', title: '登録しませんでした' },
       requestContext
     )
   }

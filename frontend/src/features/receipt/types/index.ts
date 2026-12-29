@@ -45,7 +45,8 @@ export interface UploadTask {
 /** Result of the previous save or skip, shown inside the review screen. */
 export interface ReviewNotice {
   id: number
-  tone: 'success' | 'error'
+  /** skipped: 登録しなかったとき */
+  tone: 'success' | 'skipped' | 'error'
   title: string
   detail?: string
 }

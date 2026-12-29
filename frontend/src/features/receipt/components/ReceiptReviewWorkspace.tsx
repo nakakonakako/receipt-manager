@@ -41,8 +41,8 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
       <div
         className={
           isInline
-            ? 'flex h-full w-full flex-col overflow-hidden bg-[var(--rm-surface)]'
-            : 'flex h-full w-full flex-col overflow-hidden bg-[var(--rm-surface-subtle)] shadow-2xl sm:h-[95vh] sm:max-w-[1400px] sm:rounded-xl'
+            ? 'relative flex h-full w-full flex-col overflow-hidden bg-[var(--rm-surface)]'
+            : 'relative flex h-full w-full flex-col overflow-hidden bg-[var(--rm-surface-subtle)] shadow-2xl sm:h-[95vh] sm:max-w-[1400px] sm:rounded-xl'
         }
       >
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-4 py-3 sm:px-6 sm:py-4">
@@ -57,18 +57,6 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
                 className="mt-0.5 line-clamp-2 text-xs font-semibold text-[var(--rm-danger)] sm:text-sm"
               >
                 {notice.title}
-              </span>
-            ) : notice ? (
-              // 次のレシートに重ならないよう、ファイル名の行を少しの間だけ置き換える
-              <span
-                key={notice.id}
-                role="status"
-                onAnimationEnd={onNoticeDone}
-                className="rm-review-done mt-0.5 flex min-w-0 items-center gap-1 text-xs font-semibold text-[var(--rm-success)] sm:text-sm"
-              >
-                <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-                <span className="shrink-0">{notice.title}</span>
-                {notice.detail && <span className="min-w-0 truncate font-normal">{notice.detail}</span>}
               </span>
             ) : (
               <span className="mt-0.5 truncate text-xs text-[var(--rm-text-muted)] sm:text-sm">
@@ -149,6 +137,21 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
             />
           </div>
         </div>
+
+        {/* 押したばかりの「保存する」のすぐ上に出す。次のレシートの操作は妨げない */}
+        {notice && notice.tone !== 'error' && (
+          <div
+            key={notice.id}
+            role="status"
+            onAnimationEnd={onNoticeDone}
+            className={`rm-review-done pointer-events-none absolute bottom-[4.75rem] right-4 z-10 flex items-center gap-2 rounded-lg px-4 py-2.5 text-base font-bold text-white shadow-[var(--rm-shadow-popover)] sm:right-6 ${
+              notice.tone === 'success' ? 'bg-[var(--rm-success)]' : 'bg-[var(--rm-text-secondary)]'
+            }`}
+          >
+            {notice.tone === 'success' && <Check aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={3} />}
+            {notice.title}
+          </div>
+        )}
       </div>
     </div>
   )
