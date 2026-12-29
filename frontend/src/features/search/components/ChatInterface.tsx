@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/Input'
 import { type Message } from '../types'
 
 const DATA_TYPE_OPTIONS = [
-  { value: 'all', label: 'すべて' },
+  { value: 'all', label: 'すべてのデータ' },
   { value: 'receipt', label: 'レシートのみ' },
   { value: 'log', label: 'カード明細のみ' },
 ]
@@ -220,20 +220,20 @@ export const ChatInterface: React.FC = () => {
         </aside>
       )}
     <div className="rm-card flex flex-col flex-1 min-h-0 min-w-0 overflow-hidden relative">
-      <div className="bg-[var(--rm-surface-muted)] border-b border-[var(--rm-border-subtle)] p-4 text-[var(--rm-text-primary)] font-semibold flex justify-between items-center shrink-0 z-10">
-        <span>家計簿AIチャット</span>
-      </div>
+      {isWide && (
+        <div className="bg-[var(--rm-surface-muted)] border-b border-[var(--rm-border-subtle)] p-4 text-[var(--rm-text-primary)] font-semibold flex justify-between items-center shrink-0 z-10">
+          <span>家計簿AIチャット</span>
+        </div>
+      )}
 
+      {/* スマホは会話を広く使うため、画面名（下のタブに出ている）と項目名を省き、絞り込みを1段に並べる */}
       {!isWide && (
-      <div className="bg-[var(--rm-surface-subtle)] border-b border-[var(--rm-border-subtle)] p-3 flex flex-col sm:flex-row gap-3 text-sm shrink-0">
-        <div className="flex items-center gap-2 flex-1">
-          <span className="text-[var(--rm-text-secondary)] font-semibold text-xs whitespace-nowrap">
-            対象データ:
-          </span>
+        <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-[var(--rm-border-subtle)] p-2">
           <select
             value={dataType}
             onChange={(e) => setDataType(e.target.value)}
-            className="rm-field flex-1 px-2 py-1.5 font-medium"
+            aria-label="対象データ"
+            className="rm-field w-full min-w-0 px-2"
           >
             {DATA_TYPE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -241,15 +241,11 @@ export const ChatInterface: React.FC = () => {
               </option>
             ))}
           </select>
-        </div>
-        <div className="flex items-center gap-2 flex-1">
-          <span className="text-[var(--rm-text-secondary)] font-semibold text-xs whitespace-nowrap">
-            対象期間:
-          </span>
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="rm-field flex-1 px-2 py-1.5 font-medium"
+            aria-label="対象期間"
+            className="rm-field w-full min-w-0 px-2"
           >
             {PERIOD_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -258,10 +254,9 @@ export const ChatInterface: React.FC = () => {
             ))}
           </select>
         </div>
-      </div>
       )}
 
-      <div className="flex-1 p-4 overflow-y-auto rm-scrollbar-stable space-y-5 bg-[var(--rm-surface-subtle)] custom-scrollbar relative">
+      <div className="flex-1 p-3 sm:p-4 overflow-y-auto rm-scrollbar-stable space-y-3 sm:space-y-5 bg-[var(--rm-surface-subtle)] custom-scrollbar relative">
         {isFetchingHistory ? (
           <div
             role="status"
@@ -274,7 +269,7 @@ export const ChatInterface: React.FC = () => {
           // 何を聞けるかは説明より例で見せる。押すと入力欄に入る
           <div className="flex h-full flex-col items-center justify-center gap-3 text-[var(--rm-text-secondary)]">
             <Search aria-hidden="true" className="h-7 w-7 text-[var(--rm-text-muted)]" />
-            <p className="text-sm">登録したレシートとカード明細について質問できます</p>
+            <p className="text-center text-sm">レシートとカード明細について質問できます</p>
             <ul className="flex flex-wrap justify-center gap-2">
               {EXAMPLE_QUESTIONS.map((example) => (
                 <li key={example}>
@@ -296,7 +291,7 @@ export const ChatInterface: React.FC = () => {
               className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div
-                className={`max-w-[85%] sm:max-w-[75%] rounded-[var(--rm-radius-panel)] p-3.5 whitespace-pre-wrap [overflow-wrap:anywhere] shadow-[var(--rm-shadow-raised)] ${
+                className={`max-w-[85%] sm:max-w-[75%] rounded-[var(--rm-radius-panel)] p-3.5 [overflow-wrap:anywhere] shadow-[var(--rm-shadow-raised)] ${
                   msg.role === 'user'
                     ? 'bg-[var(--rm-primary)] text-white rounded-br-[var(--rm-radius-control)]'
                     : msg.isError
@@ -306,7 +301,7 @@ export const ChatInterface: React.FC = () => {
                 role={msg.isError ? 'alert' : undefined}
               >
                 {msg.role === 'assistant' && !msg.isError ? (
-                  <div className="prose prose-sm max-w-none prose-p:text-[var(--rm-text-primary)] prose-headings:text-[var(--rm-text-primary)] prose-strong:text-[var(--rm-text-primary)] prose-li:text-[var(--rm-text-primary)] prose-a:text-[var(--rm-primary)] [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto">
+                  <div className="prose prose-sm max-w-none prose-p:my-2 prose-p:whitespace-pre-line prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5 prose-headings:mt-3 prose-headings:mb-1.5 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-p:text-[var(--rm-text-primary)] prose-headings:text-[var(--rm-text-primary)] prose-strong:text-[var(--rm-text-primary)] prose-li:text-[var(--rm-text-primary)] prose-a:text-[var(--rm-primary)] [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto">
                     <ReactMarkdown
                       remarkPlugins={[remarkGfm]}
                       rehypePlugins={[rehypeRaw, rehypeSanitize]}
@@ -315,7 +310,7 @@ export const ChatInterface: React.FC = () => {
                     </ReactMarkdown>
                   </div>
                 ) : (
-                  <span className="font-medium">{msg.content}</span>
+                  <span className="whitespace-pre-wrap font-medium">{msg.content}</span>
                 )}
               </div>
             </div>
@@ -348,7 +343,7 @@ export const ChatInterface: React.FC = () => {
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="p-3 sm:p-4 bg-[var(--rm-surface)] border-t border-[var(--rm-border-subtle)] flex flex-col relative shrink-0">
+      <div className="p-2 sm:p-4 bg-[var(--rm-surface)] border-t border-[var(--rm-border-subtle)] flex flex-col relative shrink-0">
         {showSuggestions && query.trim() && filteredSuggestions.length > 0 && (
           <div
             ref={suggestionsRef}

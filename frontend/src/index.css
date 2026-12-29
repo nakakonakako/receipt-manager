@@ -170,6 +170,23 @@ input[type='date'].rm-date-input {
   outline: none;
 }
 
+/* 幅の狭い画面では日付が切れないようアイコンを透明にして欄全体に重ね、どこを押しても開くようにする */
+@media (max-width: 639px) {
+  input[type='date'].rm-date-input {
+    position: relative;
+  }
+
+  input[type='date'].rm-date-input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+  }
+}
+
 /* Brief white flash confirming the in-page camera shutter. */
 @keyframes rm-camera-flash {
   from {

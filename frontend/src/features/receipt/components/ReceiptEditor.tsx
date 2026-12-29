@@ -12,6 +12,7 @@ import { DateInput } from '@/components/ui/DateInput'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { getReceiptAdjustment, getReceiptTotal, updateReceiptTotal } from '../utils/receiptTotal'
 import { emptyLineItem, toSavedItem } from '../utils/receiptItems'
+import { SearchTagsInput } from './SearchTagsInput'
 import { MAIN_CATEGORIES } from '../constants/categories'
 
 function normalizeEditingItem(item: ReceiptItem): EditingItem {
@@ -29,6 +30,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
   mode = 'ocr',
   embedded = false,
   cancelLabel = 'キャンセル',
+  isSavedReceipt = false,
   onSave,
   onCancel,
 }) => {
@@ -42,6 +44,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
   const [paymentMethod, setPaymentMethod] = useState(
     initialData.payment_method || 'unknown'
   )
+  const [showDetails, setShowDetails] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   // Manual mode stores only the adjustment; OCR mode stores the extracted total.
   const [amount, setAmount] = useState(mode === 'manual' ? 0 : initialData.total_amount || 0)
@@ -52,7 +55,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
 
   const handleItemChange = (
     index: number,
-    field: 'item_name' | 'price' | 'main_category',
+    field: 'item_name' | 'price' | 'main_category' | 'sub_category',
     value: string | number
   ) => {
     const newItems = [...items]
@@ -63,6 +66,10 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
       newItems[index] = { ...newItems[index], [field]: value as string }
     }
     setItems(newItems)
+  }
+
+  const handleTagsChange = (index: number, tags: string[]) => {
+    setItems(items.map((item, i) => (i === index ? { ...item, search_tags: tags } : item)))
   }
 
   const handleDeleteItem = (index: number) => {
@@ -78,7 +85,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
   const handleSaveClick = async () => {
     const error = !store.trim()
       ? ({ field: 'store', message: '店舗名を入力してください' } as const)
-      : items.length === 0
+      : items.length === 0 && !isSavedReceipt
         ? ({ field: 'items', message: '品目を1つ以上追加してください' } as const)
         : items.some((item) => !item.item_name.trim())
           ? ({ field: 'items', message: '商品名が空欄の品目があります。入力するか削除してください' } as const)
@@ -106,7 +113,8 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
 
   const fieldLabel = 'mb-1 block text-sm font-semibold text-[var(--rm-text-secondary)]'
   // スマホは商品名を1行目、分類・金額を2行目に置く。
-  // 削除ボタンは入力欄の列の外（右の余白）に出し、どの入力欄も右端をそろえる
+  // 削除ボタンは入力欄の列の外（右の余白）に出し、どの入力欄も右端をそろえる。
+  // スマホの余白は狭くし、ボタンの残りはカードの内側の余白（px-4）に重ねる
   const itemGrid =
     'grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_8.5rem_7rem]'
 
@@ -120,26 +128,27 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
         </div>
       )}
 
-      <div className="w-full max-w-3xl pr-11">
-        {/* 日付と支払い方法は内容の長さが決まっているので、必要な幅だけにする */}
-        <div className="flex flex-wrap items-end gap-x-3 gap-y-3 sm:gap-x-4">
-          <label className="w-[10.5rem] sm:w-44">
+      <div className="w-full max-w-3xl pr-7 sm:pr-11">
+        {/* 日付と支払い方法は内容の長さが決まっているので、必要な幅だけにする。
+            スマホでは支払い方法を選択肢の長さに合わせ、残りを日付にして横に並べる */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-4">
+          <label className="min-w-0 sm:w-44">
             <span className={fieldLabel}>購入日</span>
-            <DateInput value={date} onChange={(e) => setDate(e.target.value)} className="w-full" />
+            <DateInput wrapClassName="px-2 sm:px-3" value={date} onChange={(e) => setDate(e.target.value)} className="w-full" />
           </label>
-          <label className="w-40 sm:w-36">
+          <label className="sm:w-36">
             <span className={fieldLabel}>支払い方法</span>
             <select
               value={paymentMethod}
               onChange={(e) => setPaymentMethod(e.target.value)}
-              className="rm-field h-11 w-full px-3 sm:h-10"
+              className="rm-field h-11 w-full px-2 sm:h-10 sm:px-3"
             >
               <option value="unknown">不明</option>
               <option value="cash">現金</option>
               <option value="cashless">キャッシュレス</option>
             </select>
           </label>
-          <label className="min-w-0 flex-1 basis-full sm:basis-56">
+          <label className="col-span-2 min-w-0 sm:flex-1 sm:basis-56">
             <span className={fieldLabel}>
               店舗名 <span className="ml-1 text-xs text-[var(--rm-danger)]">必須</span>
             </span>
@@ -163,9 +172,21 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
         </div>
 
         <section aria-labelledby="receipt-items-title" className="mt-6 mb-8">
-          <h3 id="receipt-items-title" className="text-sm font-semibold text-[var(--rm-text-secondary)]">
-            品目
-          </h3>
+          <div className="flex items-center justify-between gap-3">
+            <h3 id="receipt-items-title" className="text-sm font-semibold text-[var(--rm-text-secondary)]">
+              品目
+            </h3>
+            {isSavedReceipt && items.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowDetails((shown) => !shown)}
+                aria-expanded={showDetails}
+                className="min-h-11 rounded-md text-sm text-[var(--rm-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:min-h-9"
+              >
+                {showDetails ? '小分類・検索タグを隠す' : '小分類・検索タグも直す'}
+              </button>
+            )}
+          </div>
           {validationError?.field === 'items' && (
             <p role="alert" className="mt-1 text-xs font-semibold text-[var(--rm-danger)]">
               {validationError.message}
@@ -209,10 +230,26 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
                   type="button"
                   onClick={() => handleDeleteItem(index)}
                   aria-label={`${index + 1}行目を削除`}
-                  className="absolute -right-11 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-[var(--rm-text-muted)] hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+                  className="absolute -right-11 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--rm-text-muted)] hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
                 >
                   <X aria-hidden="true" className="h-4 w-4" />
                 </button>
+                {showDetails && (
+                  <div className="col-span-full grid grid-cols-[7rem_minmax(0,1fr)] gap-2 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
+                    <Input
+                      value={item.sub_category ?? ''}
+                      onChange={(e) => handleItemChange(index, 'sub_category', e.target.value)}
+                      placeholder="小分類"
+                      aria-label={`${index + 1}行目の小分類`}
+                      className="w-full"
+                    />
+                    <SearchTagsInput
+                      tags={item.search_tags ?? []}
+                      onChange={(tags) => handleTagsChange(index, tags)}
+                      aria-label={`${index + 1}行目の検索タグ`}
+                    />
+                  </div>
+                )}
               </li>
             ))}
             {adjustmentAmount !== 0 && (

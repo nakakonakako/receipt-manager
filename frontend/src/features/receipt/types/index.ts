@@ -26,7 +26,9 @@ export interface ReceiptEditorProps {
   embedded?: boolean
   /** 保存しない側のボタンの文言 */
   cancelLabel?: string
-  onSave: (data: Receipt) => void
+  /** 登録済みのレシートを直すとき true。小分類と検索タグも直せて、品目がなくても保存できる */
+  isSavedReceipt?: boolean
+  onSave: (data: Receipt) => void | Promise<void>
   onCancel: () => void
 }
 

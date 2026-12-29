@@ -233,8 +233,8 @@ export const useHistory = () => {
     setEditType('csv')
   }
 
-  const executeEdit = async () => {
-    if (!editTarget || !editType) return
+  const executeEdit = async (target: HistoryReceipt | HistoryCsvTransaction) => {
+    if (!editType) return
     setIsSaving(true)
     const id = toast.loading('保存しています...')
     const headers = await getHeaders()
@@ -247,32 +247,32 @@ export const useHistory = () => {
     try {
       if (editType === 'receipt') {
         await updateReceipt(
-          editTarget.id,
-          editTarget as HistoryReceipt,
+          target.id,
+          target as HistoryReceipt,
           headers
         )
         setReceipts((prev) =>
           prev.map((r) =>
-            r.id === editTarget.id ? (editTarget as HistoryReceipt) : r
+            r.id === target.id ? (target as HistoryReceipt) : r
           )
         )
 
-        const newMonth = editTarget.date.substring(0, 7)
+        const newMonth = target.date.substring(0, 7)
         if (!receiptMonths.includes(newMonth))
           setReceiptMonths((prev) => [...prev, newMonth].sort().reverse())
       } else {
         await updateCsvTransaction(
-          editTarget.id,
-          editTarget as HistoryCsvTransaction,
+          target.id,
+          target as HistoryCsvTransaction,
           headers
         )
         setCsvData((prev) =>
           prev.map((c) =>
-            c.id === editTarget.id ? (editTarget as HistoryCsvTransaction) : c
+            c.id === target.id ? (target as HistoryCsvTransaction) : c
           )
         )
 
-        const newMonth = editTarget.date.substring(0, 7)
+        const newMonth = target.date.substring(0, 7)
         if (!csvMonths.includes(newMonth))
           setCsvMonths((prev) => [...prev, newMonth].sort().reverse())
       }
