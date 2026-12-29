@@ -38,7 +38,7 @@ export interface CsvAnalysisFormProps {
   csvText: string
   presets: CsvPreset[]
   selectedPresetId: string
-  /** 見出し行が一致して自動で選んだ抽出ルール */
+  /** 見出し行が一致して自動で選んだ明細の形式 */
   matchedPresetId: string
   onSelectPreset: (id: string) => void
   isAnalyzing: boolean

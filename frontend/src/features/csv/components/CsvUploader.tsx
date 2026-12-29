@@ -26,7 +26,7 @@ export const CsvFilePicker: React.FC<CsvPartProps & { className?: string }> = ({
     className={`flex min-h-12 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2 font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${className}`}
   >
     <FileSpreadsheet aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--rm-text-secondary)]" />
-    CSVを読み込む
+    カード明細（CSV）を読み込む
     <input
       type="file"
       accept=".csv,text/csv"
@@ -40,7 +40,7 @@ export const CsvFilePicker: React.FC<CsvPartProps & { className?: string }> = ({
 
 type CsvPreset = CsvUploaderState['presets'][number]
 
-/** 抽出ルールの名前とアイコンを変えるモーダル */
+/** 形式の名前とアイコンを変えるモーダル */
 const CsvPresetEditModal: React.FC<{
   preset: CsvPreset
   onUpdate: CsvUploaderState['updatePreset']
@@ -68,7 +68,7 @@ const CsvPresetEditModal: React.FC<{
         }}
       >
         <h2 id="preset-edit-title" className="text-lg font-bold text-[var(--rm-text-primary)]">
-          抽出ルールを編集
+          明細の形式を編集
         </h2>
         <label className="block">
           <span className="mb-1 block text-sm font-semibold text-[var(--rm-text-secondary)]">名前</span>
@@ -94,7 +94,7 @@ const CsvPresetEditModal: React.FC<{
 const rowIconButton =
   'flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:h-9 sm:w-9'
 
-/** 保存済みの抽出ルール1件。編集と削除は別のボタン */
+/** 保存した明細の形式1件。編集と削除は別のボタン */
 const CsvPresetRow: React.FC<{
   preset: CsvPreset
   onEdit: (preset: CsvPreset) => void
@@ -129,7 +129,7 @@ const CsvPresetRow: React.FC<{
 
 const PRESET_PREVIEW_COUNT = 5
 
-/** 保存済みの抽出ルールの一覧。最近使った順に5件まで見せ、残りは「すべて表示」で開く */
+/** 保存した明細の形式の一覧。最近使った順に5件まで見せ、残りは「すべて表示」で開く */
 export const CsvPresetManager: React.FC<CsvPartProps> = ({ csv }) => {
   const { isLoadingPresets, presets, deleteTarget, openDeleteModal, closeDeleteModal, executeDeletePreset, updatePreset } = csv
   const [showAll, setShowAll] = useState(false)
@@ -140,10 +140,10 @@ export const CsvPresetManager: React.FC<CsvPartProps> = ({ csv }) => {
   return (
     <section aria-labelledby="csv-presets-title">
       <h3 id="csv-presets-title" className="text-sm font-semibold text-[var(--rm-text-secondary)]">
-        保存済みの抽出ルール{presets.length > 0 && `（${presets.length}件）`}
+        保存した明細の形式{presets.length > 0 && `（${presets.length}件）`}
       </h3>
       {isLoadingPresets ? (
-        <div role="status" aria-label="抽出ルールを読み込み中" className="mt-2 space-y-2">
+        <div role="status" aria-label="明細の形式を読み込み中" className="mt-2 space-y-2">
           <div className="h-12 animate-pulse rounded-md bg-[var(--rm-surface-muted)]" />
           <div className="h-12 animate-pulse rounded-md bg-[var(--rm-surface-muted)]" />
         </div>
@@ -173,7 +173,7 @@ export const CsvPresetManager: React.FC<CsvPartProps> = ({ csv }) => {
       {editing && <CsvPresetEditModal preset={editing} onUpdate={updatePreset} onClose={() => setEditing(null)} />}
       <ConfirmDialog
         isOpen={!!deleteTarget}
-        title="抽出ルールを削除しますか？"
+        title="明細の形式を削除しますか？"
         message={<>「{deleteTarget?.name}」を削除します。取り込み済みの明細は消えません。</>}
         confirmLabel="削除する"
         tone="danger"

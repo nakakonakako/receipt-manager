@@ -22,7 +22,7 @@ const ShareBar: React.FC<{ share: number }> = ({ share }) => (
   </div>
 )
 
-export const DashboardPage: React.FC = () => {
+export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoToRegister }) => {
   const { getHeaders } = useApiConfig()
   const [allMonths, setAllMonths] = useState<string[]>([])
   const [currentMonth, setCurrentMonth] = useState<string>('')
@@ -96,8 +96,8 @@ export const DashboardPage: React.FC = () => {
     })
 
     csvData.forEach((csv) => {
-      categoryMap['キャッシュレス（未分類）'] =
-        (categoryMap['キャッシュレス（未分類）'] || 0) + csv.price
+      categoryMap['カード明細（未分類）'] =
+        (categoryMap['カード明細（未分類）'] || 0) + csv.price
     })
 
     return Object.entries(categoryMap)
@@ -105,7 +105,7 @@ export const DashboardPage: React.FC = () => {
       .sort((a, b) => b.value - a.value)
   }, [receipts, csvData])
 
-  // 店ごとの合計。レシートは店名、キャッシュレスは支払い先でまとめる
+  // 店ごとの合計。レシートは店名、カード明細は支払い先でまとめる
   const storeData = useMemo(() => {
     const storeMap = new Map<string, { value: number; count: number }>()
     const add = (name: string, value: number) => {
@@ -140,7 +140,7 @@ export const DashboardPage: React.FC = () => {
     <div className="rm-card p-4 sm:p-5 flex flex-col">
       <div className="flex flex-wrap justify-between items-center gap-3 border-b border-[var(--rm-border-subtle)] pb-3 mb-6">
         <h2 className="text-xl sm:text-2xl font-bold text-[var(--rm-text-primary)]">
-          統計ダッシュボード
+          統計
         </h2>
 
         {allMonths.length > 0 && (
@@ -161,8 +161,17 @@ export const DashboardPage: React.FC = () => {
           <span className="w-8 h-8 border-4 border-[var(--rm-primary)] border-t-transparent rounded-full animate-spin inline-block"></span>
         </div>
       ) : chartData.length === 0 ? (
-        <div className="text-center py-20 px-4 text-[var(--rm-text-secondary)] font-semibold border border-dashed rounded-[var(--rm-radius-panel)] border-[var(--rm-border)] bg-[var(--rm-surface-subtle)]">
-          この月のデータはありません。
+        <div className="flex flex-col items-center gap-4 rounded-[var(--rm-radius-panel)] border border-dashed border-[var(--rm-border)] bg-[var(--rm-surface-subtle)] px-4 py-16 text-center text-sm text-[var(--rm-text-secondary)]">
+          この月のデータはありません
+          {onGoToRegister && (
+            <button
+              type="button"
+              onClick={onGoToRegister}
+              className="min-h-11 rounded-md bg-[var(--rm-primary)] px-5 font-semibold text-white hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+            >
+              レシートを登録する
+            </button>
+          )}
         </div>
       ) : (
         <div>

@@ -90,13 +90,13 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
             )}
           </div>
           <div className="flex shrink-0 items-center gap-4 sm:gap-6">
-            <span className="whitespace-nowrap text-xl font-bold text-[var(--rm-primary)] sm:text-2xl">
-              {resultIndex + 1}
-              <span className="text-sm sm:text-lg text-[var(--rm-text-muted)]">
-                {' '}
-                / {totalInTask}
+            {/* 1枚の画像に複数のレシートが写っていたときだけ、何件目かを出す */}
+            {totalInTask > 1 && (
+              <span className="whitespace-nowrap text-sm text-[var(--rm-text-secondary)]">
+                <span className="rm-amount font-bold text-[var(--rm-primary)]">{resultIndex + 1}件目</span>
+                {' / '}全{totalInTask}件
               </span>
-            </span>
+            )}
             <button
               onClick={handleCancel}
               aria-label="このレシートを登録しない"

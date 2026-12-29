@@ -46,7 +46,7 @@ const FlowHeader: React.FC<FlowHeaderProps> = ({ title, onBack, backLabel, icon 
   </div>
 )
 
-/** 保存済みの抽出ルールの管理（開始画面から開く） */
+/** 保存した明細の形式の管理（開始画面から開く） */
 const PresetsDialog: React.FC<{ csv: ReturnType<typeof useCsvUploader>; onClose: () => void }> = ({ csv, onClose }) => {
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
@@ -59,7 +59,7 @@ const PresetsDialog: React.FC<{ csv: ReturnType<typeof useCsvUploader>; onClose:
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="保存済みの抽出ルール"
+        aria-label="保存した明細の形式"
         className="rm-pop relative max-h-[80dvh] w-full max-w-md overflow-y-auto rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] p-5 shadow-[var(--rm-shadow-popover)]"
         onClick={(event) => event.stopPropagation()}
       >
@@ -104,7 +104,7 @@ export const RegisterPage = () => {
 
   const otherActions = (
     <div className="space-y-3 border-t border-[var(--rm-border-subtle)] pt-5">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid gap-2">
         <button
           type="button"
           onClick={() => setIsManual(true)}
@@ -127,7 +127,7 @@ export const RegisterPage = () => {
           className="mx-auto flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm text-[var(--rm-text-secondary)] hover:text-[var(--rm-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
         >
           <ListChecks aria-hidden="true" className="h-4 w-4" />
-          保存済みの抽出ルール（{csv.presets.length}件）
+          保存した明細の形式（{csv.presets.length}件）
         </button>
       )}
     </div>

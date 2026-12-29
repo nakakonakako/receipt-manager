@@ -1,6 +1,6 @@
 import type { CsvMapping, CsvPreset, LegacyCsvMapping } from '../types/index.ts'
 
-/** 抽出ルールに保存する、CSVの見出し行の形（BOM・前後の空白・引用符を除いて列をつなぐ） */
+/** 明細の形式に保存する、CSVの見出し行の形（BOM・前後の空白・引用符を除いて列をつなぐ） */
 export function csvHeaderSignature(csvText: string): string {
   const firstLine = csvText.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] ?? ''
   return firstLine
@@ -13,7 +13,7 @@ const sourceHeaderOf = (mapping: CsvPreset['mapping']): string | undefined =>
   'source_header' in mapping && typeof mapping.source_header === 'string' ? mapping.source_header : undefined
 
 /**
- * 見出し行がまったく同じ抽出ルールを返す（最近使ったものを優先）。
+ * 見出し行がまったく同じ明細の形式を返す（最近使ったものを優先）。
  * 見出しのないCSVや、見出しを覚えていないルールは推測で選ばない。
  */
 export function findMatchingPreset(presets: CsvPreset[], csvText: string): CsvPreset | undefined {

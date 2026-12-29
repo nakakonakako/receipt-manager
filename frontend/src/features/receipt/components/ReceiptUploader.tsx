@@ -105,7 +105,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
           className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${isCombineMode ? 'translate-x-4' : ''}`}
         />
       </span>
-      複数の画像を1枚のレシートにまとめる
+      長いレシートを分けて撮る
     </label>
   )
 
@@ -170,11 +170,11 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
           <ReceiptText aria-hidden="true" className="mx-auto mb-4 h-10 w-10 text-[var(--rm-text-muted)]" strokeWidth={1.5} />
           <button type="button" onClick={() => setIsInPageCameraOpen(true)} className={`${primaryButton} min-h-14 w-full text-base`}>
             <Camera aria-hidden="true" className="h-5 w-5" />
-            カメラで撮影
+            レシートを撮影
           </button>
           <label className={`${secondaryButton} min-h-12 w-full`}>
             <FolderOpen aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-secondary)]" />
-            画像を選択
+            レシートの画像を選ぶ
             {imageInput}
           </label>
           <div className="flex justify-center pt-1">{combineToggle}</div>
@@ -194,7 +194,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
         </button>
         <label className={`${secondaryButton} min-h-11 text-sm`}>
           <FolderOpen aria-hidden="true" className="h-4 w-4 text-[var(--rm-text-secondary)]" />
-          画像を選択
+          画像を選ぶ
           {imageInput}
         </label>
       </div>

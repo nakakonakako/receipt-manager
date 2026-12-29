@@ -116,7 +116,7 @@ export const useCsvUploader = () => {
         return
       }
 
-      // 見出し行が同じ抽出ルールがあれば、それを最初から選んでおく
+      // 見出し行が同じ明細の形式があれば、それを最初から選んでおく
       const matched = findMatchingPreset(presets, text)
       setMatchedPresetId(matched?.id ?? '')
       setSelectedPresetId(matched?.id ?? '')
@@ -145,7 +145,7 @@ export const useCsvUploader = () => {
 
       if (result.transactions.length === 0) {
         toast.error(
-          'CSVから取引を読み取れませんでした。選んだ抽出ルールがこのCSVに合っていない可能性があります。'
+          'CSVから取引を読み取れませんでした。選んだ明細の形式がこのCSVに合っていない可能性があります。'
         )
         return
       }
@@ -182,7 +182,7 @@ export const useCsvUploader = () => {
     if (!trimmedName || !currentMapping) return
 
     if (presets.some((p) => p.name === trimmedName)) {
-      toast.error('同じ名前の抽出ルールがあります。別の名前にしてください。')
+      toast.error('同じ名前の明細の形式があります。別の名前にしてください。')
       return
     }
 
@@ -211,7 +211,7 @@ export const useCsvUploader = () => {
       .select()
 
     if (error) {
-      toast.error('抽出ルールを保存できませんでした。もう一度お試しください。')
+      toast.error('明細の形式を保存できませんでした。もう一度お試しください。')
       return
     }
 
@@ -232,15 +232,15 @@ export const useCsvUploader = () => {
     handleReset()
   }
 
-  /** 抽出ルールの名前とアイコンをまとめて更新する。成功したら true */
+  /** 形式の名前とアイコンをまとめて更新する。成功したら true */
   const updatePreset = async (id: string, name: string, icon: string): Promise<boolean> => {
     const trimmedName = name.trim()
     if (!trimmedName) {
-      toast.error('抽出ルールの名前を入力してください。')
+      toast.error('形式の名前を入力してください。')
       return false
     }
     if (presets.some((p) => p.id !== id && p.name === trimmedName)) {
-      toast.error('同じ名前の抽出ルールがあります。別の名前にしてください。')
+      toast.error('同じ名前の明細の形式があります。別の名前にしてください。')
       return false
     }
     const nextIcon = resolvePresetIcon(icon)
@@ -249,11 +249,11 @@ export const useCsvUploader = () => {
       .update({ name: trimmedName, icon: nextIcon })
       .eq('id', id)
     if (error) {
-      toast.error('抽出ルールを更新できませんでした。もう一度お試しください。')
+      toast.error('明細の形式を更新できませんでした。もう一度お試しください。')
       return false
     }
     setPresets((prev) => prev.map((p) => (p.id === id ? { ...p, name: trimmedName, icon: nextIcon } : p)))
-    toast.success('抽出ルールを更新しました')
+    toast.success('明細の形式を更新しました')
     return true
   }
 
@@ -273,7 +273,7 @@ export const useCsvUploader = () => {
       .eq('id', deleteTarget.id)
 
     if (error) {
-      toast.error('抽出ルールを削除できませんでした。もう一度お試しください。')
+      toast.error('明細の形式を削除できませんでした。もう一度お試しください。')
       return
     }
 

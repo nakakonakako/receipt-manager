@@ -16,9 +16,11 @@ import { type Message } from '../types'
 
 const DATA_TYPE_OPTIONS = [
   { value: 'all', label: 'すべて' },
-  { value: 'receipt', label: 'レシート詳細のみ' },
-  { value: 'log', label: '決済履歴のみ' },
+  { value: 'receipt', label: 'レシートのみ' },
+  { value: 'log', label: 'カード明細のみ' },
 ]
+
+const EXAMPLE_QUESTIONS = ['今月の食費はいくら？', '先月いちばん使った店は？', '最近買った日用品は？']
 
 const PERIOD_OPTIONS = [
   { value: '3months', label: '過去3ヶ月' },
@@ -269,13 +271,23 @@ export const ChatInterface: React.FC = () => {
             <span className="font-semibold text-sm">履歴を読み込み中...</span>
           </div>
         ) : messages.length === 0 && !isLoading ? (
-          <div className="flex flex-col items-center justify-center h-full text-[var(--rm-text-secondary)] gap-2">
-            <Search aria-hidden="true" className="mb-2 h-8 w-8 text-[var(--rm-primary)]" />
-            <span className="font-semibold text-sm text-center">
-              こんにちは！
-              <br />
-              過去のデータから何でも検索できます。
-            </span>
+          // 何を聞けるかは説明より例で見せる。押すと入力欄に入る
+          <div className="flex h-full flex-col items-center justify-center gap-3 text-[var(--rm-text-secondary)]">
+            <Search aria-hidden="true" className="h-7 w-7 text-[var(--rm-text-muted)]" />
+            <p className="text-sm">登録したレシートとカード明細について質問できます</p>
+            <ul className="flex flex-wrap justify-center gap-2">
+              {EXAMPLE_QUESTIONS.map((example) => (
+                <li key={example}>
+                  <button
+                    type="button"
+                    onClick={() => setQuery(example)}
+                    className="min-h-11 rounded-full border border-[var(--rm-border)] bg-[var(--rm-surface)] px-4 text-sm text-[var(--rm-text-primary)] transition-colors hover:border-[var(--rm-primary)] hover:text-[var(--rm-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:min-h-9"
+                  >
+                    {example}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         ) : (
           messages.map((msg, index) => (

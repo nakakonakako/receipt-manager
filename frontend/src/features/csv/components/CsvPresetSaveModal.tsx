@@ -28,7 +28,7 @@ export const CsvPresetSaveModal: React.FC<CsvPresetSaveModalProps> = ({
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-center items-center p-4">
       <div className="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full animate-in fade-in zoom-in duration-200">
         <h2 className="text-xl font-bold text-[var(--rm-text-primary)] mb-2">
-          抽出ルールの保存
+          明細の形式の保存
         </h2>
         <p className="text-sm text-[var(--rm-text-secondary)] mb-6">
           保存すると、次から同じ形式のCSVをAIを使わずに読み込めます。
@@ -36,7 +36,7 @@ export const CsvPresetSaveModal: React.FC<CsvPresetSaveModalProps> = ({
 
         <div className="mb-6">
           <label className="block text-sm font-bold text-[var(--rm-text-secondary)] mb-2">
-            抽出ルールの名前{' '}
+            形式の名前{' '}
             <span className="text-[var(--rm-danger)] text-xs ml-1">必須</span>
           </label>
           <Input

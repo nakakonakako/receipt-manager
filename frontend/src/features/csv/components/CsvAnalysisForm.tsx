@@ -34,7 +34,7 @@ const RuleOption: React.FC<RuleOptionProps> = ({ isSelected, onSelect, icon, tit
 )
 
 /**
- * 読み込んだCSVの解析方法を選ぶ。保存済みの抽出ルールを先に並べ、
+ * 読み込んだCSVの解析方法を選ぶ。保存した明細の形式を先に並べ、
  * 選ぶとAIを使わずに読み込む。ファイルの中身は残りの高さいっぱいに表示する。
  */
 export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
@@ -59,7 +59,7 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
         <h4 id="csv-rule-title" className="text-sm font-semibold text-[var(--rm-text-secondary)]">
           読み込み方
         </h4>
-        {/* 見出しが同じ抽出ルール → ほかのルール（プルダウン） → AI の3つから選ぶ */}
+        {/* 見出しが同じ明細の形式 → ほかのルール（プルダウン） → AI の3つから選ぶ */}
         <ul role="radiogroup" aria-labelledby="csv-rule-title" className="mt-2 space-y-2">
           {matched && (
             <RuleOption
@@ -89,13 +89,13 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
                     <ListChecks aria-hidden="true" className="h-[18px] w-[18px]" />
                   </span>
                   <span className="text-sm font-semibold text-[var(--rm-text-primary)]">
-                    {matched ? 'ほかの抽出ルール' : '保存済みの抽出ルール'}
+                    {matched ? 'ほかの形式' : '保存した明細の形式'}
                   </span>
                 </button>
                 <select
                   value={otherValue}
                   onChange={(e) => onSelectPreset(e.target.value)}
-                  aria-label="使う抽出ルール"
+                  aria-label="使う形式"
                   className="rm-field h-10 min-w-0 flex-1 px-2 text-sm"
                 >
                   {others.map((p) => (
@@ -131,7 +131,7 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
           ファイルを選び直す
         </Button>
         <Button onClick={onAnalyze} disabled={isAnalyzing} variant="primary">
-          {isAnalyzing ? '解析しています…' : selectedPresetId ? 'この抽出ルールで読み込む' : 'AIで解析する'}
+          {isAnalyzing ? '解析しています…' : selectedPresetId ? 'この明細の形式で読み込む' : 'AIで解析する'}
         </Button>
       </div>
     </div>

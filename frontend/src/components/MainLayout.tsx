@@ -164,7 +164,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
             {activeTab === 'register' && <RegisterPage />}
             {activeTab === 'history' && <HistoryPage />}
             {activeTab === 'chat' && <ChatInterface />}
-            {activeTab === 'dashboard' && <DashboardPage />}
+            {activeTab === 'dashboard' && <DashboardPage onGoToRegister={() => setActiveTab('register')} />}
           </div>
         </main>
 

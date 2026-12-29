@@ -97,7 +97,7 @@ export const HistoryPage: React.FC = () => {
       {searchScope === 'current' ? (
         <p className="flex flex-col text-xs font-semibold text-[var(--rm-text-secondary)] text-center">
           {formattedCurrentMonth}の
-          {activeTab === 'receipts' ? 'レシート' : 'キャッシュレス'}合計
+          {activeTab === 'receipts' ? 'レシート' : 'カード明細'}合計
           <span className="rm-amount text-2xl font-bold text-[var(--rm-text-primary)]">
             {viewStatus === 'ready'
               ? `¥${(activeTab === 'receipts' ? receiptTotal : csvTotal).toLocaleString()}`
@@ -135,7 +135,7 @@ export const HistoryPage: React.FC = () => {
                 : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)] hover:bg-[color-mix(in_srgb,var(--rm-surface-strong)_70%,transparent)]'
             }`}
           >
-            キャッシュレス
+            カード明細
           </button>
         </div>
         {searchScope === 'current' && (
