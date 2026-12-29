@@ -1,4 +1,4 @@
-import { Camera, CircleAlert, FolderOpen, LoaderCircle, ReceiptText, X } from 'lucide-react'
+import { Camera, CircleAlert, FolderOpen, LoaderCircle, X } from 'lucide-react'
 import React, { useEffect, useEffectEvent, useState } from 'react'
 import { InPageCamera } from './InPageCamera'
 import { ReceiptViewer } from './ReceiptViewer'
@@ -9,11 +9,9 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 interface ReceiptUploaderProps {
   /** レシートの件数が変わったとき（登録画面のタブの件数と、カードの幅に使う） */
   onStatusChange?: (status: { pending: number; total: number }) => void
-  /** まだレシートがないときの開始画面で、撮影・画像選択の下に並べるほかの登録方法 */
-  otherActions?: React.ReactNode
 }
 
-export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange, otherActions }) => {
+export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange }) => {
   const {
     tasks,
     editingState,
@@ -162,24 +160,20 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
     </>
   )
 
-  // まだレシートがないとき: 撮影と画像選択だけを中央に置く
+  // まだレシートがないとき: 撮影と画像選択だけを並べる（登録画面の「レシート」の枠に入る）
   if (tasks.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center px-4 py-10">
-        <div className="w-full max-w-sm space-y-3">
-          <ReceiptText aria-hidden="true" className="mx-auto mb-4 h-10 w-10 text-[var(--rm-text-muted)]" strokeWidth={1.5} />
-          <button type="button" onClick={() => setIsInPageCameraOpen(true)} className={`${primaryButton} min-h-14 w-full text-base`}>
-            <Camera aria-hidden="true" className="h-5 w-5" />
-            レシートを撮影
-          </button>
-          <label className={`${secondaryButton} min-h-12 w-full`}>
-            <FolderOpen aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-secondary)]" />
-            レシートの画像を選ぶ
-            {imageInput}
-          </label>
-          <div className="flex justify-center pt-1">{combineToggle}</div>
-          {otherActions}
-        </div>
+      <div className="space-y-3">
+        <button type="button" onClick={() => setIsInPageCameraOpen(true)} className={`${primaryButton} min-h-14 w-full text-base`}>
+          <Camera aria-hidden="true" className="h-5 w-5" />
+          レシートを撮影
+        </button>
+        <label className={`${secondaryButton} min-h-12 w-full`}>
+          <FolderOpen aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-secondary)]" />
+          レシートの画像を選ぶ
+          {imageInput}
+        </label>
+        <div className="flex justify-center">{combineToggle}</div>
         {shared}
       </div>
     )

@@ -26,7 +26,7 @@ export const CsvFilePicker: React.FC<CsvPartProps & { className?: string }> = ({
     className={`flex min-h-12 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2 font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${className}`}
   >
     <FileSpreadsheet aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--rm-text-secondary)]" />
-    カード明細（CSV）を読み込む
+    CSVを読み込む
     <input
       type="file"
       accept=".csv,text/csv"

@@ -28,6 +28,13 @@
   --rm-primary-hover: #173f75;
   --rm-primary-strong: #143766;
   --rm-primary-subtle: #e8eff8;
+  /* 登録の開始画面で3つの登録方法を見分ける色。見出しのアイコンと枠の上端だけに使い、ボタンは紺のまま */
+  --rm-method-receipt: #1d4f91;
+  --rm-method-receipt-subtle: #e8eef7;
+  --rm-method-manual: #4a525c;
+  --rm-method-manual-subtle: #eceff2;
+  --rm-method-statement: #0f6466;
+  --rm-method-statement-subtle: #e2f0f0;
   --rm-primary-border: #b8c9e2;
   --rm-focus: #1d4f91;
 

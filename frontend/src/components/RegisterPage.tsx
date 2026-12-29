@@ -1,5 +1,5 @@
-import { ChevronLeft, ListChecks, PencilLine, X } from 'lucide-react'
-import React, { useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight, FileSpreadsheet, PencilLine, ReceiptText, X, type LucideIcon } from 'lucide-react'
+import React, { useState } from 'react'
 import { ReceiptUploader } from '@/features/receipt/components/ReceiptUploader'
 import { ManualRegister } from '@/features/receipt/components/ManualRegister'
 import {
@@ -10,6 +10,42 @@ import {
 import { useCsvUploader } from '@/features/csv/hooks/useCsvUploader'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 
+type Method = 'receipt' | 'manual' | 'statement'
+
+// 3つの登録方法を見分ける色（index.css の --rm-method-*）。見出しのアイコンと枠の上端だけに使う
+const METHOD_STYLE: Record<Method, { accent: string; tile: string }> = {
+  receipt: {
+    accent: 'border-t-[var(--rm-method-receipt)]',
+    tile: 'bg-[var(--rm-method-receipt-subtle)] text-[var(--rm-method-receipt)]',
+  },
+  manual: {
+    accent: 'border-t-[var(--rm-method-manual)]',
+    tile: 'bg-[var(--rm-method-manual-subtle)] text-[var(--rm-method-manual)]',
+  },
+  statement: {
+    accent: 'border-t-[var(--rm-method-statement)]',
+    tile: 'bg-[var(--rm-method-statement-subtle)] text-[var(--rm-method-statement)]',
+  },
+}
+
+const MethodTitle: React.FC<{ method: Method; Icon: LucideIcon; title: string }> = ({ method, Icon, title }) => (
+  <span className="flex items-center gap-3">
+    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${METHOD_STYLE[method].tile}`}>
+      <Icon aria-hidden="true" className="h-5 w-5" />
+    </span>
+    <span className="text-base font-bold text-[var(--rm-text-primary)]">{title}</span>
+  </span>
+)
+
+/** 開始画面の1つの登録方法の枠 */
+const MethodCard: React.FC<{ method: Method; className?: string; children: React.ReactNode }> = ({
+  method,
+  className = '',
+  children,
+}) => (
+  <section className={`rm-card border-t-4 ${METHOD_STYLE[method].accent} p-4 sm:p-5 ${className}`}>{children}</section>
+)
+
 interface FlowHeaderProps {
   title: string
   onBack: () => void
@@ -17,171 +53,154 @@ interface FlowHeaderProps {
   icon: 'back' | 'close'
 }
 
-/** 手動入力・CSVの取り込み中の見出し。戻ると開始画面に戻る */
-const FlowHeader: React.FC<FlowHeaderProps> = ({ title, onBack, backLabel, icon }) => (
-  <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-[var(--rm-border-subtle)] px-2 sm:px-4">
-    {icon === 'back' && (
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label={backLabel}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-      >
-        <ChevronLeft aria-hidden="true" className="h-5 w-5" />
-      </button>
-    )}
-    <h2 className={`min-w-0 flex-1 text-lg font-bold text-[var(--rm-text-primary)] ${icon === 'close' ? 'pl-2' : ''}`}>
-      {title}
-    </h2>
-    {icon === 'close' && (
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label={backLabel}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-      >
-        <X aria-hidden="true" className="h-5 w-5" />
-      </button>
-    )}
-  </div>
-)
-
-/** 保存した明細の形式の管理（開始画面から開く） */
-const PresetsDialog: React.FC<{ csv: ReturnType<typeof useCsvUploader>; onClose: () => void }> = ({ csv, onClose }) => {
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
-    document.addEventListener('keydown', closeOnEscape)
-    return () => document.removeEventListener('keydown', closeOnEscape)
-  }, [onClose])
-
+/** 手動入力・CSVの取り込み中の見出し */
+const FlowHeader: React.FC<FlowHeaderProps> = ({ title, onBack, backLabel, icon }) => {
+  const button = (
+    <button
+      type="button"
+      onClick={onBack}
+      aria-label={backLabel}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+    >
+      {icon === 'back' ? <ChevronLeft aria-hidden="true" className="h-5 w-5" /> : <X aria-hidden="true" className="h-5 w-5" />}
+    </button>
+  )
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--rm-scrim)] p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="保存した明細の形式"
-        className="rm-pop relative max-h-[80dvh] w-full max-w-md overflow-y-auto rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] p-5 shadow-[var(--rm-shadow-popover)]"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="閉じる"
-          className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-md text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-[var(--rm-focus)]"
-        >
-          <X aria-hidden="true" className="h-5 w-5" />
-        </button>
-        <CsvPresetManager csv={csv} />
-      </div>
+    <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-[var(--rm-border-subtle)] px-2 sm:px-4">
+      {icon === 'back' && button}
+      <h2 className={`min-w-0 flex-1 text-lg font-bold text-[var(--rm-text-primary)] ${icon === 'close' ? 'pl-2' : ''}`}>
+        {title}
+      </h2>
+      {icon === 'close' && button}
     </div>
   )
 }
 
 /**
- * 登録画面。開始画面で登録の方法（撮影・画像選択／手動入力／CSV）を選び、
- * 選んだ作業の画面に移る。作業を終えるか戻ると開始画面に戻る。
+ * 登録画面。開始画面に「レシート」「手動で入力」「カード明細」の3つの枠を並べ、
+ * 選んだ作業の画面に移る。PCの手動入力は、開始画面の右に別の枠として開く。
  */
 export const RegisterPage = () => {
   const csv = useCsvUploader()
   const [isManual, setIsManual] = useState(false)
-  const [isPresetsOpen, setIsPresetsOpen] = useState(false)
   const [receiptTotal, setReceiptTotal] = useState(0)
-
   const isWide = useMediaQuery('(min-width: 1024px)')
 
   const flow = csv.csvText !== '' ? 'csv' : receiptTotal > 0 ? 'receipt' : isManual ? 'manual' : 'start'
-  // PCの手動入力は、開始画面を左に残したまま右側に開く。スマホは画面を切り替える
   const isManualBeside = isWide && flow === 'manual'
-  // カードの幅は中身に合わせる。一覧や表を並べる作業だけ横幅と高さいっぱいに使う
-  const cardSize =
-    flow === 'receipt' || flow === 'csv'
-      ? 'max-w-[75rem] lg:flex-1'
-      : flow === 'manual'
-        ? isWide
-          ? 'max-w-[72rem]'
-          : 'max-w-3xl'
-        : 'max-w-xl'
+  const showStart = flow === 'start' || isManualBeside
 
-  const otherActions = (
-    <div className="space-y-3 border-t border-[var(--rm-border-subtle)] pt-5">
-      <div className="grid gap-2">
-        <button
-          type="button"
-          onClick={() => setIsManual(true)}
-          aria-pressed={isManual}
-          className={`flex min-h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
-            isManual
-              ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] text-[var(--rm-primary)]'
-              : 'border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-text-primary)] hover:bg-[var(--rm-surface-subtle)]'
-          }`}
-        >
-          <PencilLine aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-secondary)]" />
-          手動で入力
-        </button>
-        <CsvFilePicker csv={csv} />
+  const manualForm = (
+    <div
+      className={`${flow === 'manual' ? 'flex' : 'hidden'} rm-card min-h-0 w-full min-w-0 flex-col overflow-hidden border-t-4 ${METHOD_STYLE.manual.accent} ${
+        isManualBeside ? 'max-w-3xl flex-1 lg:max-h-[calc(100dvh-3rem)]' : 'max-w-3xl'
+      }`}
+    >
+      <FlowHeader
+        title="手動で入力"
+        onBack={() => setIsManual(false)}
+        backLabel={isManualBeside ? '手動入力を閉じる' : '登録方法の選択に戻る'}
+        icon={isManualBeside ? 'close' : 'back'}
+      />
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className="flex flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-6">
+          <ManualRegister showIntro={false} />
+        </div>
       </div>
-      {csv.presets.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setIsPresetsOpen(true)}
-          className="mx-auto flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm text-[var(--rm-text-secondary)] hover:text-[var(--rm-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-        >
-          <ListChecks aria-hidden="true" className="h-4 w-4" />
-          保存した明細の形式（{csv.presets.length}件）
-        </button>
-      )}
     </div>
   )
 
-  return (
-    <div className="flex min-w-0 flex-col items-center lg:h-[calc(100dvh-3rem)]">
-      <div className={`rm-card flex min-h-0 w-full min-w-0 flex-col overflow-hidden ${cardSize}`}>
-        {flow === 'csv' && (
-          <>
-            <FlowHeader title="CSVの取り込み" onBack={csv.handleReset} backLabel="CSVの取り込みをやめる" icon="close" />
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-              <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-6">
-                <CsvWorkspace csv={csv} />
-              </div>
-            </div>
-          </>
-        )}
+  // 撮影・画像選択を始めたら手動入力は閉じる（入力の途中は残る）
+  const receipt = (
+    <ReceiptUploader
+      onStatusChange={({ total }) => {
+        setReceiptTotal(total)
+        if (total > 0) setIsManual(false)
+      }}
+    />
+  )
 
-        <div className={isManualBeside ? 'grid min-h-0 flex-1 grid-cols-[minmax(0,24rem)_minmax(0,1fr)]' : 'contents'}>
-          {(flow === 'start' || flow === 'receipt' || isManualBeside) && (
-            <div className={isManualBeside ? 'flex min-h-0 flex-col' : 'contents'}>
-              <ReceiptUploader
-                onStatusChange={({ total }) => {
-                  setReceiptTotal(total)
-                  // 撮影や画像選択を始めたら手動入力は閉じる（入力の途中は残る）
-                  if (total > 0) setIsManual(false)
-                }}
-                otherActions={otherActions}
-              />
+  // ReceiptUploader は開始画面とレシートの作業画面で同じ位置に置く。
+  // 位置が変わると作り直され、撮影中のカメラが1枚目で閉じてしまう
+  const isReceiptFlow = flow === 'receipt'
+  return (
+    <div
+      className={
+        isReceiptFlow || flow === 'csv'
+          ? 'flex min-w-0 flex-col items-center lg:h-[calc(100dvh-3rem)]'
+          : `flex min-w-0 justify-center gap-6 ${isManualBeside ? 'items-start' : ''}`
+      }
+    >
+      {/* 左の枠は上端にそろえ、右の手動入力の高さが変わっても動かないようにする */}
+      <div
+        className={
+          flow === 'csv' || (flow === 'manual' && !isWide)
+            ? 'hidden'
+            : isReceiptFlow
+              ? 'flex min-h-0 w-full max-w-[75rem] flex-col lg:flex-1'
+              : 'w-full max-w-md shrink-0 space-y-4'
+        }
+      >
+        <section
+          className={
+            isReceiptFlow
+              ? `rm-card flex min-h-0 flex-1 flex-col overflow-hidden border-t-4 ${METHOD_STYLE.receipt.accent}`
+              : `rm-card border-t-4 ${METHOD_STYLE.receipt.accent} p-4 sm:p-5`
+          }
+        >
+          {!isReceiptFlow && (
+            <div className="mb-4">
+              <MethodTitle method="receipt" Icon={ReceiptText} title="レシート" />
             </div>
           )}
+          {receipt}
+        </section>
 
-          {/* 入力の途中で閉じても内容が消えないよう、手動入力は隠すだけにする */}
-          <div
-            className={`${flow === 'manual' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col ${
-              isManualBeside ? 'border-l border-[var(--rm-border-subtle)]' : ''
-            }`}
-          >
-            <FlowHeader
-              title="手動で入力"
-              onBack={() => setIsManual(false)}
-              backLabel={isManualBeside ? '手動入力を閉じる' : '登録方法の選択に戻る'}
-              icon={isManualBeside ? 'close' : 'back'}
-            />
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-              <div className="flex flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-6">
-                <ManualRegister showIntro={false} />
+        {showStart && (
+          <MethodCard method="manual" className="!p-0">
+            <button
+              type="button"
+              onClick={() => setIsManual(true)}
+              aria-pressed={isManual}
+              className={`flex w-full items-center gap-3 rounded-[inherit] p-4 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:p-5 ${
+                isManual ? 'bg-[var(--rm-method-manual-subtle)]' : 'hover:bg-[var(--rm-surface-subtle)]'
+              }`}
+            >
+              <span className="flex-1">
+                <MethodTitle method="manual" Icon={PencilLine} title="手動で入力" />
+              </span>
+              <ChevronRight aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-muted)]" />
+            </button>
+          </MethodCard>
+        )}
+
+        {showStart && (
+          <MethodCard method="statement">
+            <div className="mb-4">
+              <MethodTitle method="statement" Icon={FileSpreadsheet} title="カード明細" />
+            </div>
+            <CsvFilePicker csv={csv} className="w-full" />
+            {csv.presets.length > 0 && (
+              <div className="mt-4 border-t border-[var(--rm-border-subtle)] pt-3">
+                <CsvPresetManager csv={csv} />
               </div>
+            )}
+          </MethodCard>
+        )}
+      </div>
+
+      {flow === 'csv' && (
+        <div className={`rm-card flex min-h-0 w-full max-w-[75rem] min-w-0 flex-col overflow-hidden border-t-4 ${METHOD_STYLE.statement.accent} lg:flex-1`}>
+          <FlowHeader title="カード明細の取り込み" onBack={csv.handleReset} backLabel="取り込みをやめる" icon="close" />
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-6">
+              <CsvWorkspace csv={csv} />
             </div>
           </div>
         </div>
-      </div>
-      {isPresetsOpen && <PresetsDialog csv={csv} onClose={() => setIsPresetsOpen(false)} />}
+      )}
+
+      {manualForm}
     </div>
   )
 }
