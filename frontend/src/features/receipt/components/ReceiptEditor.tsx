@@ -133,9 +133,15 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
             スマホでは日付を日付の長さに抑え、残りを支払い方法にして横に並べる */}
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-x-4">
           <div className="flex gap-2 sm:contents">
-            <label className="min-w-0 shrink grow-0 basis-[8.5rem] sm:w-44 sm:basis-auto">
+            <label className="min-w-0 shrink grow-0 basis-[9.5rem] sm:w-44 sm:basis-auto">
               <span className={fieldLabel}>購入日</span>
-              <DateInput wrapClassName="px-2 sm:px-3" value={date} onChange={(e) => setDate(e.target.value)} className="w-full" />
+              {/* 左は店舗名の欄と文字の位置をそろえる。375px未満では日付が切れないよう余白を減らす */}
+              <DateInput
+                wrapClassName="pl-2 pr-0 min-[375px]:pl-3 min-[375px]:pr-1 sm:px-3"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-full"
+              />
             </label>
             <label className="flex-[1_0_auto] sm:w-36 sm:flex-none">
               <span className={fieldLabel}>支払い方法</span>
