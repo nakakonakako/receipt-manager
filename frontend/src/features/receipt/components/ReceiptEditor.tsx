@@ -105,9 +105,10 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
   }
 
   const fieldLabel = 'mb-1 block text-sm font-semibold text-[var(--rm-text-secondary)]'
-  // スマホは商品名を1行目、分類・金額・削除を2行目に置く
+  // スマホは商品名を1行目、分類・金額を2行目に置く。
+  // 削除ボタンは入力欄の列の外（右の余白）に出し、どの入力欄も右端をそろえる
   const itemGrid =
-    'grid grid-cols-[minmax(0,1fr)_7rem_2.75rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_8.5rem_7rem_2.75rem]'
+    'grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_8.5rem_7rem]'
 
   return (
     <div className={embedded ? 'flex w-full flex-1 flex-col' : 'rm-card w-full p-4 sm:p-6'}>
@@ -119,14 +120,14 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
         </div>
       )}
 
-      <div className="w-full max-w-3xl">
+      <div className="w-full max-w-3xl pr-11">
         {/* 日付と支払い方法は内容の長さが決まっているので、必要な幅だけにする */}
         <div className="flex flex-wrap items-end gap-x-3 gap-y-3 sm:gap-x-4">
           <label className="w-[10.5rem] sm:w-44">
             <span className={fieldLabel}>購入日</span>
             <DateInput value={date} onChange={(e) => setDate(e.target.value)} className="w-full" />
           </label>
-          <label className="min-w-0 flex-1 sm:w-36 sm:flex-none">
+          <label className="w-40 sm:w-36">
             <span className={fieldLabel}>支払い方法</span>
             <select
               value={paymentMethod}
@@ -174,17 +175,16 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
             <span>商品名</span>
             <span>分類</span>
             <span className="text-right">金額</span>
-            <span />
           </div>
           <ul className="mt-1 divide-y divide-[var(--rm-border-subtle)] border-y border-[var(--rm-border-subtle)]">
             {items.map((item, index) => (
-              <li key={index} className={`${itemGrid} py-2`}>
+              <li key={index} className={`${itemGrid} relative py-2`}>
                 <Input
                   value={item.item_name}
                   onChange={(e) => handleItemChange(index, 'item_name', e.target.value)}
                   placeholder="商品名"
                   aria-label={`${index + 1}行目の商品名`}
-                  className="col-span-3 w-full sm:col-span-1"
+                  className="col-span-2 w-full sm:col-span-1"
                 />
                 <select
                   value={item.main_category ?? 'その他'}
@@ -209,7 +209,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
                   type="button"
                   onClick={() => handleDeleteItem(index)}
                   aria-label={`${index + 1}行目を削除`}
-                  className="flex h-11 w-11 items-center justify-center rounded-md text-[var(--rm-text-muted)] hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:h-10 sm:w-10"
+                  className="absolute -right-11 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-[var(--rm-text-muted)] hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
                 >
                   <X aria-hidden="true" className="h-4 w-4" />
                 </button>
@@ -221,7 +221,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
                   <Lock aria-hidden="true" className="h-4 w-4" />
                   消費税・調整額
                 </span>
-                <span className={`rm-amount font-semibold sm:mr-[3.25rem] ${adjustmentAmount < 0 ? 'text-[var(--rm-danger)]' : ''}`}>
+                <span className={`rm-amount font-semibold ${adjustmentAmount < 0 ? 'text-[var(--rm-danger)]' : ''}`}>
                   {adjustmentAmount > 0 ? '+' : ''}
                   {adjustmentAmount.toLocaleString()}
                 </span>
@@ -237,14 +237,14 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
               <Plus aria-hidden="true" className="h-4 w-4" />
               品目を追加
             </Button>
-            <label className="flex items-center gap-2 sm:mr-[3.25rem]">
+            <label className="flex items-center gap-2">
               <span className="text-sm font-semibold text-[var(--rm-text-secondary)]">合計</span>
               <NumberInput
                 value={totalAmount}
                 onChange={(val) =>
                   setAmount(updateReceiptTotal(mode, itemsSum, val === '' || val === '-' ? 0 : Number(val)))
                 }
-                className="h-10 w-32 text-right text-lg font-bold"
+                className="h-10 w-28 text-right text-lg font-bold sm:w-32"
               />
             </label>
           </div>
