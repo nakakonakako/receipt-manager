@@ -52,16 +52,18 @@ interface FlowHeaderProps {
   onBack: () => void
   backLabel: string
   icon: 'back' | 'close'
+  disabled?: boolean
 }
 
 /** 手動入力・CSVの取り込み中の見出し */
-const FlowHeader: React.FC<FlowHeaderProps> = ({ title, onBack, backLabel, icon }) => {
+const FlowHeader: React.FC<FlowHeaderProps> = ({ title, onBack, backLabel, icon, disabled = false }) => {
   const button = (
     <button
       type="button"
       onClick={onBack}
+      disabled={disabled}
       aria-label={backLabel}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] disabled:opacity-40"
     >
       {icon === 'back' ? <ChevronLeft aria-hidden="true" className="h-5 w-5" /> : <X aria-hidden="true" className="h-5 w-5" />}
     </button>
@@ -209,7 +211,13 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
           ref={csvCardRef}
           className={`rm-card flex min-h-0 w-full max-w-[75rem] min-w-0 scroll-mt-3 flex-col border-t-4 ${METHOD_STYLE.statement.accent} lg:flex-1 lg:overflow-hidden`}
         >
-          <FlowHeader title="カード明細の取り込み" onBack={csv.handleReset} backLabel="取り込みをやめる" icon="close" />
+          <FlowHeader
+            title="カード明細の取り込み"
+            onBack={csv.handleReset}
+            backLabel="取り込みをやめる"
+            icon="close"
+            disabled={csv.isSaving}
+          />
           <div className="flex min-h-0 flex-1 flex-col lg:overflow-y-auto">
             <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-6">
               <CsvWorkspace csv={csv} />

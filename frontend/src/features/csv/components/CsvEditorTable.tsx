@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
-import React from 'react'
+import React, { useRef } from 'react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { DateInput } from '@/components/ui/DateInput'
@@ -22,6 +23,19 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
   onReset,
   onSaveClick,
 }) => {
+  const listRef = useRef<HTMLUListElement>(null)
+
+  // 日付が空の明細は保存できないので、送る前に止めてその行を見せる
+  const handleSave = () => {
+    const missingIndex = parsedData.findIndex((row) => !row.date)
+    if (missingIndex === -1) {
+      onSaveClick()
+      return
+    }
+    toast.error('日付が空の明細があります。日付を入れるか、行を削除してください。')
+    listRef.current?.children[missingIndex]?.scrollIntoView({ block: 'center' })
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <p role="status" className="text-sm text-[var(--rm-text-secondary)]">
@@ -48,7 +62,7 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
           <span>店名</span>
           <span className="text-right">金額</span>
         </div>
-        <ul className="divide-y divide-[var(--rm-border-field)] border-y border-[var(--rm-border-field)] sm:divide-[var(--rm-border-subtle)] sm:border-[var(--rm-border-subtle)] lg:border-y-0">
+        <ul ref={listRef} className="divide-y divide-[var(--rm-border-field)] border-y border-[var(--rm-border-field)] sm:divide-[var(--rm-border-subtle)] sm:border-[var(--rm-border-subtle)] lg:border-y-0">
           {parsedData.map((row, i) => (
             <li key={i} className={`${rowGrid} relative py-3.5 sm:py-2`}>
               <DateInput
@@ -108,7 +122,7 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
         <Button variant="secondary" onClick={onReset} disabled={isSaving}>
           やり直す
         </Button>
-        <Button variant="primary" onClick={onSaveClick} disabled={isSaving}>
+        <Button variant="primary" onClick={handleSave} disabled={isSaving}>
           {isSaving ? '保存しています…' : `${parsedData.length.toLocaleString()}件を保存する`}
         </Button>
       </div>

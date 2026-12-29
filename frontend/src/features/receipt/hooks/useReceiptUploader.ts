@@ -274,7 +274,7 @@ export const useReceiptUploader = (onSaved?: () => void) => {
         toast.error(
           failure.kind === 'rate_limit' || failure.kind === 'unavailable'
             ? failure.message
-            : 'レシートの解析中にエラーが発生しました。もう一度お試しください。'
+            : 'レシートを読み取れませんでした。もう一度お試しください。'
         )
       }
     }
@@ -372,7 +372,7 @@ export const useReceiptUploader = (onSaved?: () => void) => {
     if (!draftTask) return
     enqueueTasks([draftTask.id], context)
     toast.success(
-      `${draftTask.files.length}枚の画像を1件のレシートとして解析します`
+      `${draftTask.files.length}枚の画像を1件のレシートとして読み取ります`
     )
   }
 

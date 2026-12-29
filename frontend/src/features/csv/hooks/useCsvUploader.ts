@@ -23,11 +23,14 @@ import {
   decodeCsvBytes,
   encodedCsvRequestBytes,
   groupTransactionsByMonth,
+  withoutSavedMonths,
 } from '../utils/csvLimits'
 
 /** onSaved: 明細を1か月分以上保存できたとき（途中で失敗した場合も含む） */
 export const useCsvUploader = (onSaved?: () => void) => {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  // 取り込みをやめるたびに増やし、やめたあとに届いた読み込み結果を捨てる
+  const importIdRef = useRef(0)
 
   const [csvText, setCsvText] = useState<string>('')
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false)
@@ -139,10 +142,12 @@ export const useCsvUploader = (onSaved?: () => void) => {
     const headers = await getHeaders()
     if (!headers) return
 
+    const importId = importIdRef.current
     setIsAnalyzing(true)
 
     try {
       const result = await analyzeCsv(csvText, toRequestMapping(preset?.mapping), headers)
+      if (importIdRef.current !== importId) return
 
       if (result.transactions.length === 0) {
         toast.error(
@@ -164,6 +169,7 @@ export const useCsvUploader = (onSaved?: () => void) => {
         }
       }
     } catch (error) {
+      if (importIdRef.current !== importId) return
       const status = axios.isAxiosError(error) ? error.response?.status : undefined
       const data: unknown = axios.isAxiosError(error) ? error.response?.data : undefined
       const detail =
@@ -174,7 +180,7 @@ export const useCsvUploader = (onSaved?: () => void) => {
           : csvAnalysisErrorMessage(status, detail)
       )
     } finally {
-      setIsAnalyzing(false)
+      if (importIdRef.current === importId) setIsAnalyzing(false)
     }
   }
 
@@ -299,6 +305,8 @@ export const useCsvUploader = (onSaved?: () => void) => {
   }
 
   const handleReset = () => {
+    importIdRef.current += 1
+    setIsAnalyzing(false)
     setParsedData([])
     setCsvText('')
     setCurrentMapping(null)
@@ -343,9 +351,10 @@ export const useCsvUploader = (onSaved?: () => void) => {
           console.error('Error saving CSV:', error)
           toast.error(
             currentIdx > 0
-              ? `${currentIdx}か月分は保存しました。残りを保存できませんでした。時間をおいて「保存する」を押し直してください。`
+              ? `${currentIdx}か月分は保存しました。残った明細を、時間をおいてもう一度保存してください。`
               : '保存できませんでした。通信状態を確認して、もう一度保存してください。'
           )
+          setParsedData((rows) => withoutSavedMonths(rows, monthGroups.slice(0, currentIdx)))
           break
         }
       }

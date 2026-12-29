@@ -59,7 +59,7 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
         <h4 id="csv-rule-title" className="text-sm font-semibold text-[var(--rm-text-secondary)]">
           読み込み方
         </h4>
-        {/* 見出しが同じ明細の形式 → ほかのルール（プルダウン） → AI の3つから選ぶ */}
+        {/* 見出しが同じ明細の形式 → ほかの形式（プルダウン） → AI の3つから選ぶ */}
         <ul role="radiogroup" aria-labelledby="csv-rule-title" className="mt-2 space-y-2">
           {matched && (
             <RuleOption
@@ -133,14 +133,14 @@ export const CsvAnalysisForm: React.FC<CsvAnalysisFormProps> = ({
         </Button>
         <Button onClick={onAnalyze} disabled={isAnalyzing} variant="primary" className="whitespace-nowrap">
           {isAnalyzing ? (
-            '解析しています…'
+            '読み込んでいます…'
           ) : selectedPresetId ? (
             // スマホは2つのボタンを横に並べるので短くする
             <span>
               <span className="hidden sm:inline">この明細の形式で</span>読み込む
             </span>
           ) : (
-            'AIで解析する'
+            'AIで読み込む'
           )}
         </Button>
       </div>

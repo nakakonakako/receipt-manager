@@ -109,3 +109,12 @@ export function groupTransactionsByMonth(
 
   return groups
 }
+
+/** 保存できた月の明細を除く。途中で失敗したあとの再保存で、保存済みの月を二重に登録しないため */
+export function withoutSavedMonths<T extends { date: string }>(
+  rows: readonly T[],
+  savedGroups: readonly (readonly ParsedTransaction[])[]
+): T[] {
+  const savedMonths = new Set(savedGroups.map((group) => group[0]?.date.substring(0, 7)))
+  return rows.filter((row) => !savedMonths.has(row.date.substring(0, 7)))
+}
