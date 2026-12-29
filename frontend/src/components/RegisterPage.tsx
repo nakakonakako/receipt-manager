@@ -23,7 +23,8 @@ const TABS: { key: RegisterTab; label: string }[] = [
  */
 export const RegisterPage = () => {
   const [tab, setTab] = useState<RegisterTab>('receipt')
-  const [pendingReceipts, setPendingReceipts] = useState(0)
+  const [receiptStatus, setReceiptStatus] = useState({ pending: 0, total: 0 })
+  const pendingReceipts = receiptStatus.pending
   const csv = useCsvUploader()
   const isCsvActive = csv.csvText !== ''
   const activeIndex = TABS.findIndex((t) => t.key === tab)
@@ -35,8 +36,16 @@ export const RegisterPage = () => {
   }
   const panel = (key: RegisterTab) => (tab === key ? 'flex' : 'hidden')
 
+  // カードの幅は中身に合わせる。広い一覧や表を出すときだけ横幅と高さいっぱいに使う
+  const isWideWork = (tab === 'receipt' && receiptStatus.total > 0) || (tab === 'csv' && isCsvActive)
+  const cardSize = isWideWork
+    ? 'max-w-[75rem] lg:flex-1'
+    : tab === 'manual'
+      ? 'max-w-3xl'
+      : 'max-w-xl'
+
   return (
-    <div className="flex min-w-0 flex-col gap-4 lg:mx-auto lg:h-[calc(100dvh-3rem)] lg:max-w-[75rem]">
+    <div className="flex min-w-0 flex-col items-center gap-4 lg:h-[calc(100dvh-3rem)]">
       <div
         role="tablist"
         aria-label="登録のしかた"
@@ -68,9 +77,9 @@ export const RegisterPage = () => {
         ))}
       </div>
 
-      <div className="rm-card flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className={`rm-card flex min-h-0 w-full min-w-0 flex-col overflow-hidden ${cardSize}`}>
         <div role="tabpanel" aria-label="レシート" className={`${panel('receipt')} min-h-0 flex-1 flex-col`}>
-          <ReceiptUploader onPendingCountChange={setPendingReceipts} />
+          <ReceiptUploader onStatusChange={setReceiptStatus} />
         </div>
 
         <div role="tabpanel" aria-label="手動入力" className={`${panel('manual')} min-h-0 flex-1 flex-col overflow-y-auto`}>
@@ -101,7 +110,7 @@ export const RegisterPage = () => {
             </>
           ) : (
             <div className="flex min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 sm:py-8">
-              <div className="m-auto w-full max-w-md space-y-6">
+              <div className="my-auto w-full space-y-6">
                 <CsvFilePicker csv={csv} />
                 <CsvPresetManager csv={csv} />
               </div>

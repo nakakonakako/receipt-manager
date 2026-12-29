@@ -77,6 +77,7 @@ export const ManualRegister: React.FC<{ showIntro?: boolean }> = ({ showIntro = 
         embedded={!showIntro}
         onSave={handleSave}
         onCancel={handleCancel}
+        cancelLabel="入力を消す"
       />
       <ConfirmDialog
         isOpen={isClearConfirmOpen}

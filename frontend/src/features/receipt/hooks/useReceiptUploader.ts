@@ -608,7 +608,7 @@ export const useReceiptUploader = () => {
       setEditingStateWithCache(nextEditingState)
     }
     announceReviewResult(
-      { tone: 'success', title: 'スキップしました' },
+      { tone: 'success', title: '登録しませんでした' },
       requestContext
     )
   }
@@ -625,6 +625,7 @@ export const useReceiptUploader = () => {
     tasks,
     editingState,
     reviewNotice,
+    clearReviewNotice: () => setReviewNotice(null),
     isCombineMode,
     setIsCombineMode,
     cameraDraftTaskId,

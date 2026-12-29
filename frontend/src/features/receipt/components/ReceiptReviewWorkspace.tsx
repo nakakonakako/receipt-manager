@@ -12,6 +12,7 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
   onCancel,
   variant = 'modal',
   initialTab = 'edit',
+  onNoticeDone,
 }) => {
   const isInline = variant === 'inline'
   const [activeTab, setActiveTab] = useState<'edit' | 'image'>(initialTab)
@@ -41,6 +42,7 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
         <div
           key={notice.id}
           role="status"
+          onAnimationEnd={onNoticeDone}
           className="rm-review-done pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6"
         >
           <div className="flex max-w-xs flex-col items-center gap-2 rounded-2xl bg-[var(--rm-surface)] px-8 py-6 text-center shadow-[var(--rm-shadow-popover)]">
@@ -97,7 +99,8 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
             </span>
             <button
               onClick={handleCancel}
-              aria-label="確認画面を閉じる"
+              aria-label="このレシートを登録しない"
+              title="登録しない"
               className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--rm-surface-muted)] text-[var(--rm-text-secondary)] transition-colors hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
             >
               <X aria-hidden="true" className="h-6 w-6" />
@@ -152,6 +155,7 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
               embedded
               onSave={handleSave}
               onCancel={handleCancel}
+              cancelLabel="登録しない"
             />
           </div>
         </div>

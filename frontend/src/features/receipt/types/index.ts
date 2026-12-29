@@ -24,6 +24,8 @@ export interface ReceiptEditorProps {
   mode?: 'manual' | 'ocr'
   /** 見出しのあるパネルに埋め込むとき true。枠と見出しを省き、保存ボタンを下に固定する */
   embedded?: boolean
+  /** 保存しない側のボタンの文言 */
+  cancelLabel?: string
   onSave: (data: Receipt) => void
   onCancel: () => void
 }
@@ -56,6 +58,8 @@ export interface ReceiptReviewWorkspaceProps {
   variant?: 'modal' | 'inline'
   /** 開いたときに表示するタブ（スマホとPCの右側） */
   initialTab?: 'edit' | 'image'
+  /** 保存・登録しなかった旨の表示が終わったとき。消さないと、タブを戻したときに表示がやり直される */
+  onNoticeDone?: () => void
 }
 
 export interface ReceiptViewerProps {

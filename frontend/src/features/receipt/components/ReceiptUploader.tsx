@@ -7,15 +7,16 @@ import { useReceiptUploader } from '../hooks/useReceiptUploader'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 
 interface ReceiptUploaderProps {
-  /** 確認待ちのレシート件数が変わったとき（登録画面のタブに出す） */
-  onPendingCountChange?: (count: number) => void
+  /** レシートの件数が変わったとき（登録画面のタブの件数と、カードの幅に使う） */
+  onStatusChange?: (status: { pending: number; total: number }) => void
 }
 
-export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onPendingCountChange }) => {
+export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange }) => {
   const {
     tasks,
     editingState,
     reviewNotice,
+    clearReviewNotice,
     isCombineMode,
     setIsCombineMode,
     cameraDraftTaskId,
@@ -69,12 +70,13 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onPendingCount
         onCancel={handleSkipCurrent}
         variant={isWide ? 'inline' : 'modal'}
         initialTab={reviewInitialTab}
+        onNoticeDone={clearReviewNotice}
       />
     ) : null
 
   const pendingCount = tasks.filter((t) => t.status === 'success').length
-  const reportPending = useEffectEvent((count: number) => onPendingCountChange?.(count))
-  useEffect(() => reportPending(pendingCount), [pendingCount])
+  const reportStatus = useEffectEvent((pending: number, total: number) => onStatusChange?.({ pending, total }))
+  useEffect(() => reportStatus(pendingCount, tasks.length), [pendingCount, tasks.length])
 
   // PCでは、確認待ちのレシートがあれば右側に自動で開く（スマホは全面表示なので開かない）
   const firstPendingId = tasks.find((t) => t.status === 'success' && t.results.length > 0)?.id

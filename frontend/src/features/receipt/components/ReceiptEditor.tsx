@@ -28,6 +28,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
   initialData,
   mode = 'ocr',
   embedded = false,
+  cancelLabel = 'キャンセル',
   onSave,
   onCancel,
 }) => {
@@ -241,7 +242,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
         }
       >
         <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>
-          キャンセル
+          {cancelLabel}
         </Button>
         <Button
           variant="primary"
