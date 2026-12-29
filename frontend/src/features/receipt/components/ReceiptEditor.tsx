@@ -130,25 +130,27 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
 
       <div className="w-full max-w-3xl pr-7 sm:pr-11">
         {/* 日付と支払い方法は内容の長さが決まっているので、必要な幅だけにする。
-            スマホでは支払い方法を選択肢の長さに合わせ、残りを日付にして横に並べる */}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-4">
-          <label className="min-w-0 sm:w-44">
-            <span className={fieldLabel}>購入日</span>
-            <DateInput wrapClassName="px-2 sm:px-3" value={date} onChange={(e) => setDate(e.target.value)} className="w-full" />
-          </label>
-          <label className="sm:w-36">
-            <span className={fieldLabel}>支払い方法</span>
-            <select
-              value={paymentMethod}
-              onChange={(e) => setPaymentMethod(e.target.value)}
-              className="rm-field h-11 w-full px-2 sm:h-10 sm:px-3"
-            >
-              <option value="unknown">不明</option>
-              <option value="cash">現金</option>
-              <option value="cashless">キャッシュレス</option>
-            </select>
-          </label>
-          <label className="col-span-2 min-w-0 sm:flex-1 sm:basis-56">
+            スマホでは日付を日付の長さに抑え、残りを支払い方法にして横に並べる */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-x-4">
+          <div className="flex gap-2 sm:contents">
+            <label className="min-w-0 shrink grow-0 basis-[8.5rem] sm:w-44 sm:basis-auto">
+              <span className={fieldLabel}>購入日</span>
+              <DateInput wrapClassName="px-2 sm:px-3" value={date} onChange={(e) => setDate(e.target.value)} className="w-full" />
+            </label>
+            <label className="flex-[1_0_auto] sm:w-36 sm:flex-none">
+              <span className={fieldLabel}>支払い方法</span>
+              <select
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
+                className="rm-field h-11 w-full px-2 sm:h-10 sm:px-3"
+              >
+                <option value="unknown">不明</option>
+                <option value="cash">現金</option>
+                <option value="cashless">キャッシュレス</option>
+              </select>
+            </label>
+          </div>
+          <label className="min-w-0 sm:flex-1 sm:basis-56">
             <span className={fieldLabel}>
               店舗名 <span className="ml-1 text-xs text-[var(--rm-danger)]">必須</span>
             </span>
