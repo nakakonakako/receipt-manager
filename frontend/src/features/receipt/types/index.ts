@@ -54,6 +54,8 @@ export interface ReceiptReviewWorkspaceProps {
   onCancel: () => void
   /** modal: 画面全体に重ねる（スマホ）。inline: 登録画面の右側に置く（PC） */
   variant?: 'modal' | 'inline'
+  /** 開いたときに表示するタブ（スマホとPCの右側） */
+  initialTab?: 'edit' | 'image'
 }
 
 export interface ReceiptViewerProps {

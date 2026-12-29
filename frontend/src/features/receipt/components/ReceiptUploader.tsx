@@ -1,6 +1,7 @@
-import { Camera, FolderOpen } from 'lucide-react'
+import { Camera, CircleAlert, FolderOpen, LoaderCircle, X } from 'lucide-react'
 import React, { useState } from 'react'
 import { InPageCamera } from './InPageCamera'
+import { ReceiptViewer } from './ReceiptViewer'
 import { ReceiptReviewWorkspace } from './ReceiptReviewWorkspace'
 import { useReceiptUploader } from '../hooks/useReceiptUploader'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
@@ -33,6 +34,22 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, s
   } = useReceiptUploader()
 
   const [isInPageCameraOpen, setIsInPageCameraOpen] = useState(false)
+  const [reviewInitialTab, setReviewInitialTab] = useState<'edit' | 'image'>('edit')
+  // 解析前・失敗したレシートの画像だけを見るとき
+  const [imagePreviewTaskId, setImagePreviewTaskId] = useState<string | null>(null)
+  const imagePreviewTask = tasks.find((t) => t.id === imagePreviewTaskId)
+  const openTaskImage = (taskId: string, status: string) => {
+    if (status === 'success') {
+      setReviewInitialTab('image')
+      handleStartEdit(taskId)
+    } else {
+      setImagePreviewTaskId(taskId)
+    }
+  }
+  const startReview = (taskId: string) => {
+    setReviewInitialTab('edit')
+    handleStartEdit(taskId)
+  }
   // PCでは左に取り込み、右に確認画面を並べる。スマホは確認画面を全面に重ねる
   const isWide = useMediaQuery('(min-width: 1024px)')
   const hasFailedTask = tasks.some((task) => task.status === 'error')
@@ -53,6 +70,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, s
         onSave={handleSaveCurrent}
         onCancel={handleSkipCurrent}
         variant={isWide ? 'inline' : 'modal'}
+        initialTab={reviewInitialTab}
       />
     ) : null
 
@@ -144,18 +162,23 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, s
             }`}
           >
             <div className="flex items-center flex-1 min-w-0">
-              <div className="relative mr-3 sm:mr-4 shrink-0">
+              <button
+                type="button"
+                onClick={() => openTaskImage(task.id, task.status)}
+                aria-label="レシート画像を見る"
+                className="relative mr-3 sm:mr-4 shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+              >
                 <img
                   src={task.previewUrls[0]}
-                  alt="preview"
-                  className="h-14 w-14 rounded-lg border border-[var(--rm-border-subtle)] object-cover sm:h-16 sm:w-16"
+                  alt=""
+                  className="h-14 w-14 rounded-lg border border-[var(--rm-border-subtle)] object-cover transition-opacity hover:opacity-80 sm:h-16 sm:w-16"
                 />
                 {task.previewUrls.length > 1 && (
                   <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--rm-surface)] bg-[var(--rm-primary)] text-xs font-semibold text-white shadow-sm">
                     {task.previewUrls.length}
                   </span>
                 )}
-              </div>
+              </button>
 
               <div className="flex-1 min-w-0 pr-2">
                 <div className="truncate text-sm font-semibold text-[var(--rm-text-primary)]">
@@ -164,34 +187,23 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, s
                     : task.files[0].name}
                 </div>
 
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {task.status === 'idle' && (
-                    <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-surface-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--rm-text-secondary)]">
-                      {task.id === cameraDraftTaskId ? '撮影中' : '解析待ち'}
-                    </span>
-                  )}
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--rm-text-muted)]">
+                  {task.status === 'idle' && (task.id === cameraDraftTaskId ? '撮影中' : '解析待ち')}
                   {task.status === 'analyzing' && (
-                    <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-primary-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--rm-primary)]">
-                      解析中...
-                    </span>
+                    <>
+                      <LoaderCircle aria-hidden="true" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+                      解析中
+                    </>
                   )}
-                  {task.status === 'success' && (
-                    <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-success-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--rm-success)]">
-                      解析完了 ({task.results.length}枚検出)
-                    </span>
-                  )}
+                  {task.status === 'success' &&
+                    (task.results.length > 1 ? `確認待ち・${task.results.length}件` : '確認待ち')}
                   {task.status === 'error' && (
-                    <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-danger-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--rm-danger)]">
-                      失敗
+                    <span className="flex items-center gap-1 text-[var(--rm-danger)]">
+                      <CircleAlert aria-hidden="true" className="h-3.5 w-3.5" />
+                      読み取れませんでした
                     </span>
                   )}
-                  {import.meta.env.DEV &&
-                    task.analysisDurationMs !== undefined && (
-                      <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-surface-muted)] px-2 py-0.5 text-xs text-[var(--rm-text-muted)]">
-                        {(task.analysisDurationMs / 1000).toFixed(1)}秒
-                      </span>
-                    )}
-                </div>
+                </p>
               </div>
             </div>
 
@@ -207,7 +219,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, s
 
               {task.status === 'success' && (
                 <button
-                  onClick={() => handleStartEdit(task.id)}
+                  onClick={() => startReview(task.id)}
                   className="flex min-h-11 w-full items-center justify-center gap-1 rounded-md bg-[var(--rm-primary)] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:w-auto"
                 >
                   確認・登録
@@ -219,6 +231,33 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ extraInputs, s
       </div>
 
       {extraInputs}
+
+      {imagePreviewTask && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--rm-scrim)] p-4"
+          onClick={() => setImagePreviewTaskId(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="レシート画像"
+            className="relative flex h-[85dvh] w-full max-w-2xl flex-col"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.key === 'Escape' && setImagePreviewTaskId(null)}
+          >
+            <button
+              type="button"
+              onClick={() => setImagePreviewTaskId(null)}
+              aria-label="画像を閉じる"
+              autoFocus
+              className="absolute -top-2 right-0 z-30 flex h-11 w-11 -translate-y-full items-center justify-center rounded-full bg-[var(--rm-surface)] text-[var(--rm-text-secondary)] shadow-[var(--rm-shadow-popover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+            >
+              <X aria-hidden="true" className="h-5 w-5" />
+            </button>
+            <ReceiptViewer urls={imagePreviewTask.previewUrls} />
+          </div>
+        </div>
+      )}
 
       {isInPageCameraOpen && (
         <InPageCamera

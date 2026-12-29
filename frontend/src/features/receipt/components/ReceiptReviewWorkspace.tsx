@@ -11,9 +11,10 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
   onSave,
   onCancel,
   variant = 'modal',
+  initialTab = 'edit',
 }) => {
   const isInline = variant === 'inline'
-  const [activeTab, setActiveTab] = useState<'edit' | 'image'>('edit')
+  const [activeTab, setActiveTab] = useState<'edit' | 'image'>(initialTab)
 
   const currentReceipt = task.results[resultIndex]
   const totalInTask = task.results.length
