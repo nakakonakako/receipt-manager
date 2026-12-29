@@ -1,18 +1,12 @@
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Pencil, Search, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, Pencil, Search, Trash2 } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
+import { BackToTopButton } from '@/components/ui/BackToTopButton'
 import { MonthPicker } from '@/components/MonthPicker'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useHistory } from '../hooks/useHistory'
 import { HistoryDetailPanel } from './HistoryDetailPanel'
 import { HistoryEditModal } from './HistoryEditModal'
-
-const MonthChevron: React.FC<{ direction: 'left' | 'right' }> = ({
-  direction,
-}) => {
-  const Icon = direction === 'left' ? ChevronLeft : ChevronRight
-  return <Icon aria-hidden="true" className="h-5 w-5" />
-}
 
 const HistoryActionIcon: React.FC<{ action: 'edit' | 'delete' }> = ({
   action,
@@ -36,10 +30,7 @@ export const HistoryPage: React.FC = () => {
     currentMonth,
     setCurrentMonth,
     allMonths,
-    currentIndex,
     formattedCurrentMonth,
-    handlePrevMonth,
-    handleNextMonth,
     searchQuery,
     setSearchQuery,
     searchScope,
@@ -91,21 +82,34 @@ export const HistoryPage: React.FC = () => {
     )
   }
 
+  const monthTotal = (
+    <p className="flex flex-col items-center whitespace-nowrap text-xs font-semibold text-[var(--rm-text-secondary)] text-center">
+      {formattedCurrentMonth}の
+      {activeTab === 'receipts' ? 'レシート' : 'カード明細'}合計
+      <span className="rm-amount text-2xl font-bold text-[var(--rm-text-primary)]">
+        {viewStatus === 'ready'
+          ? `¥${(activeTab === 'receipts' ? receiptTotal : csvTotal).toLocaleString()}`
+          : viewStatus === 'error'
+            ? '取得できません'
+            : '読み込み中'}
+      </span>
+    </p>
+  )
+
   return (
     <div className="lg:grid lg:h-[calc(100dvh-3rem)] lg:grid-cols-2 lg:gap-5">
     <div className="rm-card p-4 min-h-[600px] lg:min-h-0 flex flex-col">
       {searchScope === 'current' ? (
-        <p className="flex flex-col text-xs font-semibold text-[var(--rm-text-secondary)] text-center">
-          {formattedCurrentMonth}の
-          {activeTab === 'receipts' ? 'レシート' : 'カード明細'}合計
-          <span className="rm-amount text-2xl font-bold text-[var(--rm-text-primary)]">
-            {viewStatus === 'ready'
-              ? `¥${(activeTab === 'receipts' ? receiptTotal : csvTotal).toLocaleString()}`
-              : viewStatus === 'error'
-                ? '取得できません'
-                : '読み込み中'}
-          </span>
-        </p>
+        isWide ? (
+          monthTotal
+        ) : (
+          <MonthPicker
+            months={allMonths}
+            value={currentMonth}
+            onChange={setCurrentMonth}
+            summary={monthTotal}
+          />
+        )
       ) : (
         <p className="min-h-11 flex items-center justify-center text-sm font-semibold text-[var(--rm-text-secondary)]">
           全期間の検索
@@ -138,8 +142,9 @@ export const HistoryPage: React.FC = () => {
             カード明細
           </button>
         </div>
-        {searchScope === 'current' && (
-          <div className="order-first sm:order-none lg:order-first w-full sm:w-auto lg:w-full mb-3 sm:mb-0 lg:mb-1">
+        {/* スマホの月の移動は合計の行にまとめている */}
+        {isWide && searchScope === 'current' && (
+          <div className="order-first w-full mb-1">
             <MonthPicker
               months={allMonths}
               value={currentMonth}
@@ -398,33 +403,6 @@ export const HistoryPage: React.FC = () => {
           </div>
         )}
       </div>
-
-      {searchScope === 'current' && (
-        <div className="flex lg:hidden items-center justify-between bg-[var(--rm-surface-subtle)] p-2.5 rounded-[var(--rm-radius-panel)] mt-4 border border-[var(--rm-border-subtle)]">
-          <Button
-            variant="secondary"
-            onClick={handlePrevMonth}
-            disabled={currentIndex >= allMonths.length - 1}
-            aria-label="前の月"
-            className="px-3 py-1.5"
-          >
-            <MonthChevron direction="left" />
-          </Button>
-          <span className="text-sm font-semibold text-[var(--rm-text-secondary)]">
-            {formattedCurrentMonth}
-          </span>
-          <Button
-            variant="secondary"
-            onClick={handleNextMonth}
-            disabled={currentIndex <= 0}
-            aria-label="次の月"
-            className="px-3 py-1.5"
-          >
-            <MonthChevron direction="right" />
-          </Button>
-        </div>
-      )}
-
     </div>
 
       {/* PCでは右側に明細を出す。スマホは一覧の行を開いて見る */}
@@ -440,6 +418,8 @@ export const HistoryPage: React.FC = () => {
           onDeleteReceipt={requestDeleteReceipt}
         />
       </aside>
+
+      {!isWide && <BackToTopButton />}
 
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--rm-scrim)] backdrop-blur-sm px-4">

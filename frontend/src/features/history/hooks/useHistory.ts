@@ -172,15 +172,6 @@ export const useHistory = () => {
   const isFetchingMonth = viewStatus === 'loading'
   const clearSearch = () => dispatchSearch({ type: 'clear' })
 
-  const currentIndex = allMonths.indexOf(currentMonth)
-  const handlePrevMonth = () => {
-    if (currentIndex < allMonths.length - 1)
-      setCurrentMonth(allMonths[currentIndex + 1])
-  }
-  const handleNextMonth = () => {
-    if (currentIndex > 0) setCurrentMonth(allMonths[currentIndex - 1])
-  }
-
   const requestDeleteReceipt = (id: string, e: React.MouseEvent) => {
     e.stopPropagation()
     setDeleteTarget({ type: 'receipt', id })
@@ -353,10 +344,7 @@ export const useHistory = () => {
     currentMonth,
     setCurrentMonth,
     allMonths,
-    currentIndex,
     formattedCurrentMonth,
-    handlePrevMonth,
-    handleNextMonth,
     searchQuery,
     setSearchQuery,
     searchScope,
