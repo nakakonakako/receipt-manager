@@ -9,9 +9,11 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 interface ReceiptUploaderProps {
   /** レシートの件数が変わったとき（登録画面のタブの件数と、カードの幅に使う） */
   onStatusChange?: (status: { pending: number; total: number }) => void
+  /** まだレシートがないときの開始画面で、撮影・画像選択の下に並べるほかの登録方法 */
+  otherActions?: React.ReactNode
 }
 
-export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange }) => {
+export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange, otherActions }) => {
   const {
     tasks,
     editingState,
@@ -163,7 +165,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
   // まだレシートがないとき: 撮影と画像選択だけを中央に置く
   if (tasks.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center px-4 py-12">
+      <div className="flex flex-1 flex-col items-center justify-center px-4 py-10">
         <div className="w-full max-w-sm space-y-3">
           <ReceiptText aria-hidden="true" className="mx-auto mb-4 h-10 w-10 text-[var(--rm-text-muted)]" strokeWidth={1.5} />
           <button type="button" onClick={() => setIsInPageCameraOpen(true)} className={`${primaryButton} min-h-14 w-full text-base`}>
@@ -176,6 +178,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
             {imageInput}
           </label>
           <div className="flex justify-center pt-1">{combineToggle}</div>
+          {otherActions}
         </div>
         {shared}
       </div>

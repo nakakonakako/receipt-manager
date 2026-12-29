@@ -1,5 +1,5 @@
-import { X } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronLeft, ListChecks, PencilLine, X } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
 import { ReceiptUploader } from '@/features/receipt/components/ReceiptUploader'
 import { ManualRegister } from '@/features/receipt/components/ManualRegister'
 import {
@@ -9,115 +9,143 @@ import {
 } from '@/features/csv/components/CsvUploader'
 import { useCsvUploader } from '@/features/csv/hooks/useCsvUploader'
 
-type RegisterTab = 'receipt' | 'manual' | 'csv'
+interface FlowHeaderProps {
+  title: string
+  onBack: () => void
+  backLabel: string
+  icon: 'back' | 'close'
+}
 
-const TABS: { key: RegisterTab; label: string }[] = [
-  { key: 'receipt', label: '撮影・画像' },
-  { key: 'manual', label: '手動入力' },
-  { key: 'csv', label: 'CSV' },
-]
+/** 手動入力・CSVの取り込み中の見出し。戻ると開始画面に戻る */
+const FlowHeader: React.FC<FlowHeaderProps> = ({ title, onBack, backLabel, icon }) => (
+  <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-[var(--rm-border-subtle)] px-2 sm:px-4">
+    {icon === 'back' && (
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label={backLabel}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+      >
+        <ChevronLeft aria-hidden="true" className="h-5 w-5" />
+      </button>
+    )}
+    <h2 className={`min-w-0 flex-1 text-lg font-bold text-[var(--rm-text-primary)] ${icon === 'close' ? 'pl-2' : ''}`}>
+      {title}
+    </h2>
+    {icon === 'close' && (
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label={backLabel}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+      >
+        <X aria-hidden="true" className="h-5 w-5" />
+      </button>
+    )}
+  </div>
+)
 
-/**
- * 登録画面。レシート・手動入力・CSVをタブで分ける。
- * どのタブも表示したまま隠すだけなので、切り替えても途中の作業は残る。
- */
-export const RegisterPage = () => {
-  const [tab, setTab] = useState<RegisterTab>('receipt')
-  const [receiptStatus, setReceiptStatus] = useState({ pending: 0, total: 0 })
-  const pendingReceipts = receiptStatus.pending
-  const csv = useCsvUploader()
-  const isCsvActive = csv.csvText !== ''
-  const activeIndex = TABS.findIndex((t) => t.key === tab)
-
-  const badge = (key: RegisterTab) => {
-    if (key === 'receipt' && pendingReceipts > 0) return `${pendingReceipts}`
-    if (key === 'csv' && isCsvActive) return '取り込み中'
-    return null
-  }
-  const panel = (key: RegisterTab) => (tab === key ? 'flex' : 'hidden')
-
-  // カードの幅は中身に合わせる。広い一覧や表を出すときだけ横幅と高さいっぱいに使う
-  const isWideWork = (tab === 'receipt' && receiptStatus.total > 0) || (tab === 'csv' && isCsvActive)
-  const cardSize = isWideWork
-    ? 'max-w-[75rem] lg:flex-1'
-    : tab === 'manual'
-      ? 'max-w-3xl'
-      : 'max-w-xl'
+/** 保存済みの抽出ルールの管理（開始画面から開く） */
+const PresetsDialog: React.FC<{ csv: ReturnType<typeof useCsvUploader>; onClose: () => void }> = ({ csv, onClose }) => {
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [onClose])
 
   return (
-    <div className="flex min-w-0 flex-col items-center gap-4 lg:h-[calc(100dvh-3rem)]">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--rm-scrim)] p-4" onClick={onClose}>
       <div
-        role="tablist"
-        aria-label="登録のしかた"
-        className="relative grid w-full shrink-0 grid-cols-3 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-1 sm:max-w-md"
+        role="dialog"
+        aria-modal="true"
+        aria-label="保存済みの抽出ルール"
+        className="rm-pop relative max-h-[80dvh] w-full max-w-md overflow-y-auto rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] p-5 shadow-[var(--rm-shadow-popover)]"
+        onClick={(event) => event.stopPropagation()}
       >
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-lg bg-[var(--rm-surface)] shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
-          style={{ transform: `translateX(${activeIndex * 100}%)` }}
-        />
-        {TABS.map(({ key, label }) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => setTab(key)}
-            className={`relative flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
-              tab === key ? 'text-[var(--rm-primary)]' : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)]'
-            }`}
-          >
-            {label}
-            {badge(key) && (
-              <span className="rm-amount rounded-full bg-[var(--rm-primary)] px-1.5 text-xs leading-5 text-white">
-                {badge(key)}
-              </span>
-            )}
-          </button>
-        ))}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="閉じる"
+          className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-md text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-[var(--rm-focus)]"
+        >
+          <X aria-hidden="true" className="h-5 w-5" />
+        </button>
+        <CsvPresetManager csv={csv} />
       </div>
+    </div>
+  )
+}
 
+/**
+ * 登録画面。開始画面で登録の方法（撮影・画像選択／手動入力／CSV）を選び、
+ * 選んだ作業の画面に移る。作業を終えるか戻ると開始画面に戻る。
+ */
+export const RegisterPage = () => {
+  const csv = useCsvUploader()
+  const [isManual, setIsManual] = useState(false)
+  const [isPresetsOpen, setIsPresetsOpen] = useState(false)
+  const [receiptTotal, setReceiptTotal] = useState(0)
+
+  const flow = csv.csvText !== '' ? 'csv' : isManual ? 'manual' : receiptTotal > 0 ? 'receipt' : 'start'
+  // カードの幅は中身に合わせる。一覧や表を並べる作業だけ横幅と高さいっぱいに使う
+  const cardSize =
+    flow === 'receipt' || flow === 'csv' ? 'max-w-[75rem] lg:flex-1' : flow === 'manual' ? 'max-w-3xl' : 'max-w-xl'
+
+  const otherActions = (
+    <div className="space-y-3 border-t border-[var(--rm-border-subtle)] pt-5">
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => setIsManual(true)}
+          className="flex min-h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2 font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+        >
+          <PencilLine aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-secondary)]" />
+          手動で入力
+        </button>
+        <CsvFilePicker csv={csv} />
+      </div>
+      {csv.presets.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setIsPresetsOpen(true)}
+          className="mx-auto flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm text-[var(--rm-text-secondary)] hover:text-[var(--rm-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+        >
+          <ListChecks aria-hidden="true" className="h-4 w-4" />
+          保存済みの抽出ルール（{csv.presets.length}件）
+        </button>
+      )}
+    </div>
+  )
+
+  return (
+    <div className="flex min-w-0 flex-col items-center lg:h-[calc(100dvh-3rem)]">
       <div className={`rm-card flex min-h-0 w-full min-w-0 flex-col overflow-hidden ${cardSize}`}>
-        <div role="tabpanel" aria-label="撮影・画像" className={`${panel('receipt')} min-h-0 flex-1 flex-col`}>
-          <ReceiptUploader onStatusChange={setReceiptStatus} />
-        </div>
+        {flow === 'csv' && (
+          <>
+            <FlowHeader title="CSVの取り込み" onBack={csv.handleReset} backLabel="CSVの取り込みをやめる" icon="close" />
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+              <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-6">
+                <CsvWorkspace csv={csv} />
+              </div>
+            </div>
+          </>
+        )}
 
-        <div role="tabpanel" aria-label="手動入力" className={`${panel('manual')} min-h-0 flex-1 flex-col overflow-y-auto`}>
-          <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-6">
-            <ManualRegister showIntro={false} />
+        {/* 入力の途中で戻っても内容が消えないよう、手動入力は隠すだけにする */}
+        <div className={`${flow === 'manual' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col`}>
+          <FlowHeader title="手動で入力" onBack={() => setIsManual(false)} backLabel="登録方法の選択に戻る" icon="back" />
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <div className="flex flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-6">
+              <ManualRegister showIntro={false} />
+            </div>
           </div>
         </div>
 
-        <div role="tabpanel" aria-label="CSV" className={`${panel('csv')} min-h-0 flex-1 flex-col`}>
-          {isCsvActive ? (
-            <>
-              <div className="flex min-h-14 shrink-0 items-center gap-3 border-b border-[var(--rm-border-subtle)] px-4 sm:px-6">
-                <h2 className="min-w-0 flex-1 text-lg font-bold text-[var(--rm-text-primary)]">CSVの取り込み</h2>
-                <button
-                  type="button"
-                  onClick={csv.handleReset}
-                  aria-label="CSVの取り込みをやめる"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-                >
-                  <X aria-hidden="true" className="h-5 w-5" />
-                </button>
-              </div>
-              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-6">
-                  <CsvWorkspace csv={csv} />
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="flex min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 sm:py-8">
-              <div className="my-auto w-full space-y-6">
-                <CsvFilePicker csv={csv} />
-                <CsvPresetManager csv={csv} />
-              </div>
-            </div>
-          )}
-        </div>
+        {(flow === 'start' || flow === 'receipt') && (
+          <ReceiptUploader onStatusChange={({ total }) => setReceiptTotal(total)} otherActions={otherActions} />
+        )}
       </div>
+      {isPresetsOpen && <PresetsDialog csv={csv} onClose={() => setIsPresetsOpen(false)} />}
     </div>
   )
 }

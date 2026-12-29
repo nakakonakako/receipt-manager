@@ -23,10 +23,10 @@ export const CsvFilePicker: React.FC<CsvPartProps & { className?: string }> = ({
   const { fileInputRef, handleFileChange } = csv
   return (
   <label
-    className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 text-left transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${className}`}
+    className={`flex min-h-12 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2 font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${className}`}
   >
-    <FileSpreadsheet aria-hidden="true" className="h-6 w-6 shrink-0 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
-    <span className="font-semibold text-[var(--rm-text-primary)]">CSVを読み込む</span>
+    <FileSpreadsheet aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--rm-text-secondary)]" />
+    CSVを読み込む
     <input
       type="file"
       accept=".csv,text/csv"

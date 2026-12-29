@@ -22,13 +22,7 @@ const isBusy = () => {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
-      {/* 画面上部の切り替えやヘッダーと重ならないよう下に出す。スマホは下部タブバーの上 */}
-      <Toaster
-        position="bottom-center"
-        richColors
-        offset={{ bottom: 24 }}
-        mobileOffset={{ bottom: 'calc(4.5rem + env(safe-area-inset-bottom))' }}
-      />
+      <Toaster position="top-right" richColors />
       <App />
       <AppUpdatePrompt isBusy={isBusy} />
     </AuthProvider>
