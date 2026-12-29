@@ -38,28 +38,6 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
           : 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-center items-center p-0 sm:p-6'
       }
     >
-      {notice?.tone === 'success' && (
-        <div
-          key={notice.id}
-          role="status"
-          onAnimationEnd={onNoticeDone}
-          className="rm-review-done pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6"
-        >
-          <div className="flex max-w-xs flex-col items-center gap-2 rounded-2xl bg-[var(--rm-surface)] px-8 py-6 text-center shadow-[var(--rm-shadow-popover)]">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--rm-success)] text-white">
-              <Check aria-hidden="true" className="h-8 w-8" strokeWidth={2.5} />
-            </span>
-            <span className="text-base font-bold text-[var(--rm-text-primary)]">
-              {notice.title}
-            </span>
-            {notice.detail && (
-              <span className="line-clamp-2 break-all text-sm text-[var(--rm-text-muted)]">
-                {notice.detail}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
       <div
         className={
           isInline
@@ -79,6 +57,18 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
                 className="mt-0.5 line-clamp-2 text-xs font-semibold text-[var(--rm-danger)] sm:text-sm"
               >
                 {notice.title}
+              </span>
+            ) : notice ? (
+              // 次のレシートに重ならないよう、ファイル名の行を少しの間だけ置き換える
+              <span
+                key={notice.id}
+                role="status"
+                onAnimationEnd={onNoticeDone}
+                className="rm-review-done mt-0.5 flex min-w-0 items-center gap-1 text-xs font-semibold text-[var(--rm-success)] sm:text-sm"
+              >
+                <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                <span className="shrink-0">{notice.title}</span>
+                {notice.detail && <span className="min-w-0 truncate font-normal">{notice.detail}</span>}
               </span>
             ) : (
               <span className="mt-0.5 truncate text-xs text-[var(--rm-text-muted)] sm:text-sm">
