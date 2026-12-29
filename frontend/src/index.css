@@ -28,6 +28,13 @@
   --rm-primary-hover: #173f75;
   --rm-primary-strong: #143766;
   --rm-primary-subtle: #e8eff8;
+  /* 登録の開始画面で3つの登録方法を見分ける色。見出しのアイコンと枠の上端だけに使い、ボタンは紺のまま */
+  --rm-method-receipt: #1d4f91;
+  --rm-method-receipt-subtle: #e8eef7;
+  --rm-method-manual: #4a525c;
+  --rm-method-manual-subtle: #eceff2;
+  --rm-method-statement: #0f6466;
+  --rm-method-statement-subtle: #e2f0f0;
   --rm-primary-border: #b8c9e2;
   --rm-focus: #1d4f91;
 
@@ -163,6 +170,31 @@ input[type='date'].rm-date-input {
   outline: none;
 }
 
+/* 幅の狭い画面では日付が切れないようアイコンを透明にして欄全体に重ね、どこを押しても開くようにする */
+@media (max-width: 639px) {
+  input[type='date'].rm-date-input {
+    position: relative;
+    /* iOS Safari は標準の見た目のままだと、指定した幅より広がり、日付の左右に独自の余白が付く */
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  input[type='date'].rm-date-input::-webkit-date-and-time-value {
+    margin: 0;
+    text-align: left;
+  }
+
+  input[type='date'].rm-date-input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+  }
+}
+
 /* Brief white flash confirming the in-page camera shutter. */
 @keyframes rm-camera-flash {
   from {
@@ -184,32 +216,30 @@ input[type='date'].rm-date-input {
   }
 }
 
-/* Save/skip confirmation over the review screen; fades out on its own. */
+/* 「保存しました！」「読み取りました」。その場に出て、少しして自然に消える */
 @keyframes rm-review-done {
   0% {
     opacity: 0;
-    transform: scale(0.96);
+    transform: translateY(8px);
   }
-  12%,
-  70% {
+  8%,
+  85% {
     opacity: 1;
-    transform: scale(1);
+    transform: none;
   }
   100% {
     opacity: 0;
-    transform: scale(1);
   }
 }
 
 .rm-review-done {
-  opacity: 0;
-  animation: rm-review-done 1400ms ease-out;
+  animation: rm-review-done 2000ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   @keyframes rm-review-done {
     0%,
-    80% {
+    85% {
       opacity: 1;
     }
     100% {

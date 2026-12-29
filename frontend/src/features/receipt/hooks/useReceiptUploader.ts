@@ -1,4 +1,4 @@
-import React, { useState, useSyncExternalStore } from 'react'
+import React, { useEffect, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { useApiConfig } from '@/hooks/useApiConfig'
 import { useAuth } from '@/contexts/AuthContext'
@@ -23,7 +23,12 @@ const sameEditingState = (
   right: ReceiptUploaderEditingState
 ) => left?.taskId === right?.taskId && left?.resultIndex === right?.resultIndex
 
-export const useReceiptUploader = () => {
+// 登録画面を開いているか。開いていれば読み取りの結果を画像の上に出し、
+// ほかの画面にいるときだけ通知で知らせる
+let mountedUploaderCount = 0
+
+/** onSaved: レシートを1件保存できたとき */
+export const useReceiptUploader = (onSaved?: () => void) => {
   const { getHeaders } = useApiConfig()
   const { session } = useAuth()
   const ownerUserId = session?.user.id ?? null
@@ -41,6 +46,13 @@ export const useReceiptUploader = () => {
     ? receiptUploaderStateCache.getRequestContext(ownerUserId)
     : null
 
+  useEffect(() => {
+    mountedUploaderCount += 1
+    return () => {
+      mountedUploaderCount -= 1
+    }
+  }, [])
+
   // Shown inside the review screen instead of a toast, which would cover its
   // header and tabs.
   const [reviewNotice, setReviewNotice] = useState<ReviewNotice | null>(null)
@@ -56,6 +68,7 @@ export const useReceiptUploader = () => {
     if (isReviewOpen(context)) {
       setReviewNotice((previous) => ({
         ...notice,
+        title: notice.tone === 'success' ? `${notice.title}！` : notice.title,
         id: (previous?.id ?? 0) + 1,
       }))
       return
@@ -63,6 +76,7 @@ export const useReceiptUploader = () => {
     setReviewNotice(null)
     const text = notice.detail ? `${notice.detail} を${notice.title}` : notice.title
     if (notice.tone === 'success') toast.success(text)
+    else if (notice.tone === 'skipped') toast(text)
     else toast.error(text)
   }
 
@@ -190,8 +204,8 @@ export const useReceiptUploader = () => {
       const analysisDurationMs = performance.now() - analysisStartedAt
 
       if (!data || !data.receipts || data.receipts.length === 0) {
-        alert(
-          '画像からレシートを読み取れませんでした。別の画像でお試しください。'
+        toast.error(
+          '画像からレシートを読み取れませんでした。明るい場所で撮り直すか、別の画像でお試しください。'
         )
         updateTasks(
           (previous) =>
@@ -205,6 +219,7 @@ export const useReceiptUploader = () => {
         return
       }
 
+      const isUploaderMounted = mountedUploaderCount > 0
       const didUpdate = updateTasks(
         (previous) =>
           previous.map((task) =>
@@ -213,14 +228,15 @@ export const useReceiptUploader = () => {
                   ...task,
                   status: 'success',
                   results: data.receipts,
+                  isJustRead: isUploaderMounted,
                   analysisDurationMs,
                 }
               : task
           ),
         context
       )
-      if (didUpdate && !isReviewOpen(context)) {
-        toast.success(`${data.receipts.length}枚のレシートを検出しました！`)
+      if (didUpdate && !isUploaderMounted) {
+        toast.success(`${data.receipts.length}件のレシートを読み取りました`)
       }
     } catch (error) {
       if (!receiptUploaderStateCache.isCurrent(context)) return
@@ -258,7 +274,7 @@ export const useReceiptUploader = () => {
         toast.error(
           failure.kind === 'rate_limit' || failure.kind === 'unavailable'
             ? failure.message
-            : 'レシートの解析中にエラーが発生しました。もう一度お試しください。'
+            : 'レシートを読み取れませんでした。もう一度お試しください。'
         )
       }
     }
@@ -356,7 +372,7 @@ export const useReceiptUploader = () => {
     if (!draftTask) return
     enqueueTasks([draftTask.id], context)
     toast.success(
-      `${draftTask.files.length}枚の画像を1件のレシートとして解析します`
+      `${draftTask.files.length}枚の画像を1件のレシートとして読み取ります`
     )
   }
 
@@ -532,6 +548,7 @@ export const useReceiptUploader = () => {
       }
 
       await saveTransaction(data, headers)
+      onSaved?.()
       if (!receiptUploaderStateCache.isCurrent(context)) return
 
       const currentAfterSave = receiptUploaderStateCache.getSnapshot()
@@ -608,10 +625,15 @@ export const useReceiptUploader = () => {
       setEditingStateWithCache(nextEditingState)
     }
     announceReviewResult(
-      { tone: 'success', title: 'スキップしました' },
+      { tone: 'skipped', title: '登録しませんでした' },
       requestContext
     )
   }
+
+  const clearJustRead = (taskId: string) =>
+    updateTasks((previous) =>
+      previous.map((task) => (task.id === taskId ? { ...task, isJustRead: false } : task))
+    )
 
   const handleDeleteTask = (taskId: string) => {
     if (!requestContext) return
@@ -625,6 +647,7 @@ export const useReceiptUploader = () => {
     tasks,
     editingState,
     reviewNotice,
+    clearReviewNotice: () => setReviewNotice(null),
     isCombineMode,
     setIsCombineMode,
     cameraDraftTaskId,
@@ -634,6 +657,7 @@ export const useReceiptUploader = () => {
     handleSaveCurrent,
     handleSkipCurrent,
     handleDeleteTask,
+    clearJustRead,
     pendingCapturePreviewUrl: ownedSnapshot?.cameraPreviewUrls[0] ?? null,
     addCapturedFile,
     handleRetakeCamera,

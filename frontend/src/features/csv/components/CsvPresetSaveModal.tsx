@@ -25,18 +25,23 @@ export const CsvPresetSaveModal: React.FC<CsvPresetSaveModalProps> = ({
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-center items-center p-4">
-      <div className="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full animate-in fade-in zoom-in duration-200">
-        <h2 className="text-xl font-bold text-[var(--rm-text-primary)] mb-2">
-          解析ルールの保存
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--rm-scrim)] p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="preset-save-title"
+        className="rm-pop w-full max-w-md rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] p-6 shadow-[var(--rm-shadow-popover)]"
+      >
+        <h2 id="preset-save-title" className="mb-2 text-lg font-bold text-[var(--rm-text-primary)]">
+          明細の形式を保存
         </h2>
         <p className="text-sm text-[var(--rm-text-secondary)] mb-6">
-          保存することで同じフォーマットのCSVを次回から瞬時に読み込めるようになります！
+          保存すると、次から同じ形式のCSVをAIを使わずに読み込めます。
         </p>
 
         <div className="mb-6">
           <label className="block text-sm font-bold text-[var(--rm-text-secondary)] mb-2">
-            プリセットの名前{' '}
+            形式の名前{' '}
             <span className="text-[var(--rm-danger)] text-xs ml-1">必須</span>
           </label>
           <Input
@@ -69,7 +74,7 @@ export const CsvPresetSaveModal: React.FC<CsvPresetSaveModalProps> = ({
             disabled={!presetName.trim()}
             className="w-full sm:w-auto"
           >
-            ルールを保存して完了
+            保存する
           </Button>
         </div>
       </div>

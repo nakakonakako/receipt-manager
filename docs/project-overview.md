@@ -93,7 +93,7 @@ Supabase（Auth + Postgres + RLS）
 
 | タブ | ラベル | ステータス | 概要 |
 |------|--------|------------|------|
-| `register` | 登録 | 現行 | レシート撮影 / 手動入力 / CSV 読込 |
+| `register` | 登録 | 現行 | 開始画面で撮影・画像／手動入力／CSVを選び、それぞれの作業画面に移る |
 | `history` | 履歴・管理 | 現行・強化予定 | 月次履歴、編集・削除、店舗・商品・タグ検索 |
 | `chat` | AIチャット | 現行 | 家計データへの自然言語 Q&A |
 | `dashboard` | 統計 | 現行 | 月次のカテゴリ別内訳と店・支払い先別の合計 |
@@ -106,7 +106,7 @@ Supabase（Auth + Postgres + RLS）
 | CSV | `frontend/src/features/csv/` | 現行 | CSV → 列マッピング（Gemini またはプリセット）→ 月ごとの `/save_csv`。1ファイルはヘッダーを含む論理行20,000行、20MiBまで。日付範囲の制限はなく、複数年を含められる |
 | 履歴 | `frontend/src/features/history/` | 現行・強化予定 | 年別の月選択、月別合計、明細編集削除、入力に応じた全期間検索。上部操作の配置は [履歴ツールバー仕様](./spec-history-toolbar-compact.md)。分類フィルタは [planned-history-category-filter.md](./planned-history-category-filter.md) |
 | AIチャット | `frontend/src/features/search/` | 現行 | `/search` + `chat_messages` 履歴 |
-| ダッシュボード | `frontend/src/features/dashboard/` | 現行 | `main_category` 集計と店・支払い先別の合計（上位10件とその他）を金額の多い順の横棒で表示。CSV は「キャッシュレス（未分類）」扱い |
+| ダッシュボード | `frontend/src/features/dashboard/` | 現行 | `main_category` 集計と店・支払い先別の合計（上位10件とその他）を金額の多い順の横棒で表示。CSV は「カード明細（未分類）」扱い |
 
 ### 4.3 バックエンド API（`backend/app/main.py`）
 
@@ -398,6 +398,7 @@ receipt-manager/
 | 日付 | 内容 |
 |------|------|
 | 2026-12-29 | Supabase Freeプランの停止を防ぐ `scripts/supabase-keepalive.sh` を追加し、本番deployでVPSへ配置 |
+| 2026-11-30 | 登録画面を、開始画面で方法を選んで各作業画面に移る形に整理。CSV（カード明細）の呼び名を統一し、「抽出ルール」を「明細の形式」に改称。ブラウザ標準のalert/confirmをやめ、通知・画面内のエラー表示・確認ダイアログに置き換え |
 | 2026-11-29 | PCとスマホで画面の枠を分離。PCは左サイドバーと2列表示（履歴の明細、登録の確認画面、統計の店別合計、チャットの絞り込みと過去の質問）、スマホは下部タブバー |
 | 2026-11-29 | 履歴・解析待ち・CSVプリセットの一覧を区切り線の行に変更。統計の円グラフを、金額の多い順の1色の横棒と数値の一覧にまとめ、recharts依存を削除 |
 | 2026-11-29 | DESIGN.mdの色・文字を反映。感熱紙寄りの背景と紺1色の操作色に変え、機能ごとの色分けをやめ、BIZ UDPGothicを適用。入力欄の枠をコントラスト3:1に |

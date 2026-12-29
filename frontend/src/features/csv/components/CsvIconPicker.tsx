@@ -1,6 +1,5 @@
 import React from 'react'
 import { getPresetIcon, PRESET_ICON_OPTIONS } from '../utils/presetIcons'
-import { PresetIcon } from './PresetIcon'
 
 interface CsvIconPickerProps {
   value: string
@@ -14,21 +13,13 @@ export const CsvIconPicker: React.FC<CsvIconPickerProps> = ({
   const selectedLabel = getPresetIcon(value).label
   return (
     <div>
-      <div className="flex items-center gap-3 mb-3">
-        <div className="w-12 h-12 shrink-0 flex items-center justify-center bg-[var(--rm-surface-subtle)] border border-[var(--rm-border-subtle)] rounded-lg text-[var(--rm-text-primary)]">
-          <PresetIcon value={value} size={24} />
-        </div>
-        <span className="text-sm text-[var(--rm-text-muted)] font-medium">
-          {selectedLabel}（下から選んでください）
-        </span>
-      </div>
       <div
         role="radiogroup"
         aria-label="アイコン"
         className="grid grid-cols-6 sm:grid-cols-8 gap-1.5"
       >
         {PRESET_ICON_OPTIONS.map(({ value: option, label, Icon }) => {
-          const isSelected = getPresetIcon(value).label === label
+          const isSelected = selectedLabel === label
           return (
             <button
               key={option}

@@ -27,7 +27,8 @@ export interface CsvPreset {
   id?: string
   user_id?: string
   name: string
-  mapping: CsvMapping | LegacyCsvMapping
+  /** source_header: このルールで読み込んだCSVの見出し行。同じ見出しのCSVでこのルールを自動で選ぶ */
+  mapping: (CsvMapping & { source_header?: string }) | LegacyCsvMapping
   icon?: string
   last_used_at?: string | null
   created_at?: string
@@ -37,6 +38,8 @@ export interface CsvAnalysisFormProps {
   csvText: string
   presets: CsvPreset[]
   selectedPresetId: string
+  /** 見出し行が一致して自動で選んだ明細の形式 */
+  matchedPresetId: string
   onSelectPreset: (id: string) => void
   isAnalyzing: boolean
   onAnalyze: () => void

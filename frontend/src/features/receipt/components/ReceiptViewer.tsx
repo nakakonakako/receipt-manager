@@ -9,23 +9,26 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({ urls }) => {
   const dragStartRef = useRef({ x: 0, y: 0 })
   const pinchRef = useRef({ distance: 1, scale: 1, x: 0, y: 0, cx: 0, cy: 0 })
   const containerRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
 
   const getConstrainedTransform = (x: number, y: number, scale: number) => {
     const rect = containerRef.current?.getBoundingClientRect()
-    if (!rect) return { x, y, scale }
+    const content = contentRef.current
+    if (!rect || !content) return { x, y, scale }
 
-    const paddingX = rect.width * 0.5
-    const paddingY = rect.height * 0.5
-
-    const minX = -rect.width * scale + paddingX
-    const maxX = paddingX
-    const minY = -rect.height * scale + paddingY
-    const maxY = paddingY
+    // 画像（周りの余白を含む）の端が表示枠の端を越えて離れないようにする。
+    // 枠より大きいときは端まで動かせ、小さいときは枠の中に収める。
+    const clamp = (value: number, frame: number, size: number) => {
+      const scaled = size * scale
+      const min = Math.min(0, frame - scaled)
+      const max = Math.max(0, frame - scaled)
+      return Math.min(Math.max(value, min), max)
+    }
 
     return {
       scale,
-      x: Math.min(Math.max(x, minX), maxX),
-      y: Math.min(Math.max(y, minY), maxY),
+      x: clamp(x, rect.width, content.offsetWidth),
+      y: clamp(y, rect.height, content.offsetHeight),
     }
   }
 
@@ -181,11 +184,12 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({ urls }) => {
         onTouchEnd={handleTouchEnd}
       >
         <div
+          ref={contentRef}
           style={{
             transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
             transformOrigin: '0 0',
           }}
-          className="absolute top-0 left-0 flex flex-col items-center p-4 gap-2 origin-top-left"
+          className="absolute top-0 left-0 flex w-full flex-col items-center p-4 gap-4 origin-top-left"
         >
           {urls.map((url, index) => (
             <img

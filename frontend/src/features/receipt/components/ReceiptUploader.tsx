@@ -1,16 +1,23 @@
-import { Camera, FolderOpen } from 'lucide-react'
-import React, { useState } from 'react'
+import { Camera, Check, ChevronRight, CircleAlert, FolderOpen, LoaderCircle, X } from 'lucide-react'
+import React, { useEffect, useEffectEvent, useState } from 'react'
 import { InPageCamera } from './InPageCamera'
-import { ManualRegister } from './ManualRegister'
+import { ReceiptViewer } from './ReceiptViewer'
 import { ReceiptReviewWorkspace } from './ReceiptReviewWorkspace'
 import { useReceiptUploader } from '../hooks/useReceiptUploader'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 
-export const ReceiptUploader: React.FC = () => {
+interface ReceiptUploaderProps {
+  /** レシートの件数が変わったとき（登録画面のタブの件数と、カードの幅に使う） */
+  onStatusChange?: (status: { pending: number; total: number }) => void
+  onSaved?: () => void
+}
+
+export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange, onSaved }) => {
   const {
     tasks,
     editingState,
     reviewNotice,
+    clearReviewNotice,
     isCombineMode,
     setIsCombineMode,
     cameraDraftTaskId,
@@ -20,15 +27,35 @@ export const ReceiptUploader: React.FC = () => {
     handleSaveCurrent,
     handleSkipCurrent,
     handleDeleteTask,
+    clearJustRead,
     pendingCapturePreviewUrl,
     addCapturedFile,
     handleRetakeCamera,
     handleFinishCamera,
-  } = useReceiptUploader()
+  } = useReceiptUploader(onSaved)
 
-  const [isInPageCameraOpen, setIsInPageCameraOpen] = useState(false)
   // PCでは左に取り込み、右に確認画面を並べる。スマホは確認画面を全面に重ねる
   const isWide = useMediaQuery('(min-width: 1024px)')
+
+  const [isInPageCameraOpen, setIsInPageCameraOpen] = useState(false)
+  const [reviewInitialTab, setReviewInitialTab] = useState<'edit' | 'image'>('edit')
+  // 解析前・失敗したレシートの画像だけを見るとき
+  const [imagePreviewTaskId, setImagePreviewTaskId] = useState<string | null>(null)
+  const imagePreviewTask = tasks.find((t) => t.id === imagePreviewTaskId)
+  const openTaskImage = (taskId: string, status: string) => {
+    if (status === 'success') {
+      setReviewInitialTab('image')
+      handleStartEdit(taskId)
+    } else {
+      setImagePreviewTaskId(taskId)
+    }
+  }
+  const startReview = (taskId: string) => {
+    setReviewInitialTab('edit')
+    // スマホは一覧が隠れるので、戻ったときに「読み取りました」を出し直さない
+    if (!isWide) clearJustRead(taskId)
+    handleStartEdit(taskId)
+  }
   const hasFailedTask = tasks.some((task) => task.status === 'error')
   const hasStrandedIdleTask =
     !tasks.some((task) => task.status === 'analyzing') &&
@@ -47,178 +74,81 @@ export const ReceiptUploader: React.FC = () => {
         onSave={handleSaveCurrent}
         onCancel={handleSkipCurrent}
         variant={isWide ? 'inline' : 'modal'}
+        initialTab={reviewInitialTab}
+        onNoticeDone={clearReviewNotice}
       />
     ) : null
 
+  const pendingCount = tasks.filter((t) => t.status === 'success').length
+  const reportStatus = useEffectEvent((pending: number, total: number) => onStatusChange?.({ pending, total }))
+  useEffect(() => reportStatus(pendingCount, tasks.length), [pendingCount, tasks.length])
+
+  // PCでは、確認待ちのレシートがあれば右側に自動で開く（スマホは全面表示なので開かない）
+  const firstPendingId = tasks.find((t) => t.status === 'success' && t.results.length > 0)?.id
+  const openFirstPending = useEffectEvent((taskId: string) => startReview(taskId))
+  useEffect(() => {
+    if (isWide && !editingState && firstPendingId) openFirstPending(firstPendingId)
+  }, [isWide, editingState, firstPendingId])
+
   if (review && !isWide) return review
 
-  return (
-    <div
-      className={
-        isWide
-          ? 'grid h-[calc(100dvh-10.5rem)] min-h-[560px] grid-cols-[minmax(0,24rem)_minmax(0,1fr)] gap-6'
-          : ''
-      }
-    >
-    <div
-      className={
-        isWide
-          ? '-mx-1.5 min-h-0 space-y-6 overflow-y-auto px-1.5 py-1.5 -my-1.5'
-          : 'mx-auto max-w-2xl space-y-6 p-1 sm:p-2'
-      }
-    >
-      <h2 className="text-center lg:text-left text-xl font-bold tracking-tight text-[var(--rm-text-primary)] sm:text-2xl">
-        レシート一括登録
-      </h2>
+  const combineToggle = (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-[var(--rm-text-secondary)]">
+      <span className="relative">
+        <input
+          type="checkbox"
+          className="peer sr-only"
+          checked={isCombineMode}
+          onChange={() => setIsCombineMode(!isCombineMode)}
+        />
+        <span
+          className={`block h-6 w-10 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'bg-[var(--rm-primary)]' : 'bg-[var(--rm-border)]'}`}
+        />
+        <span
+          className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${isCombineMode ? 'translate-x-4' : ''}`}
+        />
+      </span>
+      長いレシートを分けて撮る
+    </label>
+  )
 
-      <div className="flex items-center gap-3 rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)] p-3">
-        <label className="flex min-h-11 cursor-pointer items-center">
-          <div className="relative">
-            <input
-              type="checkbox"
-              className="peer sr-only"
-              checked={isCombineMode}
-              onChange={() => setIsCombineMode(!isCombineMode)}
-            />
-            <div
-              className={`block h-7 w-12 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'bg-[var(--rm-primary)]' : 'bg-[var(--rm-border)]'}`}
-            ></div>
-            <div
-              className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${isCombineMode ? 'translate-x-5' : ''}`}
-            ></div>
-          </div>
-          <div className="ml-3 text-sm font-semibold text-[var(--rm-text-secondary)]">
-            複数画像を1枚のレシートとして結合する
-          </div>
-        </label>
-      </div>
+  const imageInput = (
+    <input type="file" multiple accept="image/*" onChange={handleFileChange} className="sr-only" />
+  )
 
-      <div className="flex flex-col sm:flex-row lg:flex-col gap-4">
-        <button
-          onClick={() => setIsInPageCameraOpen(true)}
-          className={`flex min-h-36 lg:min-h-28 flex-1 flex-col items-center justify-center gap-2 rounded-xl border p-5 text-center text-[var(--rm-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
+  const primaryButton =
+    'flex items-center justify-center gap-2 rounded-xl bg-[var(--rm-primary)] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]'
+  const secondaryButton =
+    'flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)]'
+
+  const shared = (
+    <>
+      {imagePreviewTask && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--rm-scrim)] p-4"
+          onClick={() => setImagePreviewTaskId(null)}
         >
-          <Camera aria-hidden="true" className="h-9 w-9" strokeWidth={1.75} />
-          <span className="font-semibold text-[var(--rm-text-primary)]">カメラで撮影</span>
-          <span className="text-xs text-[var(--rm-text-muted)]">
-            {isCombineMode ? '撮影を終えたら1件として解析' : '撮るたびに解析'}
-          </span>
-        </button>
-
-        <label
-          className={`flex min-h-36 lg:min-h-28 flex-1 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-5 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${isCombineMode ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)] hover:bg-[var(--rm-primary-subtle)]' : 'border-[var(--rm-border)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'}`}
-        >
-          <FolderOpen aria-hidden="true" className="h-9 w-9 text-[var(--rm-text-secondary)]" strokeWidth={1.75} />
-          <span className="font-semibold text-[var(--rm-text-primary)]">ファイルを選択</span>
-          <span className="text-xs text-[var(--rm-text-muted)] text-center px-2">
-            JPEG / PNG / WebP・10枚まで・合計12MiB
-          </span>
-          <input
-            type="file"
-            multiple
-            accept="image/*"
-            onChange={handleFileChange}
-            className="sr-only"
-          />
-        </label>
-      </div>
-
-
-      {(hasFailedTask || hasStrandedIdleTask) && (
-        <div className="flex justify-center border-t border-[var(--rm-border-subtle)] pt-4 sm:justify-end">
-          <button
-            onClick={handleRetryPending}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[var(--rm-primary)] px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="レシート画像"
+            className="relative flex h-[85dvh] w-full max-w-2xl flex-col"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.key === 'Escape' && setImagePreviewTaskId(null)}
           >
-            {hasFailedTask ? '失敗した分を再解析' : '解析を開始'}
-          </button>
+            <button
+              type="button"
+              onClick={() => setImagePreviewTaskId(null)}
+              aria-label="画像を閉じる"
+              autoFocus
+              className="absolute -top-2 right-0 z-30 flex h-11 w-11 -translate-y-full items-center justify-center rounded-full bg-[var(--rm-surface)] text-[var(--rm-text-secondary)] shadow-[var(--rm-shadow-popover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+            >
+              <X aria-hidden="true" className="h-5 w-5" />
+            </button>
+            <ReceiptViewer urls={imagePreviewTask.previewUrls} />
+          </div>
         </div>
       )}
-
-      <div className="divide-y divide-[var(--rm-border-subtle)]">
-        {tasks.map((task) => (
-          <div
-            key={task.id}
-            className={`flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:gap-0 ${
-              editingState?.taskId === task.id
-                ? '-mx-2 bg-[var(--rm-primary-subtle)] px-2'
-                : ''
-            }`}
-          >
-            <div className="flex items-center flex-1 min-w-0">
-              <div className="relative mr-3 sm:mr-4 shrink-0">
-                <img
-                  src={task.previewUrls[0]}
-                  alt="preview"
-                  className="h-14 w-14 rounded-lg border border-[var(--rm-border-subtle)] object-cover sm:h-16 sm:w-16"
-                />
-                {task.previewUrls.length > 1 && (
-                  <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--rm-surface)] bg-[var(--rm-primary)] text-xs font-semibold text-white shadow-sm">
-                    {task.previewUrls.length}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex-1 min-w-0 pr-2">
-                <div className="truncate text-sm font-semibold text-[var(--rm-text-primary)]">
-                  {task.files.length > 1
-                    ? `${task.files[0].name} ほか ${task.files.length - 1}件`
-                    : task.files[0].name}
-                </div>
-
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {task.status === 'idle' && (
-                    <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-surface-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--rm-text-secondary)]">
-                      {task.id === cameraDraftTaskId ? '撮影中' : '解析待ち'}
-                    </span>
-                  )}
-                  {task.status === 'analyzing' && (
-                    <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-primary-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--rm-primary)]">
-                      解析中...
-                    </span>
-                  )}
-                  {task.status === 'success' && (
-                    <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-success-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--rm-success)]">
-                      解析完了 ({task.results.length}枚検出)
-                    </span>
-                  )}
-                  {task.status === 'error' && (
-                    <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-danger-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--rm-danger)]">
-                      失敗
-                    </span>
-                  )}
-                  {import.meta.env.DEV &&
-                    task.analysisDurationMs !== undefined && (
-                      <span className="inline-block whitespace-nowrap rounded-md bg-[var(--rm-surface-muted)] px-2 py-0.5 text-xs text-[var(--rm-text-muted)]">
-                        {(task.analysisDurationMs / 1000).toFixed(1)}秒
-                      </span>
-                    )}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex shrink-0 justify-end sm:ml-3">
-              {(task.status === 'idle' || task.status === 'error') && (
-                <button
-                  onClick={() => handleDeleteTask(task.id)}
-                  className="min-h-11 w-full rounded-md bg-[var(--rm-surface-muted)] px-4 py-2 text-center text-sm font-semibold text-[var(--rm-text-secondary)] transition-colors hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:w-auto"
-                >
-                  削除
-                </button>
-              )}
-
-              {task.status === 'success' && (
-                <button
-                  onClick={() => handleStartEdit(task.id)}
-                  className="flex min-h-11 w-full items-center justify-center gap-1 rounded-md bg-[var(--rm-primary)] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:w-auto"
-                >
-                  確認・登録
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
 
       {isInPageCameraOpen && (
         <InPageCamera
@@ -232,26 +162,182 @@ export const ReceiptUploader: React.FC = () => {
           }}
         />
       )}
-    </div>
+    </>
+  )
 
-      {isWide && (
-        <div className="relative min-h-0">
-          {/* 確認するレシートがないときは、右側で手動入力できるようにする */}
-          {review ?? (
-            <div className="flex h-full flex-col overflow-hidden rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)]">
-              <div className="shrink-0 border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-6 py-4">
-                <h3 className="text-lg font-bold text-[var(--rm-text-primary)]">手動で入力</h3>
-                <p className="mt-0.5 text-sm text-[var(--rm-text-muted)]">
-                  撮影しないレシートは、ここで内容を入力して保存できます。撮影したレシートの「確認・登録」を押すと、ここに確認画面を表示します。
-                </p>
-              </div>
-              <div className="min-h-0 flex-1 overflow-y-auto p-4">
-                <ManualRegister showIntro={false} />
-              </div>
-            </div>
-          )}
+  // まだレシートがないとき: 撮影と画像選択だけを並べる（登録画面の「レシート」の枠に入る）
+  if (tasks.length === 0) {
+    return (
+      <div className="space-y-3">
+        <button type="button" onClick={() => setIsInPageCameraOpen(true)} className={`${primaryButton} min-h-14 w-full text-base`}>
+          <Camera aria-hidden="true" className="h-5 w-5" />
+          レシートを撮影
+        </button>
+        <label className={`${secondaryButton} min-h-12 w-full`}>
+          <FolderOpen aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-secondary)]" />
+          レシートの画像を選ぶ
+          {imageInput}
+        </label>
+        <div className="flex justify-center">{combineToggle}</div>
+        {shared}
+      </div>
+    )
+  }
+
+  const queue = (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => setIsInPageCameraOpen(true)} className={`${primaryButton} min-h-11 text-sm`}>
+          <Camera aria-hidden="true" className="h-4 w-4" />
+          撮影
+        </button>
+        <label className={`${secondaryButton} min-h-11 text-sm`}>
+          <FolderOpen aria-hidden="true" className="h-4 w-4 text-[var(--rm-text-secondary)]" />
+          画像を選ぶ
+          {imageInput}
+        </label>
+      </div>
+      {combineToggle}
+      {(hasFailedTask || hasStrandedIdleTask) && (
+        <div className="flex justify-center border-t border-[var(--rm-border-subtle)] pt-4 sm:justify-end">
+          <button
+            onClick={handleRetryPending}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[var(--rm-primary)] px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          >
+            {hasFailedTask ? '失敗した分を読み取り直す' : '読み取りを始める'}
+          </button>
         </div>
       )}
+      {/* 2列のタイル。タイルのどこを押しても、確認待ちなら確認画面、それ以外なら画像を開く */}
+      <ul className="grid grid-cols-2 gap-2">
+        {tasks.map((task) => {
+          const isOpen = editingState?.taskId === task.id
+          // 読み取りが済むまでは画像を薄くし、確認できるものだけをはっきり見せる
+          const isWaiting = task.status === 'analyzing' || (task.status === 'idle' && task.id !== cameraDraftTaskId)
+          const canDelete = task.status === 'idle' || task.status === 'error'
+          const name =
+            task.files.length > 1 ? `${task.files[0].name} ほか${task.files.length - 1}件` : task.files[0].name
+          return (
+            <li
+              key={task.id}
+              className={`group relative overflow-hidden rounded-lg border transition-colors ${
+                isOpen
+                  ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)]'
+                  : 'border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] hover:border-[var(--rm-primary-border)] hover:bg-[var(--rm-surface-subtle)]'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => (task.status === 'success' ? startReview(task.id) : openTaskImage(task.id, task.status))}
+                aria-label={task.status === 'success' ? `${name}を確認する` : `${name}の画像を見る`}
+                aria-current={isOpen ? 'true' : undefined}
+                className="block w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+              >
+                <span
+                  className={`relative block h-24 overflow-hidden ${
+                    task.status === 'error' ? 'bg-[var(--rm-danger-subtle)]' : 'bg-[var(--rm-surface-muted)]'
+                  }`}
+                >
+                  <img
+                    src={task.previewUrls[0]}
+                    alt=""
+                    className={`h-full w-full object-cover object-top transition-opacity ${isWaiting || task.status === 'error' ? 'opacity-30' : ''}`}
+                  />
+                  {task.status === 'analyzing' && (
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <LoaderCircle
+                        aria-hidden="true"
+                        className="h-8 w-8 animate-spin text-[var(--rm-primary)] motion-reduce:animate-none"
+                      />
+                    </span>
+                  )}
+                  {task.status === 'error' && (
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <CircleAlert aria-hidden="true" className="h-8 w-8 text-[var(--rm-danger)]" />
+                    </span>
+                  )}
+                  {task.previewUrls.length > 1 && (
+                    <span className="absolute bottom-1 left-1 rounded bg-[var(--rm-text-primary)]/80 px-1.5 text-xs leading-5 text-white rm-amount">
+                      {task.previewUrls.length}枚
+                    </span>
+                  )}
+                  {/* カメラを開いている間は見えないので、閉じてから出す */}
+                  {task.isJustRead && !isInPageCameraOpen && (
+                    <span
+                      role="status"
+                      onAnimationEnd={() => clearJustRead(task.id)}
+                      className="rm-review-done absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-[var(--rm-success)]/90 text-sm font-bold text-white"
+                    >
+                      <Check aria-hidden="true" className="h-6 w-6" strokeWidth={3} />
+                      {task.results.length > 1 ? `${task.results.length}件読み取りました` : '読み取りました'}
+                    </span>
+                  )}
+                </span>
+                <span className="block px-2 py-1.5">
+                  <span className="block truncate text-xs font-semibold text-[var(--rm-text-primary)]">{name}</span>
+                  <span className="mt-0.5 flex min-h-5 items-center gap-1 text-xs text-[var(--rm-text-muted)]">
+                    {task.status === 'idle' && (task.id === cameraDraftTaskId ? '撮影中' : '読み取り待ち')}
+                    {task.status === 'analyzing' && '読み取り中'}
+                    {task.status === 'success' &&
+                      (isOpen ? (
+                        <span className="font-semibold leading-5 text-[var(--rm-primary)]">確認中</span>
+                      ) : (
+                        <span className="flex flex-1 items-center justify-between font-semibold leading-5 text-[var(--rm-text-primary)]">
+                          {task.results.length > 1 ? `確認待ち・${task.results.length}件` : '確認待ち'}
+                          <ChevronRight aria-hidden="true" className="h-4 w-4 text-[var(--rm-text-muted)]" />
+                        </span>
+                      ))}
+                    {task.status === 'error' && (
+                      <span className="font-semibold text-[var(--rm-danger)]">読み取れませんでした</span>
+                    )}
+                  </span>
+                </span>
+              </button>
+              {canDelete && (
+                <button
+                  type="button"
+                  onClick={() => handleDeleteTask(task.id)}
+                  aria-label={`${name}を削除`}
+                  className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-md bg-[var(--rm-surface)]/90 text-[var(--rm-text-secondary)] shadow-sm hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-[var(--rm-focus)]"
+                >
+                  <X aria-hidden="true" className="h-4 w-4" />
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+
+  if (!isWide) {
+    return (
+      <div className="p-3 sm:p-5">
+        {queue}
+        {shared}
+      </div>
+    )
+  }
+
+  const isAnalyzing = tasks.some((t) => t.status === 'analyzing' || t.status === 'idle')
+  return (
+    <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+      <div className="min-h-0 overflow-y-auto p-5">{queue}</div>
+      <div className="relative min-h-0 border-l border-[var(--rm-border-subtle)]">
+        {review ?? (
+          <div className="flex h-full items-center justify-center gap-2 text-sm text-[var(--rm-text-muted)]">
+            {isAnalyzing ? (
+              <>
+                <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+                読み取り中
+              </>
+            ) : (
+              '確認するレシートはありません'
+            )}
+          </div>
+        )}
+      </div>
+      {shared}
     </div>
   )
 }

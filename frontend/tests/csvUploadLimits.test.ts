@@ -7,6 +7,7 @@ import {
   decodeCsvBytes,
   encodedCsvRequestBytes,
   groupTransactionsByMonth,
+  withoutSavedMonths,
 } from '../src/features/csv/utils/csvLimits.ts'
 
 describe('CSV logical rows, encodings, and monthly save groups', () => {
@@ -62,5 +63,17 @@ describe('CSV logical rows, encodings, and monthly save groups', () => {
       [['2018-02-03', '2018-02-20'], ['2026-11-30']]
     )
     assert.equal(groups.length, 2)
+  })
+
+  it('keeps only unsaved months after a partial failure so a retry cannot duplicate rows', () => {
+    const rows = [
+      { date: '2026-10-03', store: 'A', price: 120 },
+      { date: '2026-11-30', store: 'B', price: 340 },
+      { date: '2026-10-20', store: 'C', price: 50 },
+    ]
+    const groups = groupTransactionsByMonth(rows)
+
+    assert.deepEqual(withoutSavedMonths(rows, groups.slice(0, 1)), [rows[1]])
+    assert.deepEqual(withoutSavedMonths(rows, []), rows)
   })
 })

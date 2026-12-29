@@ -22,7 +22,7 @@ const isBusy = () => {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
-      <Toaster position="top-center" richColors />
+      <Toaster position="top-right" richColors />
       <App />
       <AppUpdatePrompt isBusy={isBusy} />
     </AuthProvider>

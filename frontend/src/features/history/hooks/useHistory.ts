@@ -31,6 +31,9 @@ export const useHistory = () => {
   const [receipts, setReceipts] = useState<HistoryReceipt[]>([])
   const [csvData, setCsvData] = useState<HistoryCsvTransaction[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  // 月の一覧を取得できなかった。何も表示できないので、画面全体を再試行の表示にする
+  const [hasInitError, setHasInitError] = useState(false)
+  const [initAttempt, setInitAttempt] = useState(0)
   const [expandedReceiptId, setExpandedReceiptId] = useState<string | null>(
     null
   )
@@ -72,10 +75,13 @@ export const useHistory = () => {
   useEffect(() => {
     const initLoad = async () => {
       setIsLoading(true)
+      setHasInitError(false)
       const headers = await getHeadersForEffect()
+      let hasMonths = false
       if (headers) {
         try {
           const monthsData = await fetchAvailableMonths(headers)
+          hasMonths = true
           setReceiptMonths(monthsData.receipts)
           setCsvMonths(monthsData.csv)
 
@@ -101,13 +107,13 @@ export const useHistory = () => {
           loader.current.markLoaded(initialMonthToLoad)
         } catch (error) {
           console.error('データの取得に失敗しました:', error)
-          toast.error('データの取得に失敗しました。')
         }
       }
+      setHasInitError(!hasMonths)
       setIsLoading(false)
     }
     initLoad()
-  }, [])
+  }, [initAttempt])
 
   const currentMonth =
     activeTab === 'receipts' ? currentReceiptMonth : currentCsvMonth
@@ -153,7 +159,7 @@ export const useHistory = () => {
     }
   )
   useEffect(() => {
-    if (isLoading) return
+    if (isLoading || hasInitError) return
     let active = true
     const months = searchScope === 'all' ? allMonths : [currentMonth]
     setLoadState({ key: loadKey, status: 'loading' })
@@ -167,19 +173,10 @@ export const useHistory = () => {
     return () => {
       active = false
     }
-  }, [loadKey, isLoading, allMonths, currentMonth, searchScope])
+  }, [loadKey, isLoading, hasInitError, allMonths, currentMonth, searchScope])
   const viewStatus = loadState.key === loadKey ? loadState.status : 'loading'
   const isFetchingMonth = viewStatus === 'loading'
   const clearSearch = () => dispatchSearch({ type: 'clear' })
-
-  const currentIndex = allMonths.indexOf(currentMonth)
-  const handlePrevMonth = () => {
-    if (currentIndex < allMonths.length - 1)
-      setCurrentMonth(allMonths[currentIndex + 1])
-  }
-  const handleNextMonth = () => {
-    if (currentIndex > 0) setCurrentMonth(allMonths[currentIndex - 1])
-  }
 
   const requestDeleteReceipt = (id: string, e: React.MouseEvent) => {
     e.stopPropagation()
@@ -233,8 +230,8 @@ export const useHistory = () => {
     setEditType('csv')
   }
 
-  const executeEdit = async () => {
-    if (!editTarget || !editType) return
+  const executeEdit = async (target: HistoryReceipt | HistoryCsvTransaction) => {
+    if (!editType) return
     setIsSaving(true)
     const id = toast.loading('保存しています...')
     const headers = await getHeaders()
@@ -247,32 +244,32 @@ export const useHistory = () => {
     try {
       if (editType === 'receipt') {
         await updateReceipt(
-          editTarget.id,
-          editTarget as HistoryReceipt,
+          target.id,
+          target as HistoryReceipt,
           headers
         )
         setReceipts((prev) =>
           prev.map((r) =>
-            r.id === editTarget.id ? (editTarget as HistoryReceipt) : r
+            r.id === target.id ? (target as HistoryReceipt) : r
           )
         )
 
-        const newMonth = editTarget.date.substring(0, 7)
+        const newMonth = target.date.substring(0, 7)
         if (!receiptMonths.includes(newMonth))
           setReceiptMonths((prev) => [...prev, newMonth].sort().reverse())
       } else {
         await updateCsvTransaction(
-          editTarget.id,
-          editTarget as HistoryCsvTransaction,
+          target.id,
+          target as HistoryCsvTransaction,
           headers
         )
         setCsvData((prev) =>
           prev.map((c) =>
-            c.id === editTarget.id ? (editTarget as HistoryCsvTransaction) : c
+            c.id === target.id ? (target as HistoryCsvTransaction) : c
           )
         )
 
-        const newMonth = editTarget.date.substring(0, 7)
+        const newMonth = target.date.substring(0, 7)
         if (!csvMonths.includes(newMonth))
           setCsvMonths((prev) => [...prev, newMonth].sort().reverse())
       }
@@ -347,16 +344,15 @@ export const useHistory = () => {
     activeTab,
     setActiveTab,
     isLoading,
+    hasInitError,
+    retryInit: () => setInitAttempt((value) => value + 1),
     expandedReceiptId,
     setExpandedReceiptId,
     toggleAccordion,
     currentMonth,
     setCurrentMonth,
     allMonths,
-    currentIndex,
     formattedCurrentMonth,
-    handlePrevMonth,
-    handleNextMonth,
     searchQuery,
     setSearchQuery,
     searchScope,

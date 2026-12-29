@@ -11,9 +11,11 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
   onSave,
   onCancel,
   variant = 'modal',
+  initialTab = 'edit',
+  onNoticeDone,
 }) => {
   const isInline = variant === 'inline'
-  const [activeTab, setActiveTab] = useState<'edit' | 'image'>('edit')
+  const [activeTab, setActiveTab] = useState<'edit' | 'image'>(initialTab)
 
   const currentReceipt = task.results[resultIndex]
   const totalInTask = task.results.length
@@ -36,32 +38,11 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
           : 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-center items-center p-0 sm:p-6'
       }
     >
-      {notice?.tone === 'success' && (
-        <div
-          key={notice.id}
-          role="status"
-          className="rm-review-done pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6"
-        >
-          <div className="flex max-w-xs flex-col items-center gap-2 rounded-2xl bg-[var(--rm-surface)] px-8 py-6 text-center shadow-[var(--rm-shadow-popover)]">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--rm-success)] text-white">
-              <Check aria-hidden="true" className="h-8 w-8" strokeWidth={2.5} />
-            </span>
-            <span className="text-base font-bold text-[var(--rm-text-primary)]">
-              {notice.title}
-            </span>
-            {notice.detail && (
-              <span className="line-clamp-2 break-all text-sm text-[var(--rm-text-muted)]">
-                {notice.detail}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
       <div
         className={
           isInline
-            ? 'flex h-full w-full flex-col overflow-hidden rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)]'
-            : 'flex h-full w-full flex-col overflow-hidden bg-[var(--rm-surface-subtle)] shadow-2xl sm:h-[95vh] sm:max-w-[1400px] sm:rounded-xl'
+            ? 'relative flex h-full w-full flex-col overflow-hidden bg-[var(--rm-surface)]'
+            : 'relative flex h-full w-full flex-col overflow-hidden bg-[var(--rm-surface-subtle)] shadow-2xl sm:h-[95vh] sm:max-w-[1400px] sm:rounded-xl'
         }
       >
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-4 py-3 sm:px-6 sm:py-4">
@@ -87,16 +68,17 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
             )}
           </div>
           <div className="flex shrink-0 items-center gap-4 sm:gap-6">
-            <span className="whitespace-nowrap text-xl font-bold text-[var(--rm-primary)] sm:text-2xl">
-              {resultIndex + 1}
-              <span className="text-sm sm:text-lg text-[var(--rm-text-muted)]">
-                {' '}
-                / {totalInTask}
+            {/* 1枚の画像に複数のレシートが写っていたときだけ、何件目かを出す */}
+            {totalInTask > 1 && (
+              <span className="whitespace-nowrap text-sm text-[var(--rm-text-secondary)]">
+                <span className="rm-amount font-bold text-[var(--rm-primary)]">{resultIndex + 1}件目</span>
+                {' / '}全{totalInTask}件
               </span>
-            </span>
+            )}
             <button
               onClick={handleCancel}
-              aria-label="確認画面を閉じる"
+              aria-label="このレシートを登録しない"
+              title="登録しない"
               className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--rm-surface-muted)] text-[var(--rm-text-secondary)] transition-colors hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
             >
               <X aria-hidden="true" className="h-6 w-6" />
@@ -143,16 +125,33 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
           </div>
 
           <div
-            className={`${activeTab === 'edit' ? 'flex' : 'hidden'} ${isInline ? '' : 'lg:flex lg:w-1/2 lg:p-0'} w-full h-full flex-col overflow-y-auto custom-scrollbar p-4`}
+            className={`${activeTab === 'edit' ? 'flex' : 'hidden'} ${isInline ? '' : 'lg:flex lg:w-1/2 lg:p-0'} w-full h-full flex-col overflow-y-auto custom-scrollbar px-4 pt-4 sm:px-6 sm:pt-6`}
           >
             <ReceiptEditor
               key={`${task.id}-${resultIndex}`}
               initialData={currentReceipt}
+              embedded
               onSave={handleSave}
               onCancel={handleCancel}
+              cancelLabel="登録しない"
             />
           </div>
         </div>
+
+        {/* 押したばかりの「保存する」のすぐ上に出す。次のレシートの操作は妨げない */}
+        {notice && notice.tone !== 'error' && (
+          <div
+            key={notice.id}
+            role="status"
+            onAnimationEnd={onNoticeDone}
+            className={`rm-review-done pointer-events-none absolute bottom-[4.75rem] right-4 z-10 flex items-center gap-2 rounded-lg px-4 py-2.5 text-base font-bold text-white shadow-[var(--rm-shadow-popover)] sm:right-6 ${
+              notice.tone === 'success' ? 'bg-[var(--rm-success)]' : 'bg-[var(--rm-text-secondary)]'
+            }`}
+          >
+            {notice.tone === 'success' && <Check aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={3} />}
+            {notice.title}
+          </div>
+        )}
       </div>
     </div>
   )

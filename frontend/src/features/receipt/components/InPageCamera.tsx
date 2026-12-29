@@ -156,7 +156,7 @@ export const InPageCamera: React.FC<InPageCameraProps> = ({
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
       <div className="flex shrink-0 items-center justify-between px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] text-sm">
         <span className="font-semibold">
-          {isCombineMode ? '1件のレシートとして撮影中' : '撮るたびに解析'}
+          {isCombineMode ? '1件のレシートとして撮影中' : '撮るたびに読み取ります'}
         </span>
         <span>{shotCount}枚</span>
       </div>

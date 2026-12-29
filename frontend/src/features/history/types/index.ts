@@ -33,5 +33,5 @@ export interface HistoryEditModalProps {
   isSaving: boolean
   setEditTarget: (target: HistoryReceipt | HistoryCsvTransaction | null) => void
   onClose: () => void
-  onSave: () => void
+  onSave: (target: HistoryReceipt | HistoryCsvTransaction) => Promise<void>
 }

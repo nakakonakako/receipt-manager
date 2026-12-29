@@ -1,4 +1,5 @@
 import { useAuth } from '../contexts/AuthContext'
+import { toast } from 'sonner'
 
 export const useApiConfig = () => {
   const { session } = useAuth()
@@ -7,7 +8,7 @@ export const useApiConfig = () => {
     const token = session?.access_token
 
     if (!token) {
-      alert('認証情報が見つかりませんでした。再度ログインしてください。')
+      toast.error('ログインの有効期限が切れました。再度ログインしてください。')
       return null
     }
 

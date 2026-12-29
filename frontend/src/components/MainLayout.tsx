@@ -161,10 +161,10 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
           }`}
         >
           <div className={`mx-auto w-full max-w-screen-2xl ${activeTab === 'chat' ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
-            {activeTab === 'register' && <RegisterPage />}
+            {activeTab === 'register' && <RegisterPage onOpenHistory={() => setActiveTab('history')} />}
             {activeTab === 'history' && <HistoryPage />}
             {activeTab === 'chat' && <ChatInterface />}
-            {activeTab === 'dashboard' && <DashboardPage />}
+            {activeTab === 'dashboard' && <DashboardPage onGoToRegister={() => setActiveTab('register')} />}
           </div>
         </main>
 
