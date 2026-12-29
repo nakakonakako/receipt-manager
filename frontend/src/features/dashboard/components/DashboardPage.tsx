@@ -203,7 +203,7 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
                       <span className="rm-amount w-14 text-right text-sm text-[var(--rm-text-muted)]">
                         {(share * 100).toFixed(1)}%
                       </span>
-                      <span className="rm-amount text-right font-bold text-[var(--rm-text-primary)]">
+                      <span className="rm-amount min-w-24 text-right font-bold text-[var(--rm-text-primary)]">
                         ¥{item.value.toLocaleString()}
                       </span>
                     </span>
@@ -232,7 +232,7 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
                         <span className="rm-amount w-14 text-right text-sm text-[var(--rm-text-muted)]">
                           {store.count}件
                         </span>
-                        <span className="rm-amount text-right font-bold text-[var(--rm-text-primary)]">
+                        <span className="rm-amount min-w-24 text-right font-bold text-[var(--rm-text-primary)]">
                           ¥{store.value.toLocaleString()}
                         </span>
                       </span>

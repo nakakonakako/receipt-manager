@@ -233,11 +233,15 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
                 aria-current={isOpen ? 'true' : undefined}
                 className="block w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
               >
-                <span className="relative block h-24 overflow-hidden bg-[var(--rm-surface-muted)]">
+                <span
+                  className={`relative block h-24 overflow-hidden ${
+                    task.status === 'error' ? 'bg-[var(--rm-danger-subtle)]' : 'bg-[var(--rm-surface-muted)]'
+                  }`}
+                >
                   <img
                     src={task.previewUrls[0]}
                     alt=""
-                    className={`h-full w-full object-cover object-top transition-opacity ${isWaiting ? 'opacity-30' : ''}`}
+                    className={`h-full w-full object-cover object-top transition-opacity ${isWaiting || task.status === 'error' ? 'opacity-30' : ''}`}
                   />
                   {task.status === 'analyzing' && (
                     <span className="absolute inset-0 flex items-center justify-center">
@@ -245,6 +249,11 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
                         aria-hidden="true"
                         className="h-8 w-8 animate-spin text-[var(--rm-primary)] motion-reduce:animate-none"
                       />
+                    </span>
+                  )}
+                  {task.status === 'error' && (
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <CircleAlert aria-hidden="true" className="h-8 w-8 text-[var(--rm-danger)]" />
                     </span>
                   )}
                   {task.previewUrls.length > 1 && (
@@ -278,10 +287,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
                         </span>
                       ))}
                     {task.status === 'error' && (
-                      <span className="flex items-center gap-1 text-[var(--rm-danger)]">
-                        <CircleAlert aria-hidden="true" className="h-3 w-3" />
-                        読み取れませんでした
-                      </span>
+                      <span className="font-semibold text-[var(--rm-danger)]">読み取れませんでした</span>
                     )}
                   </span>
                 </span>
