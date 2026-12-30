@@ -100,6 +100,17 @@ const STATEMENTS: { day: number; store: string; price: number; every?: number }[
   { day: 25, store: 'シネマひかり', price: 2000, every: 2 },
 ]
 
+/** 見本の支払い先の分類。ここにない店は、名前だけでは決められないものとして未分類にする */
+export const SAMPLE_STORE_CATEGORIES = new Map([
+  ['みなとモバイル', '交通・通信'],
+  ['つばめ鉄道', '交通・通信'],
+  ['あおば電力', '水道・光熱'],
+  ['まちのガス', '水道・光熱'],
+  ['シネマひかり', '趣味・娯楽'],
+  ['オンライン書店しおり', '趣味・娯楽'],
+  ['カフェ こかげ', '食費'],
+])
+
 const pad = (value: number) => String(value).padStart(2, '0')
 
 export const toIsoDate = (date: Date): string =>

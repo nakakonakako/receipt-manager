@@ -2,7 +2,7 @@ import datetime
 import unittest
 from types import SimpleNamespace
 
-from app.services.supabase_service import MONTHS_PAGE_SIZE, SupabaseService
+from app.services.supabase_service import READ_ALL_PAGE_SIZE, SupabaseService
 
 
 class FakeQuery:
@@ -15,7 +15,7 @@ class FakeQuery:
         assert count == "exact"
         return self
 
-    def order(self, _column):
+    def order(self, _column, desc=False):
         return self
 
     def range(self, start, end):
@@ -46,7 +46,7 @@ class AvailableMonthsTests(unittest.TestCase):
             for month in range(1, 13)
         ]
         rows = [{"date": f"{month}-15"} for month in months for _ in range(50)]
-        self.assertGreater(len(rows), MONTHS_PAGE_SIZE)
+        self.assertGreater(len(rows), READ_ALL_PAGE_SIZE)
         # Supabase側の上限が、1回に頼む件数より大きくても小さくても欠けない
         for max_rows in (5_000, 1_000, 300):
             with self.subTest(max_rows=max_rows):
@@ -59,8 +59,8 @@ class AvailableMonthsTests(unittest.TestCase):
             [{"date": "2026-10-01"}, {"date": None}], [{"date": "2026-11-30"}]
         )
         self.assertEqual(result, {"receipts": ["2026-10"], "csv": ["2026-11"]})
-        self.assertEqual(self.ranges["receipts"], [(0, MONTHS_PAGE_SIZE - 1)])
-        self.assertEqual(self.ranges["csv_transactions"], [(0, MONTHS_PAGE_SIZE - 1)])
+        self.assertEqual(self.ranges["receipts"], [(0, READ_ALL_PAGE_SIZE - 1)])
+        self.assertEqual(self.ranges["csv_transactions"], [(0, READ_ALL_PAGE_SIZE - 1)])
 
     def test_no_data_shows_the_current_month(self):
         current = datetime.date.today().strftime("%Y-%m")

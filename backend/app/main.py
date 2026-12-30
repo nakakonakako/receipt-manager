@@ -13,6 +13,11 @@ from app.schemas.csv import (
 )
 from app.schemas.receipt import ReceiptData, SearchQuery
 from app.schemas.receipt_extraction import ReceiptExtraction
+from app.schemas.store_category import (
+    UNKNOWN_CATEGORY,
+    SortedStores,
+    StoreCategoryUpdate,
+)
 from app.services.ai_quota_config import (
     AiQuotaConfigError,
     load_ai_quota_config,
@@ -34,6 +39,7 @@ from app.services.receipt_image_service import (
     ReceiptImageService,
     ReceiptImageValidationError,
 )
+from app.services.store_names import normalize_store_name
 from app.services.supabase_service import (
     SEARCH_DATA_HEADER,
     InvalidSupabaseTokenError,
@@ -82,6 +88,8 @@ gemini_service = GeminiService()
 csv_service = CsvService()
 receipt_image_service = ReceiptImageService()
 MAX_CSV_MAPPING_SAMPLE_CHARACTERS = 10_000
+# 1回のAI利用で分類する支払い先の数
+STORE_BATCH_SIZE = 100
 SAFE_VALIDATION_ERROR_DETAIL = "入力内容を確認してください。"
 SAFE_SEARCH_DATA_LIMIT_DETAIL = (
     "検索対象のデータ量が上限を超えています。対象期間を短くして再度お試しください。"
@@ -167,6 +175,24 @@ async def _run_csv_estimate(csv_text: str, sample_text: str) -> tuple[Any, Token
     except ValueError:
         raise GeminiSchemaRejected(usage) from None
     return mapping, usage
+
+
+async def _run_store_sorting(
+    stores: list[str],
+) -> tuple[dict[str, str | None], TokenUsage]:
+    value, usage = await _run_model(gemini_service.sort_stores, stores)
+    try:
+        answers = SortedStores.model_validate(value).stores
+    except ValidationError:
+        raise GeminiSchemaRejected(usage) from None
+    if sorted(answer.number for answer in answers) != list(range(1, len(stores) + 1)):
+        raise GeminiSchemaRejected(usage)
+    return {
+        stores[answer.number - 1]: None
+        if answer.main_category == UNKNOWN_CATEGORY
+        else answer.main_category
+        for answer in answers
+    }, usage
 
 
 @app.get("/")
@@ -391,6 +417,51 @@ async def save_csv(
         raise
     except Exception:
         raise _internal_server_error("save_csv") from None
+
+
+@app.post("/sort_stores")
+async def sort_stores(
+    supabase_service: SupabaseService = Depends(get_supabase_service),
+):
+    """まだ分類していない支払い先を1回分だけAIで分類する。残りがなくなるまで画面から繰り返す。"""
+    try:
+        stores = await asyncio.to_thread(supabase_service.get_unsorted_stores)
+        batch = stores[:STORE_BATCH_SIZE]
+        if batch:
+            categories = await ai_quota_guard.execute(
+                _user_id(supabase_service),
+                "store_category",
+                lambda: _run_store_sorting(batch),
+            )
+            await asyncio.to_thread(supabase_service.add_sorted_stores, categories)
+        return {"remaining": len(stores) - len(batch)}
+    except HTTPException:
+        raise
+    except AiQuotaDenied as exc:
+        raise _quota_denied(exc) from None
+    except genai_errors.APIError as exc:
+        raise _gemini_api_error("sort_stores", exc) from None
+    except Exception:
+        raise _internal_server_error("sort_stores") from None
+
+
+@app.put("/store_categories")
+async def update_store_category(
+    request: StoreCategoryUpdate,
+    supabase_service: SupabaseService = Depends(get_supabase_service),
+):
+    try:
+        store = normalize_store_name(request.store)
+        if not store:
+            raise HTTPException(status_code=422, detail=SAFE_VALIDATION_ERROR_DETAIL)
+        await asyncio.to_thread(
+            supabase_service.set_store_category, store, request.main_category
+        )
+        return {"status": "success"}
+    except HTTPException:
+        raise
+    except Exception:
+        raise _internal_server_error("store_categories") from None
 
 
 @app.put("/receipts/{receipt_id}")

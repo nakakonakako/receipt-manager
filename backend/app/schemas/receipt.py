@@ -9,7 +9,7 @@ class ReceiptItem(BaseModel):
         description="Price of the product exactly as printed on the receipt. DO NOT calculate or add tax manually."
     )
     main_category: str = Field(
-        description="Must be exactly one of: '食費', '日用品', '交通・通信', '衣服・美容', '趣味・娯楽', '医療・健康', '住居・家具', 'その他'."
+        description="Must be exactly one of: '食費', '日用品', '交通・通信', '衣服・美容', '趣味・娯楽', '医療・健康', '住居・家具', '水道・光熱', 'その他'."
     )
     sub_category: str = Field(
         description="General sub-category of the item (e.g., '野菜', '肉類', '調味料', '洗剤', '食器', '文房具', 'スマホ周辺機器')."

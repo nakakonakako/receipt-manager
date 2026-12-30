@@ -25,6 +25,8 @@ export interface HistoryCsvTransaction {
   price: number
   /** 集計に入れないとき false */
   include_in_totals?: boolean | null
+  /** 支払い先のカテゴリ。null は未分類のままと決めたもの、項目がなければまだ分類していない */
+  store_category?: string | null
 }
 
 export interface TransactionsResponse {

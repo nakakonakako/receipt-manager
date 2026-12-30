@@ -68,6 +68,23 @@ describe('demo API', () => {
     assert.equal((await load()).length, before + 4)
   })
 
+  it('sorts imported payees and keeps a manual choice', async () => {
+    const { api } = setup()
+    const load = async (): Promise<{ store: string; store_category?: string | null }[]> =>
+      (await api.get('/transactions?month=')).data.csv_transactions
+    const categoryOf = async (store: string) => (await load()).find((row) => row.store === store)?.store_category
+    assert.ok((await load()).every((row) => row.store_category !== undefined))
+
+    const { transactions } = (await api.post('/analyze_csv', { csv_text: createSampleCsv(new Date()) })).data
+    await api.post('/save_csv', { transactions })
+    assert.equal(await categoryOf('カフェ こかげ'), undefined)
+    await api.put('/store_categories', { store: '家電のミナミ', main_category: '住居・家具' })
+    assert.deepEqual((await api.post('/sort_stores')).data, { remaining: 0 })
+    assert.equal(await categoryOf('カフェ こかげ'), '食費')
+    assert.equal(await categoryOf('家電のミナミ'), '住居・家具')
+    assert.equal(await categoryOf('さくらマート 駅前店'), null)
+  })
+
   it('answers only the example questions, from the current records', async () => {
     const { api } = setup()
     const ask = async (query: string, period = '3months', data_type = 'all'): Promise<string> =>

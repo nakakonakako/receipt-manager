@@ -1,9 +1,15 @@
+import axios from 'axios'
 import { ChevronDown } from 'lucide-react'
 import React, { useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
 import { MonthPicker } from '@/components/MonthPicker'
 import { LoadError } from '@/components/ui/LoadError'
 import { useAvailableMonths, useMonthTransactions } from '@/features/history/hooks/useTransactions'
-import { getMonthlyStats, type StatRow } from '../utils/monthlyStats'
+import { storeSorter } from '@/features/storeCategories/storeCategoryApi'
+import { useStoreSorter } from '@/features/storeCategories/useStoreSorter'
+import { useApiConfig } from '@/hooks/useApiConfig'
+import { getMonthlyStats, type CategoryStatRow } from '../utils/monthlyStats'
+import { PayeeList } from './PayeeList'
 import type {
   HistoryReceipt,
   HistoryCsvTransaction,
@@ -36,29 +42,37 @@ const ShareBar: React.FC<{ share: number; muted?: boolean; introOrder?: number }
   muted = false,
   introOrder,
 }) => (
-  <div aria-hidden="true" className="mt-2 h-2 w-full rounded-full bg-[var(--rm-surface-muted)]">
-    <div
-      className={`h-full rounded-full ${muted ? 'bg-[var(--rm-text-muted)]' : 'bg-[var(--rm-primary)]'} ${introOrder === undefined ? '' : 'rm-bar-grow'}`}
+  <span aria-hidden="true" className="mt-2 block h-2 w-full rounded-full bg-[var(--rm-surface-muted)]">
+    <span
+      className={`block h-full rounded-full ${muted ? 'bg-[var(--rm-text-muted)]' : 'bg-[var(--rm-primary)]'} ${introOrder === undefined ? '' : 'rm-bar-grow'}`}
       style={{
         width: `${Math.max(share * 100, 0.5)}%`,
         animationDelay: introOrder === undefined ? undefined : `${Math.min(introOrder, MAX_INTRO_ORDER) * 30}ms`,
       }}
     />
-  </div>
+  </span>
 )
 
-const CategoryRow: React.FC<{ row: StatRow; total: number; muted?: boolean; introOrder?: number }> = ({
+const CategoryRow: React.FC<{ row: CategoryStatRow; total: number; muted?: boolean; introOrder?: number }> = ({
   row,
   total,
   muted,
   introOrder,
 }) => {
   const share = total > 0 ? row.value / total : 0
-  return (
-    <li className="py-3">
-      <div className="flex min-w-0 items-baseline justify-between gap-3">
+  const [isOpen, setIsOpen] = useState(false)
+  const payees = row.payees
+  const summary = (
+    <>
+      <span className="flex min-w-0 items-baseline justify-between gap-3">
         <span className="min-w-0 break-words font-semibold text-[var(--rm-text-primary)]">
           {row.name}
+          {payees && (
+            <ChevronDown
+              aria-hidden="true"
+              className={`ml-1 inline h-4 w-4 text-[var(--rm-text-muted)] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+            />
+          )}
         </span>
         <span className="flex shrink-0 items-baseline gap-3">
           <span className="rm-amount w-14 text-right text-sm text-[var(--rm-text-muted)]">
@@ -68,9 +82,62 @@ const CategoryRow: React.FC<{ row: StatRow; total: number; muted?: boolean; intr
             ¥{row.value.toLocaleString()}
           </span>
         </span>
-      </div>
+      </span>
       <ShareBar share={share} muted={muted} introOrder={introOrder} />
+    </>
+  )
+  return (
+    <li className={payees ? '' : 'py-3'}>
+      {payees ? (
+        <button
+          type="button"
+          onClick={() => setIsOpen((value) => !value)}
+          aria-expanded={isOpen}
+          className="block w-full rounded-md py-3 text-left hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+        >
+          {summary}
+        </button>
+      ) : (
+        summary
+      )}
+      {payees && isOpen && (
+        <div className="pb-3">
+          <PayeeList payees={payees} category={muted ? null : row.name} />
+        </div>
+      )}
     </li>
+  )
+}
+
+/** まだ分類していない支払い先があるときだけ出す */
+const SortStoresButton: React.FC = () => {
+  const { getHeaders } = useApiConfig()
+  const { isRunning, remaining } = useStoreSorter()
+
+  const start = async () => {
+    try {
+      await storeSorter.start(getHeaders)
+    } catch (error) {
+      const detail: unknown = axios.isAxiosError(error) ? error.response?.data?.detail : undefined
+      const isUserMessage = axios.isAxiosError(error) && [429, 503].includes(error.response?.status ?? 0)
+      toast.error(
+        isUserMessage && typeof detail === 'string' ? detail : '分類できませんでした。時間をおいてもう一度お試しください。'
+      )
+    }
+  }
+
+  return isRunning ? (
+    <p role="status" className="py-3 text-sm text-[var(--rm-text-secondary)]">
+      支払い先を分類しています{remaining ? `（残り${remaining.toLocaleString()}件）` : ''}
+    </p>
+  ) : (
+    <button
+      type="button"
+      onClick={() => void start()}
+      className="mt-2 min-h-11 rounded-md border border-[var(--rm-border-field)] px-4 text-sm font-semibold text-[var(--rm-primary)] hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+    >
+      支払い先をAIで分類
+    </button>
   )
 }
 
@@ -89,7 +156,7 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
   const hasError = hasMonthsError || hasDataError
   const isLoading = !hasError && (!months || (currentMonth !== '' && !isReady))
 
-  const { total, categories, uncategorized, stores } = useMemo(
+  const { total, categories, uncategorized, stores, hasUnsorted } = useMemo(
     () => getMonthlyStats(receipts, csvData),
     [receipts, csvData]
   )
@@ -184,6 +251,7 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
               ))}
             </ul>
           )}
+          {hasUnsorted && <SortStoresButton />}
           </section>
 
           <section>

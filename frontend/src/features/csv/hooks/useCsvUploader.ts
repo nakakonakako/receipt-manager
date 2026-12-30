@@ -15,6 +15,7 @@ import { useApiConfig } from '@/hooks/useApiConfig'
 import { useCacheEntry } from '@/hooks/useCacheEntry'
 import { type CacheKey, dataCache } from '@/lib/dataCache'
 import { supabase } from '@/lib/supabase'
+import { storeSorter } from '@/features/storeCategories/storeCategoryApi'
 import { DEFAULT_PRESET_ICON, resolvePresetIcon } from '../utils/emoji'
 import {
   CSV_REQUEST_SIZE_LIMIT_MESSAGE,
@@ -361,6 +362,11 @@ export const useCsvUploader = () => {
           break
         }
       }
+    }
+
+    // 保存は済んでいるので、分類の失敗は知らせない（統計の画面からやり直せる）
+    if (currentIdx > 0) {
+      storeSorter.start(getHeaders).catch((error: unknown) => console.error('支払い先を分類できませんでした:', error))
     }
 
     if (currentIdx === monthGroups.length) {

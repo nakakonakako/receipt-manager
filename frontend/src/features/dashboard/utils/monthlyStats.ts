@@ -7,25 +7,79 @@ export interface StatRow {
 
 export interface StoreRow extends StatRow {
   count: number
+  /** 名前のない支払い先は分類できない */
+  canCategorize?: boolean
+}
+
+export interface CategoryStatRow extends StatRow {
+  /** この行に入っているカード明細の支払い先（金額の多い順）。レシートの分は引く前の金額 */
+  payees?: StoreRow[]
 }
 
 export interface MonthlyStats {
   total: number
   /** 金額の多い順 */
-  categories: StatRow[]
+  categories: CategoryStatRow[]
   /** カテゴリではない金額。順位に入れず、カテゴリの下に置く */
-  uncategorized: StatRow[]
+  uncategorized: CategoryStatRow[]
   /** 金額の多い順 */
   stores: StoreRow[]
+  /** まだAIでも手でも分類していない支払い先があるか */
+  hasUnsorted: boolean
 }
+
+const NO_STORE = '支払い先なし'
 
 const sumOf = <T>(rows: T[], amount: (row: T) => number) => rows.reduce((sum, row) => sum + amount(row), 0)
 
 const byValue = (a: StatRow, b: StatRow) => b.value - a.value
 
+const addTo = <K>(map: Map<K, number>, key: K, value: number) => map.set(key, (map.get(key) ?? 0) + value)
+
+const createStoreTotals = () => {
+  const totals = new Map<string, { value: number; count: number }>()
+  return {
+    add: (name: string, value: number) => {
+      const current = totals.get(name) ?? { value: 0, count: 0 }
+      totals.set(name, { value: current.value + value, count: current.count + 1 })
+    },
+    rows: (): StoreRow[] => [...totals].map(([name, row]) => ({ name, ...row })).sort(byValue),
+  }
+}
+
+/**
+ * カード明細を支払い先のカテゴリに分け、カードのレシートの分を引く。
+ * どの明細がどのレシートかは分からないので、未分類の明細、同じカテゴリの明細、金額の多いカテゴリの順に引く。
+ */
+const splitStatements = (statements: HistoryCsvTransaction[], cardReceipts: HistoryReceipt[]) => {
+  const sorted = new Map<string, number>()
+  let unsorted = 0
+  statements.forEach((row) => {
+    if (row.store_category) addTo(sorted, row.store_category, row.price)
+    else unsorted += row.price
+  })
+  let shortage = sumOf(cardReceipts, (receipt) => receipt.total_amount) - unsorted
+  if (shortage <= 0) return { sorted, unsorted: -shortage }
+
+  const receiptItems = new Map<string, number>()
+  cardReceipts
+    .flatMap((receipt) => receipt.receipt_items)
+    .forEach((item) => addTo(receiptItems, item.main_category || 'その他', item.price))
+  const take = (name: string, limit: number) => {
+    const amount = Math.max(Math.min(shortage, sorted.get(name) ?? 0, limit), 0)
+    addTo(sorted, name, -amount)
+    shortage -= amount
+  }
+  const names = [...sorted.keys()]
+  names.forEach((name) => take(name, receiptItems.get(name) ?? 0))
+  names.sort((a, b) => (sorted.get(b) ?? 0) - (sorted.get(a) ?? 0)).forEach((name) => take(name, Infinity))
+  return { sorted, unsorted: 0 }
+}
+
 /**
  * 1か月分の支出をまとめる（docs/spec-spending-totals.md）。
  * キャッシュレスのレシートとカード明細は同じ買い物を含むので、合計の大きいほうだけを数える。
+ * 明細のほうが多い分は、支払い先のカテゴリに足す。未分類なら「レシートのないカード払い」にする。
  * 集計に「入れない」にした行は、品目も含めて除く。
  */
 export const getMonthlyStats = (
@@ -45,28 +99,41 @@ export const getMonthlyStats = (
   receipts
     .flatMap((receipt) => receipt.receipt_items)
     .forEach((item) => {
-      const name = item.main_category || 'その他'
-      categoryMap.set(name, (categoryMap.get(name) ?? 0) + item.price)
+      addTo(categoryMap, item.main_category || 'その他', item.price)
       itemTotal += item.price
     })
 
-  const storeMap = new Map<string, { value: number; count: number }>()
-  const addStore = (name: string, value: number) => {
-    const current = storeMap.get(name) ?? { value: 0, count: 0 }
-    storeMap.set(name, { value: current.value + value, count: current.count + 1 })
-  }
+  const stores = createStoreTotals()
   receipts
     .filter((receipt) => !usesStatements || receipt.payment_method !== 'cashless')
-    .forEach((receipt) => addStore(receipt.store_name || '店名なし', receipt.total_amount))
-  if (usesStatements) statements.forEach((row) => addStore(row.store || '支払い先なし', row.price))
+    .forEach((receipt) => stores.add(receipt.store_name || '店名なし', receipt.total_amount))
+
+  const payees = new Map<string | null, ReturnType<typeof createStoreTotals>>()
+  let unsorted = 0
+  if (usesStatements) {
+    statements.forEach((row) => {
+      const category = row.store_category || null
+      const totals = payees.get(category) ?? createStoreTotals()
+      payees.set(category, totals)
+      ;[stores, totals].forEach((target) => target.add(row.store || NO_STORE, row.price))
+    })
+    const split = splitStatements(statements, cardReceipts)
+    split.sorted.forEach((value, name) => addTo(categoryMap, name, value))
+    unsorted = split.unsorted
+  }
+  const withPayees = (row: StatRow, category: string | null): CategoryStatRow => {
+    const rows = payees.get(category)?.rows()
+    return rows ? { ...row, payees: rows.map((payee) => ({ ...payee, canCategorize: payee.name !== NO_STORE })) } : row
+  }
 
   return {
     total: receiptTotal + Math.max(withoutReceipt, 0),
-    categories: [...categoryMap].map(([name, value]) => ({ name, value })).sort(byValue),
+    categories: [...categoryMap].map(([name, value]) => withPayees({ name, value }, name)).sort(byValue),
     uncategorized: [
       { name: '消費税・調整額', value: receiptTotal - itemTotal },
-      { name: 'レシートのないカード払い', value: Math.max(withoutReceipt, 0) },
+      withPayees({ name: 'レシートのないカード払い', value: unsorted }, null),
     ].filter((row) => row.value !== 0),
-    stores: [...storeMap].map(([name, row]) => ({ name, ...row })).sort(byValue),
+    stores: stores.rows(),
+    hasUnsorted: usesStatements && statements.some((row) => row.store_category === undefined),
   }
 }

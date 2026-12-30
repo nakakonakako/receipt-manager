@@ -16,7 +16,7 @@ export const AVAILABLE_MONTHS: CacheKey<AvailableMonths> = {
 }
 export const monthTransactions = (month: string): CacheKey<TransactionsResponse> => ({
   id: `${MONTH_PREFIX}${month}`,
-  tables: ['receipts', 'receipt_items', 'csv_transactions'],
+  tables: ['receipts', 'receipt_items', 'csv_transactions', 'receipt_store_categories'],
 })
 
 const requireHeaders = async (getHeaders: GetHeaders) => {
@@ -84,6 +84,17 @@ export const applyStatementEdit = (target: HistoryCsvTransaction) => {
   )
   dataCache.update(AVAILABLE_MONTHS, (months) => ({ ...months, csv: withMonth(months.csv, target.date.slice(0, 7)) }))
 }
+
+/** 支払い先の分類は、その支払い先のすべての明細に効く */
+export const applyStoreCategory = (store: string, category: string | null) =>
+  cachedMonths().forEach((month) =>
+    dataCache.update(monthTransactions(month), (data) => ({
+      ...data,
+      csv_transactions: data.csv_transactions.map((row) =>
+        row.store === store ? { ...row, store_category: category } : row
+      ),
+    }))
+  )
 
 export const applyDeletion = (type: 'receipt' | 'csv', id: string) => {
   cachedMonths().forEach((month) =>
