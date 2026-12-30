@@ -57,6 +57,7 @@ export const PrivacyPolicyPage: React.FC = () => {
             <li>カード明細のCSVから読み込んだ日付、店名、金額と、保存した明細の形式</li>
             <li>AIチャットの質問と回答</li>
             <li>AI機能を使った日時と回数、サーバーへの接続記録（IPアドレスなど）</li>
+            <li>アクセス解析の情報（見たページ、参照元のサイト、国、ブラウザや端末の種類、表示の速さ）</li>
           </List>
           <p>レシートの画像は読み取りにだけ使い、このアプリのデータベースには保存しません。</p>
         </Section>
@@ -67,12 +68,13 @@ export const PrivacyPolicyPage: React.FC = () => {
             <li>支出の記録、検索、集計</li>
             <li>レシートの読み取り、分類、CSVの列の判定、AIチャットの回答</li>
             <li>不正利用の防止、不具合の調査、問い合わせへの対応</li>
+            <li>アクセスの傾向と表示の速さの把握</li>
           </List>
-          <p>広告には使いません。アクセス解析や広告のサービスも入れていません。</p>
+          <p>広告には使いません。広告のサービスも入れていません。</p>
         </Section>
 
         <Section title="利用する外部サービス">
-          <p>次のサービスにデータを送ります。どちらも米国の会社が提供し、データが日本国外で扱われることがあります。</p>
+          <p>次のサービスにデータを送ります。いずれも米国の会社が提供し、データが日本国外で扱われることがあります。</p>
           <List>
             <li>
               Supabase（Supabase, Inc.）: ログインとデータの保存に使います。
@@ -81,6 +83,10 @@ export const PrivacyPolicyPage: React.FC = () => {
             <li>
               Google（Google LLC）: ログインとAI機能（Gemini API）に使います。
               <ExternalLink href="https://policies.google.com/privacy?hl=ja">Googleのプライバシーポリシー</ExternalLink>
+            </li>
+            <li>
+              Cloudflare（Cloudflare, Inc.）: アプリの配信とアクセス解析（Web Analytics）に使います。アプリとの通信はCloudflareを経由します。
+              <ExternalLink href="https://www.cloudflare.com/ja-jp/privacypolicy/">Cloudflareのプライバシーポリシー</ExternalLink>
             </li>
           </List>
           <p>Gemini APIには、AI機能を使ったときに次の内容を送ります。</p>
