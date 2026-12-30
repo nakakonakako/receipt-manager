@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ChartColumn,
   CircleUser,
@@ -8,12 +8,14 @@ import {
   ReceiptText,
   ShieldCheck,
   SquarePlus,
+  Trash2,
   type LucideIcon,
 } from 'lucide-react'
 import { RegisterPage } from '@/components/RegisterPage'
 import { ChatInterface } from '@/features/search/components/ChatInterface'
 import { HistoryPage } from '@/features/history/components/HistoryPage'
 import { DashboardPage } from '@/features/dashboard/components/DashboardPage'
+import { DataDeletionDialog } from '@/features/account/components/DataDeletionDialog'
 
 type TabKey = 'register' | 'chat' | 'history' | 'dashboard'
 
@@ -44,7 +46,11 @@ const Brand = () => (
 )
 
 /** スマホ用のアカウントメニュー。下部のタブバーは4画面の切り替えだけに使う */
-const AccountMenu: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
+const AccountMenu: React.FC<MainLayoutProps & { onOpenDeletion: () => void }> = ({
+  email,
+  onLogout,
+  onOpenDeletion,
+}) => {
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -89,6 +95,17 @@ const AccountMenu: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
           </a>
           <button
             type="button"
+            onClick={() => {
+              setIsOpen(false)
+              onOpenDeletion()
+            }}
+            className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-sm font-semibold text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-[var(--rm-focus)]"
+          >
+            <Trash2 aria-hidden="true" className="h-4 w-4" />
+            データの削除
+          </button>
+          <button
+            type="button"
             onClick={onLogout}
             className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-sm font-semibold text-[var(--rm-danger)] hover:bg-[var(--rm-danger-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--rm-focus)]"
           >
@@ -103,6 +120,10 @@ const AccountMenu: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
 
 export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
   const [activeTab, setActiveTab] = useState<TabKey>('register')
+  const [isDeletionOpen, setIsDeletionOpen] = useState(false)
+  // 全データの削除後に各画面を作り直し、消えたデータの表示を残さない
+  const [dataVersion, setDataVersion] = useState(0)
+  const closeDeletion = useCallback(() => setIsDeletionOpen(false), [])
   const activeIndex = TABS.findIndex((tab) => tab.key === activeTab)
 
   return (
@@ -156,6 +177,14 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
           </a>
           <button
             type="button"
+            onClick={() => setIsDeletionOpen(true)}
+            className="mt-1 flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] hover:text-[var(--rm-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+          >
+            <Trash2 aria-hidden="true" className="h-5 w-5" />
+            データの削除
+          </button>
+          <button
+            type="button"
             onClick={onLogout}
             className="mt-1 flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold text-[var(--rm-text-secondary)] hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
           >
@@ -171,7 +200,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
           <h1>
             <Brand />
           </h1>
-          <AccountMenu email={email} onLogout={onLogout} />
+          <AccountMenu email={email} onLogout={onLogout} onOpenDeletion={() => setIsDeletionOpen(true)} />
         </header>
 
         <main
@@ -179,7 +208,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
             activeTab === 'chat' ? 'flex flex-col' : 'overflow-y-auto rm-scrollbar-stable'
           }`}
         >
-          <div className={`mx-auto w-full max-w-screen-2xl ${activeTab === 'chat' ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
+          <div key={dataVersion} className={`mx-auto w-full max-w-screen-2xl ${activeTab === 'chat' ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
             {activeTab === 'register' && <RegisterPage onOpenHistory={() => setActiveTab('history')} />}
             {activeTab === 'history' && <HistoryPage />}
             {activeTab === 'chat' && <ChatInterface />}
@@ -215,6 +244,17 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
           })}
         </nav>
       </div>
+
+      {isDeletionOpen && (
+        <DataDeletionDialog
+          onClose={closeDeletion}
+          onDataDeleted={() => {
+            closeDeletion()
+            setDataVersion((version) => version + 1)
+          }}
+          onAccountDeleted={onLogout}
+        />
+      )}
     </div>
   )
 }
