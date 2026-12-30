@@ -28,13 +28,6 @@
   --rm-primary-hover: #173f75;
   --rm-primary-strong: #143766;
   --rm-primary-subtle: #e8eff8;
-  /* 登録の開始画面で3つの登録方法を見分ける色。見出しのアイコンと枠の上端だけに使い、ボタンは紺のまま */
-  --rm-method-receipt: #1d4f91;
-  --rm-method-receipt-subtle: #e8eef7;
-  --rm-method-manual: #4a525c;
-  --rm-method-manual-subtle: #eceff2;
-  --rm-method-statement: #0f6466;
-  --rm-method-statement-subtle: #e2f0f0;
   --rm-primary-border: #b8c9e2;
   --rm-focus: #1d4f91;
 
@@ -49,7 +42,7 @@
   --rm-warning-border: #ecd5a8;
 
   --rm-radius-control: 6px;
-  --rm-radius-card: 12px;
+  --rm-radius-card: 6px;
   --rm-radius-panel: 12px;
   --rm-shadow-raised: 0 1px 2px rgb(30 35 38 / 0.06);
   --rm-shadow-popover: 0 8px 24px rgb(30 35 38 / 0.14);
@@ -80,9 +73,8 @@ body {
 
   .rm-card {
     border: 1px solid var(--rm-border-subtle);
-    border-radius: var(--rm-radius-panel);
+    border-radius: var(--rm-radius-card);
     background: var(--rm-surface);
-    box-shadow: var(--rm-shadow-raised);
   }
 
   .rm-field {
@@ -272,11 +264,11 @@ input[type='date'].rm-date-input {
 @keyframes rm-form-open {
   from {
     transform: translateX(var(--rm-form-shift));
-    clip-path: inset(var(--rm-form-top) 100% var(--rm-form-bottom) 0 round var(--rm-radius-panel));
+    clip-path: inset(var(--rm-form-top) 100% var(--rm-form-bottom) 0 round var(--rm-radius-card));
   }
   to {
     transform: none;
-    clip-path: inset(0 round var(--rm-radius-panel));
+    clip-path: inset(0 round var(--rm-radius-card));
   }
 }
 
@@ -317,7 +309,7 @@ html[data-motion='manual'] {
   &::view-transition-group(rm-manual-card),
   &::view-transition-group(rm-statement) {
     overflow: clip;
-    border-radius: var(--rm-radius-panel);
+    border-radius: var(--rm-radius-card);
   }
   &::view-transition-old(rm-receipt),
   &::view-transition-new(rm-receipt),
@@ -336,8 +328,6 @@ html[data-motion='manual'] {
   }
   &::view-transition-group(rm-manual-form) {
     z-index: 1;
-    /* 切り抜きで枠の影が消えるぶんを補う */
-    filter: drop-shadow(0 1px 3px rgb(30 35 38 / 0.18));
   }
   &::view-transition-new(rm-manual-form),
   &::view-transition-old(rm-manual-form) {

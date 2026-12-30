@@ -1,4 +1,4 @@
-export const formatPresetLastUsedDate = (
+const formatPresetLastUsedDate = (
   lastUsedAt?: string | null
 ): string | null => {
   if (!lastUsedAt) return null
@@ -13,8 +13,10 @@ export const formatPresetLastUsedDate = (
   return `${year}/${month}/${day}`
 }
 
-export const formatPresetLastUsedShort = (lastUsedAt?: string | null): string =>
-  formatPresetLastUsedDate(lastUsedAt) ?? '未使用'
-
-export const formatPresetLastUsedLabel = (lastUsedAt?: string | null): string =>
-  `最終使用日: ${formatPresetLastUsedShort(lastUsedAt)}`
+/** 今年使ったものは月日だけにする */
+export const formatPresetLastUsedLabel = (lastUsedAt?: string | null): string => {
+  const date = formatPresetLastUsedDate(lastUsedAt)
+  if (!date) return '未使用'
+  const thisYear = `${new Date().getFullYear()}/`
+  return `${date.startsWith(thisYear) ? date.slice(thisYear.length) : date}に使用`
+}

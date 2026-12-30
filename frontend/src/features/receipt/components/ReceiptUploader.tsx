@@ -1,21 +1,31 @@
 import { Camera, Check, ChevronRight, CircleAlert, FolderOpen, LoaderCircle, X } from 'lucide-react'
-import React, { useEffect, useEffectEvent, useState } from 'react'
+import React, { useEffect, useEffectEvent, useImperativeHandle, useState } from 'react'
+import { toast } from 'sonner'
 import { InPageCamera } from './InPageCamera'
 import { ReceiptViewer } from './ReceiptViewer'
 import { ReceiptReviewWorkspace } from './ReceiptReviewWorkspace'
 import { useReceiptUploader } from '../hooks/useReceiptUploader'
+import { DropOverlay } from '@/components/DropOverlay'
 import { useAuth } from '@/contexts/AuthContext'
 import { SampleButton } from '@/demo/SampleButton'
 import { createSampleReceiptFile } from '@/demo/sampleFiles'
+import { useFileDrop } from '@/hooks/useFileDrop'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { isImageFile } from '@/lib/droppedFiles'
+
+export interface ReceiptUploaderHandle {
+  /** ドロップされた画像を、画像を選んだときと同じ流れで読み取る */
+  dropFiles: (files: File[]) => void
+}
 
 interface ReceiptUploaderProps {
+  ref?: React.Ref<ReceiptUploaderHandle>
   /** レシートの件数が変わったとき（登録画面のタブの件数と、カードの幅に使う） */
   onStatusChange?: (status: { pending: number; total: number }) => void
   onSaved?: () => void
 }
 
-export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange, onSaved }) => {
+export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ ref, onStatusChange, onSaved }) => {
   const {
     tasks,
     editingState,
@@ -38,6 +48,14 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
     handleFinishCamera,
   } = useReceiptUploader(onSaved)
   const { isDemo } = useAuth()
+  const dropFiles = (files: File[]) => {
+    if (files.length > 0 && files.every(isImageFile)) void addSelectedFiles(files)
+    else toast.error('レシートの画像だけをドロップしてください。')
+  }
+  useImperativeHandle(ref, () => ({ dropFiles }))
+  // 作業中は、画像が並ぶ列に追加の画像をドロップできる（デモは見本だけなので受け付けない）
+  const { dropState, dropHandlers } = useFileDrop(isDemo ? undefined : dropFiles)
+  const dropOverlay = dropState && <DropOverlay state={dropState} label="ここに画像をドロップ" />
 
   // PCでは左に取り込み、右に確認画面を並べる。スマホは確認画面を全面に重ねる
   const isWide = useMediaQuery('(min-width: 1024px)')
@@ -97,23 +115,16 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
 
   if (review && !isWide) return review
 
-  const combineToggle = (
-    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-[var(--rm-text-secondary)]">
-      <span className="relative">
-        <input
-          type="checkbox"
-          className="peer sr-only"
-          checked={isCombineMode}
-          onChange={() => setIsCombineMode(!isCombineMode)}
-        />
-        <span
-          className={`block h-6 w-10 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'bg-[var(--rm-primary)]' : 'bg-[var(--rm-border)]'}`}
-        />
-        <span
-          className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${isCombineMode ? 'translate-x-4' : ''}`}
-        />
-      </span>
-      長いレシートを分けて撮る
+  // 撮影と画像選択の両方に効く。これから読み取る画像の扱いを決めるもので、設定の切り替えではないのでチェックボックスにする
+  const combineOption = (
+    <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-sm text-[var(--rm-text-secondary)]">
+      <input
+        type="checkbox"
+        className="h-[1.125rem] w-[1.125rem] shrink-0 cursor-pointer accent-[var(--rm-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+        checked={isCombineMode}
+        onChange={() => setIsCombineMode(!isCombineMode)}
+      />
+      複数枚を1件にまとめる
     </label>
   )
 
@@ -122,9 +133,9 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
   )
 
   const primaryButton =
-    'flex items-center justify-center gap-2 rounded-xl bg-[var(--rm-primary)] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]'
+    'flex items-center justify-center gap-2 rounded-md bg-[var(--rm-primary)] font-semibold text-white transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]'
   const secondaryButton =
-    'flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)]'
+    'flex cursor-pointer items-center justify-center gap-2 rounded-md border border-[var(--rm-border-field)] bg-[var(--rm-surface)] font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)]'
 
   const shared = (
     <>
@@ -184,17 +195,17 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
   if (tasks.length === 0) {
     if (isDemo) return sampleButton
     return (
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <button type="button" onClick={() => setIsInPageCameraOpen(true)} className={`${primaryButton} min-h-14 w-full text-base`}>
           <Camera aria-hidden="true" className="h-5 w-5" />
           レシートを撮影
         </button>
         <label className={`${secondaryButton} min-h-12 w-full`}>
           <FolderOpen aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-secondary)]" />
-          レシートの画像を選ぶ
+          画像を選ぶ
           {imageInput}
         </label>
-        <div className="flex justify-center">{combineToggle}</div>
+        {combineOption}
         {shared}
       </div>
     )
@@ -217,11 +228,11 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
               {imageInput}
             </label>
           </div>
-          {combineToggle}
+          {combineOption}
         </>
       )}
       {(hasFailedTask || hasStrandedIdleTask) && (
-        <div className="flex justify-center border-t border-[var(--rm-border-subtle)] pt-4 sm:justify-end">
+        <div className="border-t border-[var(--rm-border-subtle)] pt-4">
           <button
             onClick={handleRetryPending}
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[var(--rm-primary)] px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
@@ -263,6 +274,8 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
                   <img
                     src={task.previewUrls[0]}
                     alt=""
+                    // 一覧の画像をつかんで落としても、同じ画像を読み取り直さないようにする
+                    draggable={false}
                     className={`h-full w-full object-cover object-top transition-opacity ${isWaiting || task.status === 'error' ? 'opacity-30' : ''}`}
                   />
                   {task.status === 'analyzing' && (
@@ -334,17 +347,24 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
 
   if (!isWide) {
     return (
-      <div className="p-3 sm:p-5">
-        {queue}
+      <>
+        <div {...dropHandlers} className="relative flex-1 p-3 sm:p-5">
+          {queue}
+          {dropOverlay}
+        </div>
         {shared}
-      </div>
+      </>
     )
   }
 
   const isAnalyzing = tasks.some((t) => t.status === 'analyzing' || t.status === 'idle')
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-      <div className="min-h-0 overflow-y-auto p-5">{queue}</div>
+      {/* 一覧を送っても案内が列全体に重なるよう、送る要素の外側で受け取る */}
+      <div {...dropHandlers} className="relative flex min-h-0 flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">{queue}</div>
+        {dropOverlay}
+      </div>
       <div className="relative min-h-0 border-l border-[var(--rm-border-subtle)]">
         {review ?? (
           <div className="flex h-full items-center justify-center gap-2 text-sm text-[var(--rm-text-muted)]">
