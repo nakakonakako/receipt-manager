@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { ReceiptText } from 'lucide-react'
+import { ExternalLink as ExternalLinkIcon, ReceiptText } from 'lucide-react'
 
 const ISSUES_URL = 'https://github.com/nakakonakako/receipt-manager/issues'
 const CONTACT_EMAIL = 'kotamina2016@gmail.com'
@@ -23,6 +23,40 @@ const ExternalLink: React.FC<{ href: string; children: React.ReactNode }> = ({ h
     {children}
   </a>
 )
+
+/** 外部サービスの規約など。説明の文に続けず、1行で置く */
+const SourceLink: React.FC<{ href: string; children: React.ReactNode }> = ({ href, children }) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noreferrer"
+    className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm text-[var(--rm-primary)] underline underline-offset-2 hover:text-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+  >
+    {children}
+    <ExternalLinkIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
+  </a>
+)
+
+const SERVICES = [
+  {
+    name: 'Supabase',
+    company: 'Supabase, Inc.',
+    use: 'ログインとデータの保存に使います。',
+    policyUrl: 'https://supabase.com/privacy',
+  },
+  {
+    name: 'Google',
+    company: 'Google LLC',
+    use: 'ログインとAI機能（Gemini API）に使います。',
+    policyUrl: 'https://policies.google.com/privacy?hl=ja',
+  },
+  {
+    name: 'Cloudflare',
+    company: 'Cloudflare, Inc.',
+    use: 'アプリの配信とアクセス解析（Web Analytics）に使います。アプリとの通信はCloudflareを経由します。',
+    policyUrl: 'https://www.cloudflare.com/ja-jp/privacypolicy/',
+  },
+]
 
 /** ログインなしで開ける公開ページ（/privacy）。データの扱いを変えたら、内容と改定日も直す */
 export const PrivacyPolicyPage: React.FC = () => {
@@ -57,6 +91,7 @@ export const PrivacyPolicyPage: React.FC = () => {
             <li>カード明細のCSVから読み込んだ日付、店名、金額と、保存した明細の形式</li>
             <li>AIチャットの質問と回答</li>
             <li>AI機能を使った日時と回数、サーバーへの接続記録（IPアドレスなど）</li>
+            <li>アクセス解析の情報（見たページ、参照元のサイト、国、ブラウザや端末の種類、表示の速さ）</li>
           </List>
           <p>レシートの画像は読み取りにだけ使い、このアプリのデータベースには保存しません。</p>
         </Section>
@@ -67,32 +102,38 @@ export const PrivacyPolicyPage: React.FC = () => {
             <li>支出の記録、検索、集計</li>
             <li>レシートの読み取り、分類、CSVの列の判定、AIチャットの回答</li>
             <li>不正利用の防止、不具合の調査、問い合わせへの対応</li>
+            <li>アクセスの傾向と表示の速さの把握</li>
           </List>
-          <p>広告には使いません。アクセス解析や広告のサービスも入れていません。</p>
+          <p>広告には使いません。広告のサービスも入れていません。</p>
         </Section>
 
         <Section title="利用する外部サービス">
-          <p>次のサービスにデータを送ります。どちらも米国の会社が提供し、データが日本国外で扱われることがあります。</p>
-          <List>
-            <li>
-              Supabase（Supabase, Inc.）: ログインとデータの保存に使います。
-              <ExternalLink href="https://supabase.com/privacy">Supabaseのプライバシーポリシー</ExternalLink>
-            </li>
-            <li>
-              Google（Google LLC）: ログインとAI機能（Gemini API）に使います。
-              <ExternalLink href="https://policies.google.com/privacy?hl=ja">Googleのプライバシーポリシー</ExternalLink>
-            </li>
-          </List>
-          <p>Gemini APIには、AI機能を使ったときに次の内容を送ります。</p>
+          <p>次のサービスにデータを送ります。いずれも米国の会社が提供し、データが日本国外で扱われることがあります。</p>
+          <ul className="divide-y divide-[var(--rm-border-subtle)] border-y border-[var(--rm-border-subtle)]">
+            {SERVICES.map(({ name, company, use, policyUrl }) => (
+              <li key={name} className="pb-1 pt-3">
+                <h3 className="font-bold">
+                  {name}
+                  <span className="ml-2 text-sm font-normal text-[var(--rm-text-secondary)]">{company}</span>
+                </h3>
+                <p>{use}</p>
+                <SourceLink href={policyUrl}>{name}のプライバシーポリシー</SourceLink>
+              </li>
+            ))}
+          </ul>
+          <h3 className="pt-3 font-bold">Gemini APIに送る内容</h3>
+          <p>AI機能を使ったときに、次の内容を送ります。</p>
           <List>
             <li>レシートの読み取り: 選んだ画像</li>
             <li>AIチャット: 質問と、対象にした期間の購入日、品目、店名、金額</li>
             <li>CSVの列の判定: CSVの先頭5行まで</li>
           </List>
-          <p>
-            Gemini APIは有料版を使っています。Googleの規約では、有料版に送った内容は製品の改善に使われず、不正利用の検知などのために一定期間記録されます。
-            <ExternalLink href="https://ai.google.dev/gemini-api/terms">Gemini APIの規約</ExternalLink>
-          </p>
+          <div>
+            <p>
+              有料版を使っています。Googleの規約では、有料版に送った内容は製品の改善に使われず、不正利用の検知などのために一定期間記録されます。
+            </p>
+            <SourceLink href="https://ai.google.dev/gemini-api/terms">Gemini APIの規約</SourceLink>
+          </div>
           <p>このほか、法令で求められた場合を除き、本人の同意なく第三者にデータを渡しません。</p>
         </Section>
 
