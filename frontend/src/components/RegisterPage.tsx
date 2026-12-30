@@ -91,12 +91,13 @@ const MethodSection: React.FC<MethodSectionProps> = ({
         {!isWorking && (
           <div className={`mb-3.5 xl:mb-0 ${layout === 'beside' ? 'xl:hidden 2xl:block' : ''}`}>
             <h2 className="text-lg font-bold text-[var(--rm-text-primary)]">{title}</h2>
-            {/* 2つの説明を同じ場所に重ね、入れ替わっても高さが変わらないようにする */}
+            {/* 2つの説明を同じ場所に重ね、入れ替わっても高さが変わらないようにする。
+                文は間を空けずに入れ替え、色だけをなめらかに変える */}
             <div className="mt-0.5 grid text-sm leading-relaxed [word-break:auto-phrase]">
               <p
-                className={`col-start-1 row-start-1 text-[var(--rm-text-secondary)] ${
+                className={`col-start-1 row-start-1 text-[var(--rm-text-secondary)] transition-colors duration-200 ${
                   hoverDescription
-                    ? 'transition-opacity duration-100 lg:group-hover:opacity-0 lg:group-has-focus-visible:opacity-0 lg:group-data-held:opacity-0'
+                    ? 'lg:group-hover:text-[var(--rm-primary)] lg:group-hover:opacity-0 lg:group-has-focus-visible:text-[var(--rm-primary)] lg:group-has-focus-visible:opacity-0 lg:group-data-held:text-[var(--rm-primary)] lg:group-data-held:opacity-0'
                     : ''
                 }`}
               >
@@ -105,7 +106,7 @@ const MethodSection: React.FC<MethodSectionProps> = ({
               {hoverDescription && (
                 <p
                   aria-hidden="true"
-                  className="col-start-1 row-start-1 hidden text-[var(--rm-primary)] opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-hover:delay-100 group-has-focus-visible:opacity-100 group-has-focus-visible:delay-100 group-data-held:opacity-100 lg:block"
+                  className="col-start-1 row-start-1 hidden text-[var(--rm-text-secondary)] opacity-0 transition-colors duration-200 group-hover:text-[var(--rm-primary)] group-hover:opacity-100 group-has-focus-visible:text-[var(--rm-primary)] group-has-focus-visible:opacity-100 group-data-held:text-[var(--rm-primary)] group-data-held:opacity-100 lg:block"
                 >
                   {hoverDescription}
                 </p>
