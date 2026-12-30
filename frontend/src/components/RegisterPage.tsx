@@ -84,7 +84,7 @@ const MethodSection: React.FC<MethodSectionProps> = ({
       className={`rm-card relative overflow-hidden ${
         isWorking
           ? 'flex min-h-0 flex-1 flex-col'
-          : 'group transition-colors duration-200 hover:border-[var(--rm-primary)] has-focus-visible:border-[var(--rm-primary)]'
+          : 'group transition-colors duration-200 hover:border-[var(--rm-primary)] has-focus-visible:border-[var(--rm-primary)] data-held:border-[var(--rm-primary)]'
       }`}
     >
       <div className={SECTION_CLASS[layout]}>
@@ -96,7 +96,7 @@ const MethodSection: React.FC<MethodSectionProps> = ({
               <p
                 className={`col-start-1 row-start-1 text-[var(--rm-text-secondary)] ${
                   hoverDescription
-                    ? 'transition-opacity duration-100 lg:group-hover:opacity-0 lg:group-has-focus-visible:opacity-0'
+                    ? 'transition-opacity duration-100 lg:group-hover:opacity-0 lg:group-has-focus-visible:opacity-0 lg:group-data-held:opacity-0'
                     : ''
                 }`}
               >
@@ -105,7 +105,7 @@ const MethodSection: React.FC<MethodSectionProps> = ({
               {hoverDescription && (
                 <p
                   aria-hidden="true"
-                  className="col-start-1 row-start-1 hidden text-[var(--rm-primary)] opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-hover:delay-100 group-has-focus-visible:opacity-100 group-has-focus-visible:delay-100 lg:block"
+                  className="col-start-1 row-start-1 hidden text-[var(--rm-primary)] opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-hover:delay-100 group-has-focus-visible:opacity-100 group-has-focus-visible:delay-100 group-data-held:opacity-100 lg:block"
                 >
                   {hoverDescription}
                 </p>
@@ -215,11 +215,25 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
   // PCでは、「手動で入力」の枠の右端から入力欄が出てきて、閉じると枠に戻る
   const manualCardRef = useRef<HTMLElement>(null)
   const manualFormRef = useRef<HTMLDivElement>(null)
+  // 開閉の動きの間は画面が絵に置き換わり、マウスが枠の上にあってもホバーが外れる。
+  // 見た目が一瞬戻らないよう、動きが終わって次にマウスが動くまでホバーの見た目を保つ
+  const holdManualHover = () => {
+    const card = manualCardRef.current
+    if (!card?.matches(':hover')) return
+    card.dataset.held = ''
+    const release = () => {
+      if (document.documentElement.dataset.motion) return
+      delete card.dataset.held
+      window.removeEventListener('pointermove', release)
+    }
+    window.addEventListener('pointermove', release)
+  }
   const toggleManual = (open: boolean) => {
     if (!canOpenBeside) {
       setIsManual(open)
       return
     }
+    holdManualHover()
     const measure = () => ({
       card: manualCardRef.current?.getBoundingClientRect(),
       form: manualFormRef.current?.getBoundingClientRect(),
