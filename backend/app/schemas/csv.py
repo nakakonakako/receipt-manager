@@ -89,3 +89,11 @@ class CsvParseResponse(BaseModel):
 
 class CsvSaveRequest(BaseModel):
     transactions: list[ParsedCsvTransaction]
+
+
+class DatedCsvTransaction(ParsedCsvTransaction):
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class RegisteredCsvRowsRequest(BaseModel):
+    transactions: list[DatedCsvTransaction] = Field(max_length=MAX_CSV_ROWS)

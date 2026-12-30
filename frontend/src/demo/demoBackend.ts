@@ -97,6 +97,18 @@ const parseSampleCsv = (csvText: string, mapping: CsvMapping): ParsedTransaction
       price: Number(cells[mapping.price_col_index]),
     }))
 
+/** 日付・店名・金額が同じ明細を、登録済みの件数の分だけ true にする（バックエンドと同じ決まり） */
+const findRegisteredRows = (statements: ParsedTransaction[], transactions: ParsedTransaction[]): boolean[] => {
+  const keyOf = ({ date, store, price }: ParsedTransaction) => JSON.stringify([date, store, price])
+  const counts = new Map<string, number>()
+  statements.forEach((row) => counts.set(keyOf(row), (counts.get(keyOf(row)) ?? 0) + 1))
+  return transactions.map((row) => {
+    const left = counts.get(keyOf(row)) ?? 0
+    counts.set(keyOf(row), left - 1)
+    return left > 0
+  })
+}
+
 const monthsWithData = (rows: { date: string }[], today: Date): string[] => {
   const months = new Set(rows.map((row) => row.date.slice(0, 7)))
   return months.size > 0 ? [...months].sort().reverse() : [monthOf(today, 0)]
@@ -148,6 +160,10 @@ const respondToApi = (store: DemoStore, method: string, url: URL, body: unknown)
     case 'post analyze_csv': {
       const { csv_text } = body as { csv_text: string }
       return { transactions: parseSampleCsv(csv_text, SAMPLE_CSV_MAPPING), mapping: SAMPLE_CSV_MAPPING }
+    }
+    case 'post registered_csv_rows': {
+      const { transactions } = body as { transactions: ParsedTransaction[] }
+      return { registered: findRegisteredRows(store.statements, transactions) }
     }
     case 'post save_csv': {
       const { transactions } = body as { transactions: ParsedTransaction[] }

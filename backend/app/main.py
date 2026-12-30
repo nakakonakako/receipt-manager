@@ -10,6 +10,7 @@ from app.schemas.csv import (
     CsvMapping,
     CsvParseResponse,
     CsvSaveRequest,
+    RegisteredCsvRowsRequest,
 )
 from app.schemas.receipt import ReceiptData, SearchQuery
 from app.schemas.receipt_extraction import ReceiptExtraction
@@ -377,6 +378,23 @@ async def analyze_csv(
         raise _gemini_api_error("analyze_csv", exc) from None
     except Exception:
         raise _internal_server_error("analyze_csv") from None
+
+
+@app.post("/registered_csv_rows")
+async def find_registered_csv_rows(
+    request: RegisteredCsvRowsRequest,
+    supabase_service: SupabaseService = Depends(get_supabase_service),
+):
+    """送った明細の並び順に、それぞれが登録済みかを返す。"""
+    try:
+        registered = await asyncio.to_thread(
+            supabase_service.find_registered_csv_rows, request.transactions
+        )
+        return {"registered": registered}
+    except HTTPException:
+        raise
+    except Exception:
+        raise _internal_server_error("registered_csv_rows") from None
 
 
 @app.post("/save_csv")

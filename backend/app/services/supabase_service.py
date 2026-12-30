@@ -3,7 +3,7 @@ import csv
 import datetime
 import io
 import os
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from supabase_auth.errors import AuthApiError, AuthInvalidJwtError
 from app.schemas.csv import ParsedCsvTransaction
@@ -26,6 +26,7 @@ INVALID_TOKEN_ERROR_CODES = {
 SEARCH_DATA_MAX_ROWS = 2_000
 SEARCH_DATA_MAX_CHARACTERS = 30_000
 SEARCH_PAGE_SIZE = 100
+REGISTERED_ROWS_PAGE_SIZE = 1_000
 SEARCH_ITEM_PAGE_SIZE = 200
 MONTHS_PAGE_SIZE = 1_000
 SEARCH_DATA_HEADER = "purchase_date,store_name,item_name,price,payment"
@@ -118,6 +119,43 @@ class SupabaseService:
 
         response = self.client.table("csv_transactions").insert(data).execute()
         return {"total_added": len(response.data)}
+
+    def find_registered_csv_rows(
+        self, transactions: list[ParsedCsvTransaction]
+    ) -> list[bool]:
+        """日付・店名・金額が同じ明細がすでにある行を、登録済みの件数の分だけ True にする。
+
+        同じ日に同じ店で同じ金額を2回使うこともあるので、有無ではなく件数で比べる。
+        """
+        if not transactions:
+            return []
+        dates = [t.date for t in transactions]
+        registered = Counter()
+        offset = 0
+        while True:
+            response = (
+                self.client.table("csv_transactions")
+                .select("date,store,price", count="exact")
+                .gte("date", min(dates))
+                .lte("date", max(dates))
+                .order("date")
+                .order("id")
+                .range(offset, offset + REGISTERED_ROWS_PAGE_SIZE - 1)
+                .execute()
+            )
+            rows = response.data or []
+            registered.update((r["date"], r["store"], r["price"]) for r in rows)
+            # 1回に返る件数の上限が小さくても飛ばさないよう、返った件数だけ進める
+            offset += len(rows)
+            if not rows or offset >= (response.count or 0):
+                break
+
+        result = []
+        for t in transactions:
+            key = (t.date, t.store, t.price)
+            result.append(registered[key] > 0)
+            registered[key] -= 1
+        return result
 
     def update_receipt(self, receipt_id: str, receipt_data: dict) -> dict:
         parent_data = {

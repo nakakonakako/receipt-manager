@@ -28,6 +28,19 @@ export const analyzeCsv = async (
   return response.data
 }
 
+/** 明細の並び順に、それぞれが登録済みかを返す */
+export const findRegisteredRows = async (
+  transactions: ParsedTransaction[],
+  headers: Record<string, string>
+): Promise<boolean[]> => {
+  const response = await apiClient.post<{ registered: boolean[] }>(
+    '/registered_csv_rows',
+    { transactions },
+    { headers }
+  )
+  return response.data.registered
+}
+
 export const saveCsv = async (
   transactions: ParsedTransaction[],
   headers: Record<string, string>
