@@ -256,7 +256,7 @@ export const useReceiptUploader = (onSaved?: () => void) => {
       }
       if (failure.kind === 'auth') {
         toast.error(
-          '認証エラーが発生しました。ログイン状態を確認してください。'
+          'ログインの有効期限が切れました。再度ログインしてください。'
         )
         window.location.reload()
         return
@@ -597,7 +597,7 @@ export const useReceiptUploader = (onSaved?: () => void) => {
         return
       }
       announceReviewResult(
-        { tone: 'error', title: 'レシートの保存中にエラーが発生しました。' },
+        { tone: 'error', title: '保存できませんでした。もう一度お試しください。' },
         context
       )
     }

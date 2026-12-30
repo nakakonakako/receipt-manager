@@ -32,7 +32,7 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
       onSaveClick()
       return
     }
-    toast.error('日付が空の明細があります。日付を入れるか、行を削除してください。')
+    toast.error('日付が空の行があります')
     listRef.current?.children[missingIndex]?.scrollIntoView({ block: 'center' })
   }
 
@@ -98,7 +98,7 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
 
       {isSaving && (
         <div
-          className={`p-4 rounded border text-center font-bold ${
+          className={`p-4 rounded border text-center text-sm font-bold ${
             isWaiting
               ? 'border-[var(--rm-warning-border)] bg-[var(--rm-warning-subtle)] text-[var(--rm-warning)]'
               : 'border-[var(--rm-primary-border)] bg-[var(--rm-primary-subtle)] text-[var(--rm-primary-strong)]'
@@ -106,12 +106,11 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
         >
           {isWaiting ? (
             <p className="animate-pulse">
-              API制限に到達しました。安全に書き込むため {waitTime}{' '}
-              秒待機しています...
+              混み合っています。{waitTime}秒後に再開します
             </p>
           ) : (
             <p>
-              保存中... ({progress.current} / {progress.total} ヶ月分 完了)
+              保存しています…（{progress.current} / {progress.total}か月分）
             </p>
           )}
         </div>

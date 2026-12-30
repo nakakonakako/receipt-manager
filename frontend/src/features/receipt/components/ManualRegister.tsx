@@ -86,7 +86,7 @@ export const ManualRegister: React.FC<{ showIntro?: boolean; onSaved?: () => voi
       <ConfirmDialog
         isOpen={isClearConfirmOpen}
         title="入力内容を消しますか？"
-        message="店名・日付・品目の入力がすべて空に戻ります。"
+        message="店名・日付・品目がすべて空になります。"
         confirmLabel="消す"
         tone="danger"
         onCancel={() => setIsClearConfirmOpen(false)}

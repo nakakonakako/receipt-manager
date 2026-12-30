@@ -107,7 +107,7 @@ Supabase（Auth + Postgres + RLS）
 | CSV | `frontend/src/features/csv/` | 現行 | CSV → 列マッピング（Gemini またはプリセット）→ 月ごとの `/save_csv`。1ファイルはヘッダーを含む論理行20,000行、20MiBまで。日付範囲の制限はなく、複数年を含められる |
 | 履歴 | `frontend/src/features/history/` | 現行・強化予定 | 年別の月選択、月別合計、明細編集削除、入力に応じた全期間検索。上部操作の配置は [履歴ツールバー仕様](./spec-history-toolbar-compact.md)。分類フィルタは [planned-history-category-filter.md](./planned-history-category-filter.md) |
 | AIチャット | `frontend/src/features/search/` | 現行 | `/search` + `chat_messages` 履歴 |
-| ダッシュボード | `frontend/src/features/dashboard/` | 現行 | `main_category` 集計と店・支払い先別の合計（上位10件とその他）を金額の多い順の横棒で表示。CSV は「カード明細（未分類）」扱い |
+| ダッシュボード | `frontend/src/features/dashboard/` | 現行 | `main_category` 集計と店・支払い先別の合計（上位10件とその他）を金額の多い順の横棒で表示。CSV は「カード（未分類）」扱い |
 
 ### 4.3 バックエンド API（`backend/app/main.py`）
 
@@ -399,6 +399,7 @@ receipt-manager/
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-30 | 画面の文言を短くし、完了・失敗・読み込み中の言い方を統一（「保存しました」「読み込めませんでした」など）。画像エラーの重複した案内を削除 |
 | 2026-12-30 | レシートの0円の行・値引き・ポイント・取消の扱いを決め、合計のずれを確認画面で知らせるよう変更。AIチャットに消費税・調整額を渡すよう修正 |
 | 2026-12-29 | PCの登録画面で3つの枠の左端に説明を追加し、手動入力を枠の右端から出てくる動きで開くよう変更 |
 | 2026-12-29 | Supabase Freeプランの停止を防ぐ `scripts/supabase-keepalive.sh` を追加し、本番deployでVPSへ配置 |
