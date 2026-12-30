@@ -54,8 +54,8 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ ref, onStatusC
   }
   useImperativeHandle(ref, () => ({ dropFiles }))
   // 作業中は、画像が並ぶ列に追加の画像をドロップできる（デモは見本だけなので受け付けない）
-  const { isDragOver, dropHandlers } = useFileDrop(isDemo ? undefined : dropFiles)
-  const dropOverlay = isDragOver && <DropOverlay label="ここに放すと読み取ります" />
+  const { dropState, dropHandlers } = useFileDrop(isDemo ? undefined : dropFiles)
+  const dropOverlay = dropState && <DropOverlay state={dropState} label="ここに画像をドロップ" />
 
   // PCでは左に取り込み、右に確認画面を並べる。スマホは確認画面を全面に重ねる
   const isWide = useMediaQuery('(min-width: 1024px)')

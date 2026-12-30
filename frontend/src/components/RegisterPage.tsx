@@ -55,7 +55,7 @@ const MethodSection: React.FC<MethodSectionProps> = ({
   drop,
   children,
 }) => {
-  const { isDragOver, dropHandlers } = useFileDrop(drop?.onFiles)
+  const { dropState, dropHandlers } = useFileDrop(drop?.onFiles)
   const isWorking = layout === 'working'
 
   return (
@@ -89,7 +89,7 @@ const MethodSection: React.FC<MethodSectionProps> = ({
         )}
         <div className={isWorking ? 'flex min-h-0 flex-1 flex-col' : `min-w-0 ${minHeight}`}>{children}</div>
       </div>
-      {drop && isDragOver && <DropOverlay label={drop.label} />}
+      {drop && dropState && <DropOverlay state={dropState} label={drop.label} />}
     </section>
   )
 }
@@ -285,7 +285,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
           hoverHint={isDemo ? undefined : '画像のドロップもできます'}
           layout={isReceiptFlow ? 'working' : sectionLayout}
           // 作業中は、画像が並ぶ左の列だけで受け取る（ReceiptUploader）
-          drop={isDemo || isReceiptFlow ? undefined : { label: 'ここに放すと読み取ります', onFiles: dropReceipts }}
+          drop={isDemo || isReceiptFlow ? undefined : { label: 'ここに画像をドロップ', onFiles: dropReceipts }}
         >
           {receipt}
         </MethodSection>
@@ -322,7 +322,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
             title="カード明細"
             description="カード会社のサイトで入手したCSVから、まとめて登録します"
             hoverHint={isDemo ? undefined : 'CSVのドロップもできます'}
-            drop={isDemo ? undefined : { label: 'ここに放すと読み込みます', onFiles: dropStatement }}
+            drop={isDemo ? undefined : { label: 'ここにCSVをドロップ', onFiles: dropStatement }}
             layout={sectionLayout}
             minHeight="xl:min-h-[6.5rem]"
           >
