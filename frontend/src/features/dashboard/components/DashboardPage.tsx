@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react'
-import React, { useState, useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { MonthPicker } from '@/components/MonthPicker'
 import { LoadError } from '@/components/ui/LoadError'
 import { useAvailableMonths, useMonthTransactions } from '@/features/history/hooks/useTransactions'
@@ -13,16 +13,46 @@ const STORE_LIMIT = 10
 const NO_RECEIPTS: HistoryReceipt[] = []
 const NO_STATEMENTS: HistoryCsvTransaction[] = []
 
-const ShareBar: React.FC<{ share: number; muted?: boolean }> = ({ share, muted = false }) => (
+// 棒が伸びる動きは、アプリを開いてから最初に統計を見たときだけ見せる
+const INTRO_MS = 900
+const MAX_INTRO_ORDER = 10
+let hasPlayedIntro = false
+
+const useIntro = (hasContent: boolean) => {
+  const [isIntro, setIsIntro] = useState(() => !hasPlayedIntro)
+  useEffect(() => {
+    if (!isIntro || !hasContent) return
+    hasPlayedIntro = true
+    // 続けて月を変えたり「ほかN件を表示」を開いたりしたときに動かさない
+    const timer = setTimeout(() => setIsIntro(false), INTRO_MS)
+    return () => clearTimeout(timer)
+  }, [isIntro, hasContent])
+  return isIntro
+}
+
+/** `introOrder` があるときは、その順番に少しずつ遅れて左から伸びる */
+const ShareBar: React.FC<{ share: number; muted?: boolean; introOrder?: number }> = ({
+  share,
+  muted = false,
+  introOrder,
+}) => (
   <div aria-hidden="true" className="mt-2 h-2 w-full rounded-full bg-[var(--rm-surface-muted)]">
     <div
-      className={`h-full rounded-full ${muted ? 'bg-[var(--rm-text-muted)]' : 'bg-[var(--rm-primary)]'}`}
-      style={{ width: `${Math.max(share * 100, 0.5)}%` }}
+      className={`h-full rounded-full ${muted ? 'bg-[var(--rm-text-muted)]' : 'bg-[var(--rm-primary)]'} ${introOrder === undefined ? '' : 'rm-bar-grow'}`}
+      style={{
+        width: `${Math.max(share * 100, 0.5)}%`,
+        animationDelay: introOrder === undefined ? undefined : `${Math.min(introOrder, MAX_INTRO_ORDER) * 30}ms`,
+      }}
     />
   </div>
 )
 
-const CategoryRow: React.FC<{ row: StatRow; total: number; muted?: boolean }> = ({ row, total, muted }) => {
+const CategoryRow: React.FC<{ row: StatRow; total: number; muted?: boolean; introOrder?: number }> = ({
+  row,
+  total,
+  muted,
+  introOrder,
+}) => {
   const share = total > 0 ? row.value / total : 0
   return (
     <li className="py-3">
@@ -39,7 +69,7 @@ const CategoryRow: React.FC<{ row: StatRow; total: number; muted?: boolean }> = 
           </span>
         </span>
       </div>
-      <ShareBar share={share} muted={muted} />
+      <ShareBar share={share} muted={muted} introOrder={introOrder} />
     </li>
   )
 }
@@ -66,6 +96,7 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
   const [showAllStores, setShowAllStores] = useState(false)
   const topStores = showAllStores ? stores : stores.slice(0, STORE_LIMIT)
   const otherStores = stores.slice(STORE_LIMIT)
+  const isIntro = useIntro(!isLoading && !hasError && receipts.length + csvData.length > 0)
 
   if (isLoading && allMonths.length === 0) {
     return (
@@ -136,14 +167,20 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
           </h3>
           {/* One hue, largest first: parts are compared on a shared baseline. */}
           <ul className="divide-y divide-[var(--rm-border-subtle)]">
-            {categories.map((row) => (
-              <CategoryRow key={row.name} row={row} total={total} />
+            {categories.map((row, index) => (
+              <CategoryRow key={row.name} row={row} total={total} introOrder={isIntro ? index : undefined} />
             ))}
           </ul>
           {uncategorized.length > 0 && (
             <ul className={`divide-y divide-[var(--rm-border-subtle)] ${categories.length > 0 ? 'border-t-2 border-[var(--rm-border)]' : ''}`}>
-              {uncategorized.map((row) => (
-                <CategoryRow key={row.name} row={row} total={total} muted />
+              {uncategorized.map((row, index) => (
+                <CategoryRow
+                  key={row.name}
+                  row={row}
+                  total={total}
+                  muted
+                  introOrder={isIntro ? categories.length + index : undefined}
+                />
               ))}
             </ul>
           )}
@@ -154,7 +191,7 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
               店・支払い先別（金額の多い順）
             </h3>
             <ul className="divide-y divide-[var(--rm-border-subtle)]">
-              {topStores.map((store) => {
+              {topStores.map((store, index) => {
                 const share = total > 0 ? store.value / total : 0
                 return (
                   <li key={store.name} className="py-3">
@@ -171,7 +208,7 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
                         </span>
                       </span>
                     </div>
-                    <ShareBar share={share} />
+                    <ShareBar share={share} introOrder={isIntro ? index : undefined} />
                   </li>
                 )
               })}
