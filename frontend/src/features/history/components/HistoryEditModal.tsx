@@ -58,7 +58,7 @@ export const HistoryEditModal: React.FC<HistoryEditModalProps> = ({
         aria-modal="true"
         aria-labelledby="history-edit-title"
         className={`flex max-h-full w-full flex-col overflow-hidden bg-[var(--rm-surface)] shadow-[var(--rm-shadow-popover)] sm:rounded-[var(--rm-radius-panel)] ${
-          csvTarget ? 'max-w-xl rounded-[var(--rm-radius-panel)]' : 'sm:max-w-3xl'
+          csvTarget ? 'max-w-2xl rounded-[var(--rm-radius-panel)]' : 'sm:max-w-3xl'
         }`}
       >
         <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-[var(--rm-border-subtle)] px-2 sm:px-4">
@@ -78,7 +78,7 @@ export const HistoryEditModal: React.FC<HistoryEditModalProps> = ({
 
         {csvTarget ? (
           <>
-            <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3 overflow-y-auto px-4 py-4 sm:grid-cols-[11rem_7rem] sm:gap-x-4 sm:px-6 sm:py-6">
+            <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3 overflow-y-auto px-4 py-4 sm:grid-cols-[11rem_7rem_minmax(0,1fr)] sm:gap-x-4 sm:px-6 sm:py-6">
               <label>
                 <span className={fieldLabel}>利用日</span>
                 <DateInput
@@ -97,7 +97,7 @@ export const HistoryEditModal: React.FC<HistoryEditModalProps> = ({
                   className="w-full text-right"
                 />
               </label>
-              <div className="col-span-full flex gap-4">
+              <div className="col-span-full flex gap-4 sm:col-span-1">
                 <label className="min-w-0 flex-1">
                   <span className={fieldLabel}>支払い先</span>
                   <Input

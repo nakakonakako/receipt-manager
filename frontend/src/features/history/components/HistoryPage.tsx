@@ -145,22 +145,33 @@ export const HistoryPage: React.FC = () => {
         className="border-t border-[var(--rm-border-subtle)] mt-2"
       />
       <div className="flex flex-wrap sm:grid sm:grid-cols-1 lg:flex items-center gap-1 sm:gap-2 my-2">
-        <div className="flex bg-[var(--rm-surface-muted)] ring-1 ring-inset ring-[var(--rm-border-subtle)] h-11 p-0 sm:ring-0 sm:border sm:border-[var(--rm-border-subtle)] sm:p-0.5 sm:h-9 rounded-xl w-fit sm:w-auto lg:w-fit shrink-0 whitespace-nowrap">
+        <div className="relative grid grid-cols-2 bg-[var(--rm-surface-muted)] ring-1 ring-inset ring-[var(--rm-border-subtle)] h-11 p-0 sm:ring-0 sm:border sm:border-[var(--rm-border-subtle)] sm:p-0.5 sm:h-9 rounded-xl w-fit sm:w-auto lg:w-fit shrink-0 whitespace-nowrap">
+          {/* 選択中の背景は、メニューと同じように左右へ滑らせて移す */}
+          <span
+            aria-hidden="true"
+            className={`absolute inset-y-0 left-0 w-1/2 rounded-lg bg-[var(--rm-surface)] shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none sm:inset-y-0.5 sm:left-0.5 sm:w-[calc(50%-2px)] ${
+              activeTab === 'csv' ? 'translate-x-full' : ''
+            }`}
+          />
           <button
+            type="button"
+            aria-pressed={activeTab === 'receipts'}
             onClick={() => setActiveTab('receipts')}
-            className={`h-full min-h-0 flex-1 lg:flex-none px-2 sm:px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+            className={`relative h-full min-h-0 px-2 sm:px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors duration-200 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
               activeTab === 'receipts'
-                ? 'bg-[var(--rm-surface)] text-[var(--rm-primary)] shadow-sm'
+                ? 'text-[var(--rm-primary)]'
                 : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)] hover:bg-[color-mix(in_srgb,var(--rm-surface-strong)_70%,transparent)]'
             }`}
           >
             レシート
           </button>
           <button
+            type="button"
+            aria-pressed={activeTab === 'csv'}
             onClick={() => setActiveTab('csv')}
-            className={`h-full min-h-0 flex-1 lg:flex-none px-2 sm:px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors duration-150 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+            className={`relative h-full min-h-0 px-2 sm:px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors duration-200 flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
               activeTab === 'csv'
-                ? 'bg-[var(--rm-surface)] text-[var(--rm-primary)] shadow-sm'
+                ? 'text-[var(--rm-primary)]'
                 : 'text-[var(--rm-text-secondary)] hover:text-[var(--rm-text-primary)] hover:bg-[color-mix(in_srgb,var(--rm-surface-strong)_70%,transparent)]'
             }`}
           >
