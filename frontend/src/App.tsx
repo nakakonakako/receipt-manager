@@ -1,9 +1,15 @@
 import { useAuth } from './contexts/AuthContext'
 import { Auth } from './components/Auth'
 import { MainLayout } from './components/MainLayout'
+import { PrivacyPolicyPage } from './components/PrivacyPolicyPage'
 
 export const App: React.FC = () => {
   const { session, isLoading, logout } = useAuth()
+
+  // ログイン前でも、Googleの審査や初めての人が読めるようにする
+  if (window.location.pathname.replace(/\/+$/, '') === '/privacy') {
+    return <PrivacyPolicyPage />
+  }
 
   if (isLoading) {
     return (

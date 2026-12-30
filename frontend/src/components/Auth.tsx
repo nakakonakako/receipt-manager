@@ -41,6 +41,12 @@ export const Auth: React.FC = () => {
         >
           {isLoading ? '処理中...' : 'Googleでログイン'}
         </Button>
+        <a
+          href="/privacy"
+          className="mt-4 inline-flex min-h-11 items-center text-sm text-[var(--rm-primary)] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--rm-focus)]"
+        >
+          プライバシーポリシー
+        </a>
       </div>
     </div>
   )
