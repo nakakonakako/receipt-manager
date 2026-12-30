@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react'
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import axios from 'axios'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -32,8 +32,11 @@ export const ChatInterface: React.FC = () => {
   const isWide = useMediaQuery('(min-width: 1024px)')
   const { getHeaders } = useApiConfig()
   const { session, isDemo } = useAuth()
+  const userId = session?.user?.id
 
-  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const conversationRef = useRef<HTMLDivElement>(null)
+  const lastMessageRef = useRef<HTMLDivElement>(null)
+  const hasSentRef = useRef(false)
   const suggestionsRef = useRef<HTMLDivElement>(null)
 
   const [query, setQuery] = useState('')
@@ -47,7 +50,7 @@ export const ChatInterface: React.FC = () => {
 
   useEffect(() => {
     const fetchHistory = async () => {
-      if (!session?.user?.id) return
+      if (!userId) return
 
       setIsFetchingHistory(true)
 
@@ -83,19 +86,36 @@ export const ChatInterface: React.FC = () => {
     }
 
     fetchHistory()
-  }, [session])
+    // session は別のタブから戻るたびに作り直される。読んでいる途中で読み直さないよう、利用者が変わったときだけ取得する
+  }, [userId])
 
+  // 開いたときは動かさず、最初から最新の会話を表示する
+  useLayoutEffect(() => {
+    const conversation = conversationRef.current
+    if (isFetchingHistory || !conversation) return
+    conversation.scrollTop = conversation.scrollHeight
+  }, [isFetchingHistory])
+
+  // 質問を送ったら一番下へ、回答が届いたら回答の先頭へ動かす（短い回答は全体が見える位置で止まる）
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const conversation = conversationRef.current
+    const lastMessage = lastMessageRef.current
+    if (!hasSentRef.current || !conversation || !lastMessage) return
+    const isQuestion = messages[messages.length - 1]?.role === 'user'
+    conversation.scrollTo({
+      top: isQuestion ? conversation.scrollHeight : lastMessage.offsetTop - 12,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    })
   }, [messages])
 
   const handleSend = async () => {
     const headers = await getHeaders()
-    if (!headers || !query.trim() || !session?.user?.id) return
+    if (!headers || !query.trim() || !userId) return
 
     const currentQuery = query
     const userMessage: Message = { role: 'user', content: currentQuery }
 
+    hasSentRef.current = true
     setMessages((prev) => [...prev, userMessage])
     setQuery('')
     setShowSuggestions(false)
@@ -103,7 +123,7 @@ export const ChatInterface: React.FC = () => {
 
     try {
       await supabase.from('chat_messages').insert({
-        user_id: session.user.id,
+        user_id: userId,
         role: 'user',
         content: currentQuery,
       })
@@ -119,7 +139,7 @@ export const ChatInterface: React.FC = () => {
       setMessages((prev) => [...prev, assistantMessage])
 
       await supabase.from('chat_messages').insert({
-        user_id: session.user.id,
+        user_id: userId,
         role: 'assistant',
         content: answer,
       })
@@ -271,7 +291,10 @@ export const ChatInterface: React.FC = () => {
         </div>
       )}
 
-      <div className="flex-1 p-3 sm:p-4 overflow-y-auto rm-scrollbar-stable space-y-3 sm:space-y-5 bg-[var(--rm-surface-subtle)] custom-scrollbar relative">
+      <div
+        ref={conversationRef}
+        className="flex-1 p-3 sm:p-4 overflow-y-auto rm-scrollbar-stable space-y-3 sm:space-y-5 bg-[var(--rm-surface-subtle)] custom-scrollbar relative"
+      >
         {isFetchingHistory ? (
           <div
             role="status"
@@ -291,6 +314,7 @@ export const ChatInterface: React.FC = () => {
           messages.map((msg, index) => (
             <div
               key={index}
+              ref={index === messages.length - 1 ? lastMessageRef : undefined}
               className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div
@@ -342,8 +366,6 @@ export const ChatInterface: React.FC = () => {
             </div>
           </div>
         )}
-
-        <div ref={messagesEndRef} />
       </div>
 
       <div className="p-2 sm:p-4 bg-[var(--rm-surface)] border-t border-[var(--rm-border-subtle)] flex flex-col relative shrink-0">

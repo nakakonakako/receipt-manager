@@ -23,14 +23,40 @@ interface TabDefinition {
   key: TabKey
   label: string
   shortLabel: string
+  /** PCのサイドバーで、マウスを置いたときに名前の右に出す短い説明 */
+  description: string
   Icon: LucideIcon
 }
 
 const TABS: TabDefinition[] = [
-  { key: 'register', label: '登録', shortLabel: '登録', Icon: SquarePlus },
-  { key: 'history', label: '履歴・管理', shortLabel: '履歴', Icon: History },
-  { key: 'chat', label: 'AIチャット', shortLabel: 'チャット', Icon: MessageSquareText },
-  { key: 'dashboard', label: '統計', shortLabel: '統計', Icon: ChartColumn },
+  {
+    key: 'register',
+    label: '登録',
+    shortLabel: '登録',
+    description: '支出を追加',
+    Icon: SquarePlus,
+  },
+  {
+    key: 'history',
+    label: '履歴',
+    shortLabel: '履歴',
+    description: '確認・編集',
+    Icon: History,
+  },
+  {
+    key: 'chat',
+    label: 'AIチャット',
+    shortLabel: 'チャット',
+    description: '文章で質問',
+    Icon: MessageSquareText,
+  },
+  {
+    key: 'dashboard',
+    label: '統計',
+    shortLabel: '統計',
+    description: '月ごとの内訳',
+    Icon: ChartColumn,
+  },
 ]
 
 interface MainLayoutProps {
@@ -146,15 +172,16 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, isDemo, onLogout 
             className="absolute inset-x-3 top-0 h-11 rounded-md bg-[var(--rm-primary-subtle)] transition-transform duration-200 ease-out motion-reduce:transition-none"
             style={{ transform: `translateY(${activeIndex * 48}px)` }}
           />
-          {TABS.map(({ key, label, Icon }) => {
+          {TABS.map(({ key, label, description, Icon }) => {
             const isActive = activeTab === key
             return (
               <button
                 key={key}
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
+                aria-describedby={`nav-description-${key}`}
                 onClick={() => setActiveTab(key)}
-                className={`relative flex h-11 shrink-0 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+                className={`group relative flex h-11 shrink-0 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
                   isActive
                     ? 'text-[var(--rm-primary)]'
                     : 'text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] hover:text-[var(--rm-text-primary)]'
@@ -162,6 +189,14 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, isDemo, onLogout 
               >
                 <Icon aria-hidden="true" className="h-5 w-5" />
                 {label}
+                {/* 本文に重ならないよう、行の右の空きに出す */}
+                <span
+                  id={`nav-description-${key}`}
+                  aria-hidden="true"
+                  className="ml-auto whitespace-nowrap text-xs font-normal text-[var(--rm-text-secondary)] opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+                >
+                  {description}
+                </span>
               </button>
             )
           })}
