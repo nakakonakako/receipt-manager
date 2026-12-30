@@ -86,7 +86,9 @@ SAFE_VALIDATION_ERROR_DETAIL = "入力内容を確認してください。"
 SAFE_SEARCH_DATA_LIMIT_DETAIL = (
     "検索対象のデータ量が上限を超えています。対象期間を短くして再度お試しください。"
 )
-SAFE_CSV_MAPPING_ERROR_DETAIL = "列マッピングを確認してください。CSVの列に合うプリセットを選択するか、AIで列を判定してください。"
+SAFE_CSV_MAPPING_ERROR_DETAIL = (
+    "CSVを読み込めませんでした。別の明細の形式を選ぶか、AIで列を判定してください。"
+)
 
 
 @app.exception_handler(RequestValidationError)

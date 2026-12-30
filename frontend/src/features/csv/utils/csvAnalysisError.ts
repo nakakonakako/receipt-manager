@@ -5,7 +5,7 @@ const KNOWN_LIMIT_DETAILS = new Set([
 ])
 
 export const CSV_MAPPING_REJECTED_MESSAGE =
-  'CSVの内容または列マッピングを確認してください。20,000行以内のCSVを使用し、プリセットが合わない場合はAIで列を判定してください。'
+  'CSVを読み込めませんでした。別の明細の形式を選ぶか、AIで列を判定してください。'
 export const CSV_AI_RATE_LIMIT_MESSAGE =
   'AIの利用が一時的に制限されています。時間をおいてもう一度お試しください。保存した明細の形式を選ぶとAIを使わずに読み込めます。'
 export const CSV_AI_UNAVAILABLE_MESSAGE =

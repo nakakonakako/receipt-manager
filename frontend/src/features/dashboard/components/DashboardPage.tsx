@@ -111,8 +111,8 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
     })
 
     csvData.forEach((csv) => {
-      categoryMap['カード明細（未分類）'] =
-        (categoryMap['カード明細（未分類）'] || 0) + csv.price
+      categoryMap['カード（未分類）'] =
+        (categoryMap['カード（未分類）'] || 0) + csv.price
     })
 
     return Object.entries(categoryMap)

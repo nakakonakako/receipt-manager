@@ -4,19 +4,17 @@ export const MAX_RECEIPT_IMAGES_PER_REQUEST = 10
 export const MAX_RECEIPT_IMAGE_BYTES = 10 * MEBIBYTE
 export const MAX_RECEIPT_IMAGES_TOTAL_BYTES = 12 * MEBIBYTE
 
-export const RECEIPT_IMAGE_COUNT_LIMIT_MESSAGE =
-  'レシート画像は1回の送信で10枚までです。枚数を減らして再度お試しください。'
-export const RECEIPT_IMAGE_FILE_SIZE_LIMIT_MESSAGE =
-  '画像が大きすぎます。1枚あたり10MiB以下のファイルを選んでください。'
-export const RECEIPT_IMAGE_TOTAL_SIZE_LIMIT_MESSAGE =
-  '選択した画像の合計サイズが上限を超えています。枚数を減らすか、合計12MiB以下の画像を選んでください。'
-export const RECEIPT_IMAGE_EMPTY_MESSAGE =
-  '空の画像ファイルは選べません。別の画像を選んでください。'
-export const RECEIPT_IMAGE_HEIF_MESSAGE =
-  'HEIC/HEIF形式の画像は現在サポートされていません。JPEG、PNG、またはWebPに変換してから再度お試しください。'
-export const RECEIPT_IMAGE_UNSUPPORTED_MESSAGE =
-  'この画像形式はサポートされていません。JPEG、PNG、またはWebP形式の画像を選んでください。'
+export const RECEIPT_IMAGE_COUNT_LIMIT_MESSAGE = '1回に送れる画像は10枚までです。'
+export const RECEIPT_IMAGE_FILE_SIZE_LIMIT_MESSAGE = '画像が大きすぎます。'
+export const RECEIPT_IMAGE_TOTAL_SIZE_LIMIT_MESSAGE = '画像の合計サイズが大きすぎます。'
+export const RECEIPT_IMAGE_EMPTY_MESSAGE = '空の画像ファイルは選べません。'
+export const RECEIPT_IMAGE_HEIF_MESSAGE = 'HEICの画像は使えません。'
+export const RECEIPT_IMAGE_UNSUPPORTED_MESSAGE = 'この形式の画像は使えません。'
 
+const HEIF_REMEDY = 'JPEGかPNGに変換してください。'
+const SUPPORTED_FORMAT_REMEDY = 'JPEG・PNG・WebPの画像を選んでください。'
+
+/** message で何が起きたか、remedy で次に何をするかを伝える（つなげて表示する） */
 export type ReceiptImagePreflightFailure = {
   ok: false
   message: string
@@ -133,15 +131,14 @@ function validateSingleReceiptFile(file: File): ReceiptImagePreflightResult {
     return {
       ok: false,
       message: RECEIPT_IMAGE_EMPTY_MESSAGE,
-      remedy: '別の画像ファイルを選んでください。',
+      remedy: '別の画像を選んでください。',
     }
   }
   if (file.size > MAX_RECEIPT_IMAGE_BYTES) {
     return {
       ok: false,
       message: RECEIPT_IMAGE_FILE_SIZE_LIMIT_MESSAGE,
-      remedy:
-        '写真アプリの設定でJPEG形式にするか、画像編集アプリでJPEG/PNG/WebPに変換してください。',
+      remedy: '1枚10MiB以下の画像を選んでください。',
     }
   }
   const claimedType = file.type.toLowerCase()
@@ -149,8 +146,7 @@ function validateSingleReceiptFile(file: File): ReceiptImagePreflightResult {
     return {
       ok: false,
       message: RECEIPT_IMAGE_HEIF_MESSAGE,
-      remedy:
-        'iPhoneの「設定 → カメラ → フォーマット」で「互換性優先」にするか、写真アプリでJPEGに変換してください。',
+      remedy: HEIF_REMEDY,
     }
   }
   return { ok: true }
@@ -166,7 +162,7 @@ export function validateReceiptImageSelectionSync(
     return {
       ok: false,
       message: RECEIPT_IMAGE_EMPTY_MESSAGE,
-      remedy: 'JPEG、PNG、またはWebP形式の画像を選んでください。',
+      remedy: SUPPORTED_FORMAT_REMEDY,
     }
   }
 
@@ -175,7 +171,7 @@ export function validateReceiptImageSelectionSync(
       return {
         ok: false,
         message: RECEIPT_IMAGE_COUNT_LIMIT_MESSAGE,
-        remedy: '10枚以下に分けて送信してください。',
+        remedy: '枚数を減らしてください。',
       }
     }
 
@@ -188,7 +184,7 @@ export function validateReceiptImageSelectionSync(
         return {
           ok: false,
           message: RECEIPT_IMAGE_TOTAL_SIZE_LIMIT_MESSAGE,
-          remedy: '枚数を減らすか、より小さい画像を選んでください。',
+          remedy: '枚数を減らすか、合計12MiB以下にしてください。',
         }
       }
     }
@@ -209,17 +205,13 @@ export async function validateReceiptImageSelection(
   const syncResult = validateReceiptImageSelectionSync(files, options)
   if (!syncResult.ok) return syncResult
 
-  const unsupportedRemedy =
-    'JPEG、PNG、またはWebP形式の画像を選ぶか、写真アプリで変換してください。'
-
   for (const file of files) {
     const head = await readFileHead(file)
     if (isHeifContainerFromBytes(head)) {
       return {
         ok: false,
         message: RECEIPT_IMAGE_HEIF_MESSAGE,
-        remedy:
-          'JPEG、PNG、またはWebPに変換してから再度お試しください（自動圧縮・リサイズは行いません）。',
+        remedy: HEIF_REMEDY,
       }
     }
     const signature = classifyReceiptImageSignatureFromBytes(head)
@@ -227,7 +219,7 @@ export async function validateReceiptImageSelection(
       return {
         ok: false,
         message: RECEIPT_IMAGE_UNSUPPORTED_MESSAGE,
-        remedy: unsupportedRemedy,
+        remedy: SUPPORTED_FORMAT_REMEDY,
       }
     }
   }
@@ -238,5 +230,5 @@ export async function validateReceiptImageSelection(
 export function formatReceiptImagePreflightToast(
   failure: ReceiptImagePreflightFailure
 ): string {
-  return `${failure.message} ${failure.remedy}`
+  return `${failure.message}${failure.remedy}`
 }

@@ -36,7 +36,7 @@ export const CsvPresetSaveModal: React.FC<CsvPresetSaveModalProps> = ({
           明細の形式を保存
         </h2>
         <p className="text-sm text-[var(--rm-text-secondary)] mb-6">
-          保存すると、次から同じ形式のCSVをAIを使わずに読み込めます。
+          次からAIなしで読み込めます。
         </p>
 
         <div className="mb-6">

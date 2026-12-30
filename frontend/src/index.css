@@ -349,3 +349,8 @@ html[data-motion='manual'] {
     animation-timing-function: cubic-bezier(0.8, 0, 0.8, 0.2);
   }
 }
+
+/* 右上の通知は幅が狭いので、文節の切れ目で折り返す（未対応のブラウザでは通常の折り返しになる） */
+[data-sonner-toast] {
+  word-break: auto-phrase;
+}
