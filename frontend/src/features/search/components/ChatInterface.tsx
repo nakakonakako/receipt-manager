@@ -29,7 +29,7 @@ const PERIOD_OPTIONS = [
   { value: 'all', label: '全期間' },
 ]
 
-const CHAT_MESSAGES: CacheKey<Message[]> = { id: 'chat-messages' }
+const CHAT_MESSAGES: CacheKey<Message[]> = { id: 'chat-messages', tables: ['chat_messages'] }
 const NO_MESSAGES: Message[] = []
 // 回答を待つ間に別の画面へ移っても、戻ったときに続きが見える
 const setMessages = (updater: (messages: Message[]) => Message[]) => dataCache.update(CHAT_MESSAGES, updater, NO_MESSAGES)

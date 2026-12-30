@@ -29,7 +29,7 @@ import {
   withoutSavedMonths,
 } from '../utils/csvLimits'
 
-const CSV_PRESETS: CacheKey<CsvPreset[]> = { id: 'csv-presets' }
+const CSV_PRESETS: CacheKey<CsvPreset[]> = { id: 'csv-presets', tables: ['csv_presets'] }
 const NO_PRESETS: CsvPreset[] = []
 const setPresets = (updater: (presets: CsvPreset[]) => CsvPreset[]) => dataCache.update(CSV_PRESETS, updater, NO_PRESETS)
 

@@ -2,8 +2,8 @@ import { strict as assert } from 'node:assert'
 import { describe, it } from 'node:test'
 import { type CacheKey, createDataCache, RECHECK_INTERVAL_MS } from '../src/lib/dataCache.ts'
 
-const LIST: CacheKey<string[]> = { id: 'list' }
-const OTHER: CacheKey<string[]> = { id: 'other' }
+const LIST: CacheKey<string[]> = { id: 'list', tables: ['receipts', 'receipt_items'] }
+const OTHER: CacheKey<string[]> = { id: 'other', tables: ['chat_messages'] }
 
 const setup = () => {
   let time = 0
@@ -106,6 +106,73 @@ describe('data cache', () => {
     cache.update(OTHER, (list) => [...list, 'b'])
     assert.equal(cache.get(OTHER), undefined)
     server.data = ['a', 'b']
+    await cache.load(LIST, fetchList)
+    assert.equal(server.calls, 2)
+  })
+
+  it('asks only after a notice while notices arrive', async () => {
+    const { cache, server, fetchList, redraws, advance } = setup()
+    await cache.load(LIST, fetchList)
+    await cache.load(OTHER, fetchList)
+    // つながるまでの変更は届いていないので、一度だけ確かめる
+    cache.setLive(true)
+    await Promise.all([cache.load(LIST, fetchList), cache.load(OTHER, fetchList)])
+    assert.equal(server.calls, 4)
+    advance(RECHECK_INTERVAL_MS * 100)
+    await cache.load(LIST, fetchList)
+    assert.equal(server.calls, 4)
+
+    const requests = cache.getCheckRequestCount()
+    cache.requestCheck((table) => table === 'price_records')
+    assert.equal(cache.getCheckRequestCount(), requests)
+    cache.requestCheck((table) => table === 'receipt_items')
+    assert.equal(cache.getCheckRequestCount(), requests + 1)
+    assert.equal(cache.get(LIST)?.isStale, false)
+    server.data = ['a', 'from phone']
+    const before = redraws()
+    await cache.load(LIST, fetchList, { onlyIfMissing: true })
+    await cache.load(OTHER, fetchList)
+    assert.equal(server.calls, 5)
+    assert.equal(redraws(), before + 1)
+    assert.deepEqual(cache.get(LIST)?.data, ['a', 'from phone'])
+  })
+
+  it('goes back to the interval while notices do not arrive', async () => {
+    const { cache, server, fetchList, advance } = setup()
+    cache.setLive(true)
+    await cache.load(LIST, fetchList)
+    cache.setLive(false)
+    await cache.load(LIST, fetchList)
+    assert.equal(server.calls, 1)
+    advance(RECHECK_INTERVAL_MS)
+    await cache.load(LIST, fetchList)
+    assert.equal(server.calls, 2)
+  })
+
+  it('shows a read that a notice overtook, then reads again', async () => {
+    const { cache } = setup()
+    cache.setLive(true)
+    const first = deferred<string[]>()
+    const second = deferred<string[]>()
+    const results = [first.promise, second.promise]
+    const loading = cache.load(LIST, () => results.shift()!)
+    cache.requestCheck(() => true)
+    first.resolve(['a'])
+    await new Promise((done) => setTimeout(done))
+    assert.deepEqual(cache.get(LIST)?.data, ['a'])
+    assert.equal(results.length, 0)
+    second.resolve(['a', 'b'])
+    await loading
+    assert.deepEqual(cache.get(LIST)?.data, ['a', 'b'])
+  })
+
+  it('checks again after a failed check', async () => {
+    const { cache, server, fetchList } = setup()
+    cache.setLive(true)
+    await cache.load(LIST, fetchList)
+    cache.requestCheck(() => true)
+    await assert.rejects(cache.load(LIST, async () => Promise.reject(new Error('offline'))))
+    assert.deepEqual(cache.get(LIST), { data: ['a'], isStale: false })
     await cache.load(LIST, fetchList)
     assert.equal(server.calls, 2)
   })

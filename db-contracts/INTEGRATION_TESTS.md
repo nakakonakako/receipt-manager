@@ -9,6 +9,7 @@
 - Auth/JWT claim下で各public tableのSELECT / INSERT / UPDATE / DELETEを実行し、本人の行のみ許可し別ユーザーの行を拒否すること。特に`PUBLIC`対象policyが未認証ユーザーへ行を許可しないこと
 - `receipt_items`から`receipts`へのPostgREST relationship/join解決と、複合FK `(user_id, receipt_id)` / `(user_id, id)`の同一所有者制約
 - セッションJWTで作られるbackend Supabase clientがRLSに従い、receipt/CSVの登録・編集・削除・検索で期待する行だけを操作すること
+- 変更通知（`receipt_broadcast_*` trigger）の宛先・payload・権限と、別ユーザーの通知を受け取れないこと。shared-supabase-db の`test:sql:receipt-private-broadcast`で検証する。実際の配信は、開発用DBにつないだ2画面で確かめる
 
 ## AI quota
 
