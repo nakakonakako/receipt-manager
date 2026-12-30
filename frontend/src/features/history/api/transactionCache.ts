@@ -10,8 +10,14 @@ export interface AvailableMonths {
 }
 
 const MONTH_PREFIX = 'transactions:'
-export const AVAILABLE_MONTHS: CacheKey<AvailableMonths> = { id: 'available-months' }
-export const monthTransactions = (month: string): CacheKey<TransactionsResponse> => ({ id: `${MONTH_PREFIX}${month}` })
+export const AVAILABLE_MONTHS: CacheKey<AvailableMonths> = {
+  id: 'available-months',
+  tables: ['receipts', 'csv_transactions'],
+}
+export const monthTransactions = (month: string): CacheKey<TransactionsResponse> => ({
+  id: `${MONTH_PREFIX}${month}`,
+  tables: ['receipts', 'receipt_items', 'csv_transactions'],
+})
 
 const requireHeaders = async (getHeaders: GetHeaders) => {
   const headers = await getHeaders()

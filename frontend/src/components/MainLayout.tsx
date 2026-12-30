@@ -15,6 +15,7 @@ import { RegisterPage } from '@/components/RegisterPage'
 import { ChatInterface } from '@/features/search/components/ChatInterface'
 import { HistoryPage } from '@/features/history/components/HistoryPage'
 import { DashboardPage } from '@/features/dashboard/components/DashboardPage'
+import { useChangeNotices } from '@/hooks/useChangeNotices'
 import { dataCache } from '@/lib/dataCache'
 import { DataDeletionDialog } from '@/features/account/components/DataDeletionDialog'
 
@@ -150,6 +151,7 @@ const AccountMenu: React.FC<MainLayoutProps & { onOpenDeletion: () => void }> = 
 }
 
 export const MainLayout: React.FC<MainLayoutProps> = ({ email, isDemo, onLogout }) => {
+  useChangeNotices()
   const [activeTab, setActiveTab] = useState<TabKey>('register')
   const [isDeletionOpen, setIsDeletionOpen] = useState(false)
   // 全データの削除後に各画面を作り直し、消えたデータの表示を残さない

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useApiConfig } from '@/hooks/useApiConfig'
 import { useCacheEntry } from '@/hooks/useCacheEntry'
+import { useCheckRequestCount } from '@/hooks/useCheckRequestCount'
 import {
   AVAILABLE_MONTHS,
   loadAvailableMonths,
@@ -8,10 +9,11 @@ import {
   monthTransactions,
 } from '../api/transactionCache'
 
-/** 記録のある月。手元にあればすぐ返し、開いたときに裏で確かめる */
+/** 記録のある月。手元にあればすぐ返し、別の端末で変わったときは裏で確かめる */
 export const useAvailableMonths = () => {
   const { getHeaders } = useApiConfig()
   const entry = useCacheEntry(AVAILABLE_MONTHS)
+  const checkRequest = useCheckRequestCount()
   const months = entry && !entry.isStale ? entry.data : undefined
   const isReady = months !== undefined
   const [attempt, setAttempt] = useState(0)
@@ -31,7 +33,7 @@ export const useAvailableMonths = () => {
     return () => {
       active = false
     }
-  }, [isReady, attempt])
+  }, [isReady, attempt, checkRequest])
 
   return {
     months,
@@ -45,15 +47,17 @@ export const useAvailableMonths = () => {
 export const useMonthTransactions = (month: string, isEnabled = true) => {
   const { getHeaders } = useApiConfig()
   const entry = useCacheEntry(monthTransactions(month))
+  const checkRequest = useCheckRequestCount()
   const isReady = entry !== undefined && !entry.isStale
   const [attempt, setAttempt] = useState(0)
   const [failedKey, setFailedKey] = useState<string | null>(null)
   const loadKey = `${month}#${attempt}`
-  // 別の端末での変更を確かめるのは、画面を開いたときと月を変えたときだけ
-  const checkedMonth = useRef<string | null>(null)
+  // 確かめるのは、画面を開いたとき・月を変えたとき・変更を知らされたときだけ
+  const checkKey = `${month}#${checkRequest}`
+  const lastCheckKey = useRef<string | null>(null)
   const load = useEffectEvent(() => {
-    const onlyIfMissing = checkedMonth.current === month
-    checkedMonth.current = month
+    const onlyIfMissing = lastCheckKey.current === checkKey
+    lastCheckKey.current = checkKey
     return loadMonthTransactions(month, getHeaders, { onlyIfMissing })
   })
 
@@ -71,7 +75,7 @@ export const useMonthTransactions = (month: string, isEnabled = true) => {
     return () => {
       active = false
     }
-  }, [month, loadKey, isEnabled, isReady])
+  }, [month, loadKey, checkKey, isEnabled, isReady])
 
   return {
     data: entry?.data,
