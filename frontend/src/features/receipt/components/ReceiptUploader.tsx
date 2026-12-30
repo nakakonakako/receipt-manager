@@ -113,7 +113,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ ref, onStatusC
         checked={isCombineMode}
         onChange={() => setIsCombineMode(!isCombineMode)}
       />
-      長いレシートを複数の画像で読み取る
+      長いレシート用：複数枚を1件にまとめる
     </label>
   )
 
