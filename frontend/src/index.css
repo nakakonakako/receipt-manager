@@ -258,6 +258,26 @@ input[type='date'].rm-date-input {
   }
 }
 
+/* 統計の横棒が左から伸びる（最初に開いたときだけ）。角の丸みを崩さないよう、幅ではなく見える範囲を広げる */
+@keyframes rm-bar-grow {
+  from {
+    clip-path: inset(0 100% 0 0 round 9999px);
+  }
+  to {
+    clip-path: inset(0 round 9999px);
+  }
+}
+
+.rm-bar-grow {
+  animation: rm-bar-grow 550ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-bar-grow {
+    animation: none;
+  }
+}
+
 /* 登録画面（PC）: 「手動で入力」の枠の右端から入力欄が出てきて、閉じると枠に戻る。
    左の3つの枠は右端をそろえたまま同じ動きで幅を変え、説明の部分だけが隠れる。
    view-transition-name は重なり順を変えるので、動かす間だけ付ける（lib/viewTransition.ts） */
