@@ -124,16 +124,12 @@ export const HistoryPage: React.FC = () => {
     <div className="lg:grid lg:h-[calc(100dvh-3rem)] lg:grid-cols-2 lg:gap-5">
     <div className="rm-card p-4 min-h-[600px] lg:min-h-0 flex flex-col">
       {searchScope === 'current' ? (
-        isWide ? (
-          monthTotal
-        ) : (
-          <MonthPicker
-            months={allMonths}
-            value={currentMonth}
-            onChange={setCurrentMonth}
-            summary={monthTotal}
-          />
-        )
+        <MonthPicker
+          months={allMonths}
+          value={currentMonth}
+          onChange={setCurrentMonth}
+          summary={monthTotal}
+        />
       ) : (
         <p className="min-h-11 flex items-center justify-center text-sm font-semibold text-[var(--rm-text-secondary)]">
           全期間の検索
@@ -166,16 +162,6 @@ export const HistoryPage: React.FC = () => {
             {statementLabel}
           </button>
         </div>
-        {/* スマホの月の移動は合計の行にまとめている */}
-        {isWide && searchScope === 'current' && (
-          <div className="order-first w-full mb-1">
-            <MonthPicker
-              months={allMonths}
-              value={currentMonth}
-              onChange={setCurrentMonth}
-            />
-          </div>
-        )}
         <div className="flex justify-end gap-1 sm:gap-2 ml-auto sm:ml-0 lg:ml-auto">
           <button
             type="button"
@@ -194,12 +180,12 @@ export const HistoryPage: React.FC = () => {
             onClick={() =>
               setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))
             }
-            className="inline-flex w-24 items-center justify-center whitespace-nowrap min-h-11 sm:min-h-9 px-2 sm:px-3 text-sm rounded-md border border-[var(--rm-border)] text-[var(--rm-text-secondary)] font-semibold hover:bg-[var(--rm-surface-subtle)]"
+            className="inline-flex w-24 sm:w-[6.5rem] items-center justify-center whitespace-nowrap min-h-11 sm:min-h-9 px-2 sm:px-3 text-sm rounded-md border border-[var(--rm-border)] text-[var(--rm-text-secondary)] font-semibold hover:bg-[var(--rm-surface-subtle)]"
           >
             {sortOrder === 'desc' ? (
-              <ArrowDown aria-hidden="true" className="mr-1 h-4 w-4" />
+              <ArrowDown aria-hidden="true" className="mr-1 h-4 w-4 shrink-0" />
             ) : (
-              <ArrowUp aria-hidden="true" className="mr-1 h-4 w-4" />
+              <ArrowUp aria-hidden="true" className="mr-1 h-4 w-4 shrink-0" />
             )}
             {sortOrder === 'desc' ? '新しい順' : '古い順'}
           </button>

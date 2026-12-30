@@ -6,7 +6,7 @@ interface MonthPickerProps {
   months: string[]
   value: string
   onChange: (month: string) => void
-  /** 渡すと真ん中に表示し、年・月はカレンダーのボタンから選ぶ（スマホの履歴） */
+  /** 渡すと真ん中に表示し、年・月はカレンダーのボタンから選ぶ（履歴） */
   summary?: React.ReactNode
 }
 
@@ -92,7 +92,8 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({ months, value, onChang
 
   if (summary) {
     return (
-      <div className="relative z-20 flex items-center">
+      // 広い画面でも、矢印が合計から離れすぎない幅にとどめる
+      <div className="relative z-20 mx-auto flex w-full max-w-sm items-center">
         <button
           type="button"
           onClick={() => onChange(months[index + 1])}
