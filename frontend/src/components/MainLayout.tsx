@@ -35,8 +35,11 @@ const TABS: TabDefinition[] = [
 
 interface MainLayoutProps {
   email: string
+  isDemo: boolean
   onLogout: () => void
 }
+
+const DEMO_NOTICE = 'デモ：入力した内容は保存されません'
 
 const Brand = () => (
   <span className="flex items-center gap-2">
@@ -48,6 +51,7 @@ const Brand = () => (
 /** スマホ用のアカウントメニュー。下部のタブバーは4画面の切り替えだけに使う */
 const AccountMenu: React.FC<MainLayoutProps & { onOpenDeletion: () => void }> = ({
   email,
+  isDemo,
   onLogout,
   onOpenDeletion,
 }) => {
@@ -83,7 +87,7 @@ const AccountMenu: React.FC<MainLayoutProps & { onOpenDeletion: () => void }> = 
       </button>
       {isOpen && (
         <div className="absolute right-0 top-12 z-50 w-64 rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] p-2 shadow-[var(--rm-shadow-popover)]">
-          <p className="truncate px-2 py-2 text-sm text-[var(--rm-text-secondary)]">{email}</p>
+          {!isDemo && <p className="truncate px-2 py-2 text-sm text-[var(--rm-text-secondary)]">{email}</p>}
           <a
             href="/privacy"
             target="_blank"
@@ -110,7 +114,7 @@ const AccountMenu: React.FC<MainLayoutProps & { onOpenDeletion: () => void }> = 
             className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-sm font-semibold text-[var(--rm-danger)] hover:bg-[var(--rm-danger-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--rm-focus)]"
           >
             <LogOut aria-hidden="true" className="h-4 w-4" />
-            ログアウト
+            {isDemo ? 'デモを終了' : 'ログアウト'}
           </button>
         </div>
       )}
@@ -118,7 +122,7 @@ const AccountMenu: React.FC<MainLayoutProps & { onOpenDeletion: () => void }> = 
   )
 }
 
-export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
+export const MainLayout: React.FC<MainLayoutProps> = ({ email, isDemo, onLogout }) => {
   const [activeTab, setActiveTab] = useState<TabKey>('register')
   const [isDeletionOpen, setIsDeletionOpen] = useState(false)
   // 全データの削除後に各画面を作り直し、消えたデータの表示を残さない
@@ -163,9 +167,15 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
           })}
         </nav>
         <div className="border-t border-[var(--rm-border-subtle)] px-3 py-3">
-          <p className="truncate px-3 py-1 text-xs text-[var(--rm-text-muted)]" title={email}>
-            {email}
-          </p>
+          {isDemo ? (
+            <p className="rounded-md bg-[var(--rm-primary-subtle)] px-3 py-2 text-sm leading-6 text-[var(--rm-text-primary)] [word-break:auto-phrase]">
+              {DEMO_NOTICE}
+            </p>
+          ) : (
+            <p className="truncate px-3 py-1 text-xs text-[var(--rm-text-muted)]" title={email}>
+              {email}
+            </p>
+          )}
           <a
             href="/privacy"
             target="_blank"
@@ -189,7 +199,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
             className="mt-1 flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold text-[var(--rm-text-secondary)] hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
           >
             <LogOut aria-hidden="true" className="h-5 w-5" />
-            ログアウト
+            {isDemo ? 'デモを終了' : 'ログアウト'}
           </button>
         </div>
       </aside>
@@ -200,8 +210,18 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
           <h1>
             <Brand />
           </h1>
-          <AccountMenu email={email} onLogout={onLogout} onOpenDeletion={() => setIsDeletionOpen(true)} />
+          <AccountMenu
+            email={email}
+            isDemo={isDemo}
+            onLogout={onLogout}
+            onOpenDeletion={() => setIsDeletionOpen(true)}
+          />
         </header>
+        {isDemo && (
+          <p className="shrink-0 bg-[var(--rm-primary-subtle)] px-4 py-1.5 text-center text-sm text-[var(--rm-text-primary)] lg:hidden">
+            {DEMO_NOTICE}
+          </p>
+        )}
 
         <main
           className={`min-h-0 flex-1 px-3 py-3 sm:px-6 sm:py-5 lg:px-8 lg:py-6 ${

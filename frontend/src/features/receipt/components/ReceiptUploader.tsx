@@ -4,6 +4,9 @@ import { InPageCamera } from './InPageCamera'
 import { ReceiptViewer } from './ReceiptViewer'
 import { ReceiptReviewWorkspace } from './ReceiptReviewWorkspace'
 import { useReceiptUploader } from '../hooks/useReceiptUploader'
+import { useAuth } from '@/contexts/AuthContext'
+import { SampleButton } from '@/demo/SampleButton'
+import { createSampleReceiptFile } from '@/demo/sampleFiles'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 
 interface ReceiptUploaderProps {
@@ -21,6 +24,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
     isCombineMode,
     setIsCombineMode,
     cameraDraftTaskId,
+    addSelectedFiles,
     handleFileChange,
     handleRetryPending,
     handleStartEdit,
@@ -33,6 +37,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
     handleRetakeCamera,
     handleFinishCamera,
   } = useReceiptUploader(onSaved)
+  const { isDemo } = useAuth()
 
   // PCでは左に取り込み、右に確認画面を並べる。スマホは確認画面を全面に重ねる
   const isWide = useMediaQuery('(min-width: 1024px)')
@@ -165,8 +170,19 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
     </>
   )
 
+  // デモの読み取り結果はいつも同じなので、撮影や画像選択の代わりに見本を読み取る
+  const sampleButton = (
+    <SampleButton
+      label="見本のレシートを読み取る"
+      note="デモでは見本だけを読み取れます"
+      createFile={createSampleReceiptFile}
+      onFile={(file) => addSelectedFiles([file])}
+    />
+  )
+
   // まだレシートがないとき: 撮影と画像選択だけを並べる（登録画面の「レシート」の枠に入る）
   if (tasks.length === 0) {
+    if (isDemo) return sampleButton
     return (
       <div className="space-y-3">
         <button type="button" onClick={() => setIsInPageCameraOpen(true)} className={`${primaryButton} min-h-14 w-full text-base`}>
@@ -186,18 +202,24 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
 
   const queue = (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => setIsInPageCameraOpen(true)} className={`${primaryButton} min-h-11 text-sm`}>
-          <Camera aria-hidden="true" className="h-4 w-4" />
-          撮影
-        </button>
-        <label className={`${secondaryButton} min-h-11 text-sm`}>
-          <FolderOpen aria-hidden="true" className="h-4 w-4 text-[var(--rm-text-secondary)]" />
-          画像を選ぶ
-          {imageInput}
-        </label>
-      </div>
-      {combineToggle}
+      {isDemo ? (
+        sampleButton
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setIsInPageCameraOpen(true)} className={`${primaryButton} min-h-11 text-sm`}>
+              <Camera aria-hidden="true" className="h-4 w-4" />
+              撮影
+            </button>
+            <label className={`${secondaryButton} min-h-11 text-sm`}>
+              <FolderOpen aria-hidden="true" className="h-4 w-4 text-[var(--rm-text-secondary)]" />
+              画像を選ぶ
+              {imageInput}
+            </label>
+          </div>
+          {combineToggle}
+        </>
+      )}
       {(hasFailedTask || hasStrandedIdleTask) && (
         <div className="flex justify-center border-t border-[var(--rm-border-subtle)] pt-4 sm:justify-end">
           <button

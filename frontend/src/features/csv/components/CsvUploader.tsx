@@ -1,5 +1,8 @@
 import { FileSpreadsheet, Pencil, Trash2 } from 'lucide-react'
 import React, { useState } from 'react'
+import { useAuth } from '@/contexts/AuthContext'
+import { SampleButton } from '@/demo/SampleButton'
+import { createSampleCsvFile } from '@/demo/sampleFiles'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Input } from '@/components/ui/Input'
@@ -20,7 +23,22 @@ interface CsvPartProps {
 
 /** CSV ファイルを選ぶボタン。選ぶと取り込み画面が開く */
 export const CsvFilePicker: React.FC<CsvPartProps & { className?: string }> = ({ csv, className = '' }) => {
-  const { fileInputRef, handleFileChange } = csv
+  const { fileInputRef, handleFileChange, loadFile } = csv
+  const { isDemo } = useAuth()
+
+  if (isDemo) {
+    return (
+      <SampleButton
+        label="見本の明細を読み込む"
+        note="デモでは見本だけを読み込めます"
+        createFile={createSampleCsvFile}
+        onFile={async (file) => {
+          await loadFile(file)
+        }}
+      />
+    )
+  }
+
   return (
   <label
     className={`flex min-h-12 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2 font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${className}`}

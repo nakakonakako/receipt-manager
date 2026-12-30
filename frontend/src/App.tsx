@@ -4,7 +4,7 @@ import { MainLayout } from './components/MainLayout'
 import { PrivacyPolicyPage } from './components/PrivacyPolicyPage'
 
 export const App: React.FC = () => {
-  const { session, isLoading, logout } = useAuth()
+  const { session, isLoading, isDemo, logout } = useAuth()
 
   // ログイン前でも、Googleの審査や初めての人が読めるようにする
   if (window.location.pathname.replace(/\/+$/, '') === '/privacy') {
@@ -26,5 +26,5 @@ export const App: React.FC = () => {
     return <Auth />
   }
 
-  return <MainLayout key={session.user.id} email={session.user.email ?? ''} onLogout={logout} />
+  return <MainLayout key={session.user.id} email={session.user.email ?? ''} isDemo={isDemo} onLogout={logout} />
 }
