@@ -32,7 +32,7 @@ export const Auth: React.FC = () => {
           AI家計簿
         </h2>
         <p className="text-sm text-[var(--rm-text-secondary)] mb-6">
-          レシートを記録・管理するためにログインしてください。
+          レシートを撮って家計を記録
         </p>
         <Button
           onClick={handleGoogleLogin}

@@ -47,13 +47,9 @@ SAFE_RECEIPT_IMAGE_EMPTY_DETAIL = (
     "空の画像ファイルは送信できません。別の画像を選んでください。"
 )
 SAFE_RECEIPT_IMAGE_UNSUPPORTED_DETAIL = (
-    "この画像形式はサポートされていません。"
-    "JPEG、PNG、またはWebP形式の画像を選んでください。"
+    "この形式の画像は使えません。JPEG・PNG・WebPの画像を選んでください。"
 )
-SAFE_RECEIPT_IMAGE_HEIF_DETAIL = (
-    "HEIC/HEIF形式の画像は現在サポートされていません。"
-    "JPEG、PNG、またはWebPに変換してから再度お試しください。"
-)
+SAFE_RECEIPT_IMAGE_HEIF_DETAIL = "HEICの画像は使えません。JPEGかPNGに変換してください。"
 SAFE_RECEIPT_IMAGE_CORRUPT_DETAIL = (
     "画像を読み取れませんでした。破損しているか、対応していない形式の可能性があります。"
     "JPEG、PNG、またはWebPの別ファイルをお試しください。"

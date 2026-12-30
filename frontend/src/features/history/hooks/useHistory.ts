@@ -204,10 +204,10 @@ export const useHistory = () => {
         setCsvData((prev) => prev.filter((c) => c.id !== deleteTarget.id))
       }
       setDeleteTarget(null)
-      toast.success('削除が完了しました！', { id })
+      toast.success('削除しました', { id })
     } catch (error) {
       console.error('削除に失敗しました:', error)
-      toast.error('削除に失敗しました。もう一度お試しください。', { id })
+      toast.error('削除できませんでした。もう一度お試しください。', { id })
     } finally {
       setIsDeleting(false)
     }
@@ -276,10 +276,10 @@ export const useHistory = () => {
 
       setEditTarget(null)
       setEditType(null)
-      toast.success('更新が完了しました！', { id })
+      toast.success('保存しました', { id })
     } catch (error) {
       console.error('更新に失敗しました:', error)
-      toast.error('更新に失敗しました。もう一度お試しください。', { id })
+      toast.error('保存できませんでした。もう一度お試しください。', { id })
     } finally {
       setIsSaving(false)
     }

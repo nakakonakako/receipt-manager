@@ -321,7 +321,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
           <div role="status" className="mt-2 flex justify-end empty:hidden">
             {unexplainedDifference > 0 && (
               <EditorNotice>
-                品目と消費税の合計が、レシートの合計と¥{unexplainedDifference.toLocaleString()}合いません。金額を確認してください
+                品目の合計がレシートと¥{unexplainedDifference.toLocaleString()}違います
               </EditorNotice>
             )}
           </div>

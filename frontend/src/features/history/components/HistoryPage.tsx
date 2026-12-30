@@ -114,7 +114,7 @@ export const HistoryPage: React.FC = () => {
         {viewStatus === 'ready'
           ? `¥${(activeTab === 'receipts' ? receiptTotal : csvTotal).toLocaleString()}`
           : viewStatus === 'error'
-            ? '取得できません'
+            ? '—'
             : '読み込み中'}
       </span>
     </p>
@@ -263,7 +263,7 @@ export const HistoryPage: React.FC = () => {
                 role="alert"
                 className="text-center py-12 text-[var(--rm-danger)]"
               >
-                取得に失敗しました。{' '}
+                読み込めませんでした。{' '}
                 <button onClick={retryLoad} className="underline min-h-11">
                   再試行
                 </button>
@@ -274,7 +274,7 @@ export const HistoryPage: React.FC = () => {
                 className="text-center py-16 flex flex-col items-center gap-3 text-[var(--rm-text-secondary)] font-semibold border border-dashed rounded-[var(--rm-radius-panel)] border-[var(--rm-border)] bg-[var(--rm-surface-subtle)]"
               >
                 <span className="w-8 h-8 border-4 border-[var(--rm-primary)] border-t-transparent rounded-full animate-spin"></span>
-                {submittedQuery ? '全期間の検索...' : 'データを取得中...'}
+                {submittedQuery ? '検索しています…' : '読み込んでいます…'}
               </div>
             ) : filteredReceipts.length === 0 ? (
               <p className="text-center text-[var(--rm-text-secondary)] font-semibold py-16 border border-dashed rounded-[var(--rm-radius-panel)] border-[var(--rm-border)] bg-[var(--rm-surface-subtle)]">
@@ -377,7 +377,7 @@ export const HistoryPage: React.FC = () => {
                 role="alert"
                 className="text-center py-12 text-[var(--rm-danger)]"
               >
-                取得に失敗しました。{' '}
+                読み込めませんでした。{' '}
                 <button onClick={retryLoad} className="underline min-h-11">
                   再試行
                 </button>
@@ -388,7 +388,7 @@ export const HistoryPage: React.FC = () => {
                 className="text-center py-16 flex flex-col items-center gap-3 text-[var(--rm-text-secondary)] font-semibold border border-dashed rounded-[var(--rm-radius-panel)] border-[var(--rm-border)] bg-[var(--rm-surface-subtle)]"
               >
                 <span className="w-8 h-8 border-4 border-[var(--rm-primary)] border-t-transparent rounded-full animate-spin"></span>
-                {submittedQuery ? '全期間の検索...' : 'データを取得中...'}
+                {submittedQuery ? '検索しています…' : '読み込んでいます…'}
               </div>
             ) : filteredCsv.length === 0 ? (
               <p className="text-center text-[var(--rm-text-secondary)] font-semibold py-16 border border-dashed rounded-[var(--rm-radius-panel)] border-[var(--rm-border)] bg-[var(--rm-surface-subtle)]">
