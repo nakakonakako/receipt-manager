@@ -1,3 +1,4 @@
+import { invalidateTransactions } from '@/features/history/api/transactionCache'
 import { apiClient } from '@/lib/apiClient'
 import type { Receipt } from '../types'
 
@@ -28,5 +29,10 @@ export const saveTransaction = async (
   data: Receipt,
   headers: Record<string, string>
 ) => {
-  return apiClient.post('/save', data, { headers })
+  try {
+    return await apiClient.post('/save', data, { headers })
+  } finally {
+    // 応答が届かなくても、保存は済んでいることがある
+    invalidateTransactions()
+  }
 }

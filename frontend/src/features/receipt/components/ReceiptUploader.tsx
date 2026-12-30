@@ -22,10 +22,9 @@ interface ReceiptUploaderProps {
   ref?: React.Ref<ReceiptUploaderHandle>
   /** レシートの件数が変わったとき（登録画面のタブの件数と、カードの幅に使う） */
   onStatusChange?: (status: { pending: number; total: number }) => void
-  onSaved?: () => void
 }
 
-export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ ref, onStatusChange, onSaved }) => {
+export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ ref, onStatusChange }) => {
   const {
     tasks,
     editingState,
@@ -46,7 +45,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ ref, onStatusC
     addCapturedFile,
     handleRetakeCamera,
     handleFinishCamera,
-  } = useReceiptUploader(onSaved)
+  } = useReceiptUploader()
   const { isDemo } = useAuth()
   const dropFiles = (files: File[]) => {
     if (files.length > 0 && files.every(isImageFile)) void addSelectedFiles(files)

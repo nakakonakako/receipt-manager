@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { dataCache } from '../lib/dataCache'
 import { receiptUploaderStateCache } from '../features/receipt/hooks/receiptUploaderStateCache'
 import { getDemoBackend, setDemoBackend } from '../demo/demoMode'
 import { DEMO_SESSION } from '../demo/demoSession'
@@ -15,6 +16,12 @@ type AuthContextType = {
   startDemo: () => Promise<void>
   /** デモ中はデモを終えてログイン画面に戻る */
   logout: () => Promise<void>
+}
+
+/** 利用者が変わったら、画面に残している前の利用者の内容を消す */
+const setCacheOwner = (userId: string | null) => {
+  receiptUploaderStateCache.setOwner(userId)
+  dataCache.setOwner(userId)
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -40,7 +47,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     } = supabase.auth.onAuthStateChange((_event, session) => {
       authEventVersion += 1
       // 別のタブでログインしても、デモで読み取り中のレシートは消さない
-      if (!getDemoBackend()) receiptUploaderStateCache.setOwner(session?.user.id ?? null)
+      if (!getDemoBackend()) setCacheOwner(session?.user.id ?? null)
       setSession(session)
       setIsLoading(false)
     })
@@ -50,13 +57,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       .getSession()
       .then(({ data: { session } }) => {
         if (!isActive || authEventVersion !== initialAuthEventVersion) return
-        receiptUploaderStateCache.setOwner(session?.user.id ?? null)
+        setCacheOwner(session?.user.id ?? null)
         setSession(session)
         setIsLoading(false)
       })
       .catch((error: unknown) => {
         if (!isActive || authEventVersion !== initialAuthEventVersion) return
-        receiptUploaderStateCache.setOwner(null)
+        setCacheOwner(null)
         console.error('Failed to restore authentication session:', error)
         setIsLoading(false)
       })
@@ -70,21 +77,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const startDemo = async () => {
     const { createDemoBackend } = await import('../demo/demoBackend')
     setDemoBackend(createDemoBackend())
-    receiptUploaderStateCache.setOwner(DEMO_SESSION.user.id)
+    setCacheOwner(DEMO_SESSION.user.id)
     setIsDemo(true)
   }
 
   const logout = async () => {
     if (isDemo) {
       setDemoBackend(null)
-      receiptUploaderStateCache.setOwner(session?.user.id ?? null)
+      setCacheOwner(session?.user.id ?? null)
       setIsDemo(false)
       return
     }
     await logoutLocalSession({
-      setOwner: (userId) => {
-        receiptUploaderStateCache.setOwner(userId)
-      },
+      setOwner: setCacheOwner,
       signOut: (options) => supabase.auth.signOut(options),
     })
   }

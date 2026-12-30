@@ -27,8 +27,7 @@ const sameEditingState = (
 // ほかの画面にいるときだけ通知で知らせる
 let mountedUploaderCount = 0
 
-/** onSaved: レシートを1件保存できたとき */
-export const useReceiptUploader = (onSaved?: () => void) => {
+export const useReceiptUploader = () => {
   const { getHeaders } = useApiConfig()
   const { session } = useAuth()
   const ownerUserId = session?.user.id ?? null
@@ -536,7 +535,6 @@ export const useReceiptUploader = (onSaved?: () => void) => {
       }
 
       await saveTransaction(data, headers)
-      onSaved?.()
       if (!receiptUploaderStateCache.isCurrent(context)) return
 
       const currentAfterSave = receiptUploaderStateCache.getSnapshot()

@@ -15,6 +15,7 @@ import { RegisterPage } from '@/components/RegisterPage'
 import { ChatInterface } from '@/features/search/components/ChatInterface'
 import { HistoryPage } from '@/features/history/components/HistoryPage'
 import { DashboardPage } from '@/features/dashboard/components/DashboardPage'
+import { dataCache } from '@/lib/dataCache'
 import { DataDeletionDialog } from '@/features/account/components/DataDeletionDialog'
 
 type TabKey = 'register' | 'chat' | 'history' | 'dashboard'
@@ -307,6 +308,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, isDemo, onLogout 
           onClose={closeDeletion}
           onDataDeleted={() => {
             closeDeletion()
+            dataCache.clear()
             setDataVersion((version) => version + 1)
           }}
           onAccountDeleted={onLogout}

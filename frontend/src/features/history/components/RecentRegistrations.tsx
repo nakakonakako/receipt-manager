@@ -1,8 +1,6 @@
 import { ChevronRight } from 'lucide-react'
-import React, { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { useApiConfig } from '@/hooks/useApiConfig'
-import { fetchTransactions } from '../api/historyApi'
-import type { HistoryCsvTransaction, HistoryReceipt } from '../types'
+import React from 'react'
+import { useMonthTransactions } from '../hooks/useTransactions'
 
 const RECENT_LIMIT = 5
 
@@ -22,44 +20,18 @@ const TotalRow: React.FC<{ label: string; count: number; total: number }> = ({ l
 
 /**
  * 登録の開始画面（PC）に出す今月の登録。撮る前に登録済みかを確かめ、保存した結果を見られるようにする。
- * 読み込むのは最初の表示と、保存（savedCount の増加）のあとに再び表示したときだけ。
+ * 登録・編集・削除のあとに再び表示したときだけ読み直す。
  */
 export const RecentRegistrations: React.FC<{
   isVisible: boolean
-  savedCount: number
   onOpenHistory?: () => void
-}> = ({ isVisible, savedCount, onOpenHistory }) => {
-  const { getHeaders } = useApiConfig()
-  const [state, setState] = useState<
-    | { status: 'loading' }
-    | { status: 'error' }
-    | { status: 'ready'; receipts: HistoryReceipt[]; statements: HistoryCsvTransaction[] }
-  >({ status: 'loading' })
+}> = ({ isVisible, onOpenHistory }) => {
   const month = currentMonth()
-  // 読み込み済み（読み込み中を含む）の savedCount。失敗したら null に戻し、次の表示で読み直す
-  const loadedCount = useRef<number | null>(null)
-
-  const load = useEffectEvent(async (count: number) => {
-    if (loadedCount.current === count) return
-    loadedCount.current = count
-    try {
-      const headers = await getHeaders()
-      if (!headers) {
-        if (loadedCount.current === count) loadedCount.current = null
-        return
-      }
-      const data = await fetchTransactions(month, headers)
-      if (loadedCount.current !== count) return
-      setState({ status: 'ready', receipts: data.receipts ?? [], statements: data.csv_transactions ?? [] })
-    } catch {
-      if (loadedCount.current !== count) return
-      loadedCount.current = null
-      setState({ status: 'error' })
-    }
-  })
-  useEffect(() => {
-    if (isVisible) void load(savedCount)
-  }, [isVisible, savedCount])
+  const { data, hasError } = useMonthTransactions(month, isVisible)
+  // 保存のあとに読み直す間は、前の内容を出しておく
+  const status = hasError ? 'error' : data ? 'ready' : 'loading'
+  const receipts = data?.receipts ?? []
+  const statements = data?.csv_transactions ?? []
 
   const monthLabel = `${parseInt(month.slice(5), 10)}月`
 
@@ -81,22 +53,22 @@ export const RecentRegistrations: React.FC<{
         )}
       </div>
 
-      {state.status === 'loading' && (
+      {status === 'loading' && (
         <div role="status" aria-label="今月の登録を読み込み中" className="space-y-2">
           <div className="h-10 animate-pulse rounded-md bg-[var(--rm-surface-muted)]" />
           <div className="h-10 animate-pulse rounded-md bg-[var(--rm-surface-muted)]" />
         </div>
       )}
-      {state.status === 'error' && (
+      {status === 'error' && (
         <p className="text-sm text-[var(--rm-text-secondary)]">読み込めませんでした。履歴画面で確認してください。</p>
       )}
-      {state.status === 'ready' && (
+      {status === 'ready' && (
         <>
-          {state.receipts.length === 0 ? (
+          {receipts.length === 0 ? (
             <p className="py-2 text-sm text-[var(--rm-text-muted)]">今月のレシートはまだありません</p>
           ) : (
             <ul>
-              {[...state.receipts]
+              {[...receipts]
                 .sort((a, b) => b.date.localeCompare(a.date))
                 .slice(0, RECENT_LIMIT)
                 .map((receipt) => (
@@ -114,13 +86,13 @@ export const RecentRegistrations: React.FC<{
           <dl className="mt-2 border-t border-dashed border-[var(--rm-border-field)] pt-2 text-sm">
             <TotalRow
               label="レシート"
-              count={state.receipts.length}
-              total={state.receipts.reduce((sum, r) => sum + r.total_amount, 0)}
+              count={receipts.length}
+              total={receipts.reduce((sum, r) => sum + r.total_amount, 0)}
             />
             <TotalRow
               label="カード明細"
-              count={state.statements.length}
-              total={state.statements.reduce((sum, c) => sum + c.price, 0)}
+              count={statements.length}
+              total={statements.reduce((sum, c) => sum + c.price, 0)}
             />
           </dl>
         </>

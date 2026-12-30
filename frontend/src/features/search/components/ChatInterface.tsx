@@ -1,13 +1,15 @@
 import { Search } from 'lucide-react'
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import React, { useState, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef } from 'react'
 import axios from 'axios'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize from 'rehype-sanitize'
 import { useApiConfig } from '@/hooks/useApiConfig'
+import { useCacheEntry } from '@/hooks/useCacheEntry'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useAuth } from '@/contexts/AuthContext'
+import { type CacheKey, dataCache } from '@/lib/dataCache'
 import { supabase } from '@/lib/supabase'
 import { searchReceipts } from '../api/searchApi'
 import { Button } from '@/components/ui/Button'
@@ -27,6 +29,11 @@ const PERIOD_OPTIONS = [
   { value: 'all', label: '全期間' },
 ]
 
+const CHAT_MESSAGES: CacheKey<Message[]> = { id: 'chat-messages' }
+const NO_MESSAGES: Message[] = []
+// 回答を待つ間に別の画面へ移っても、戻ったときに続きが見える
+const setMessages = (updater: (messages: Message[]) => Message[]) => dataCache.update(CHAT_MESSAGES, updater, NO_MESSAGES)
+
 export const ChatInterface: React.FC = () => {
   // PCでは絞り込みと過去の質問を左に出し、会話を広く使う
   const isWide = useMediaQuery('(min-width: 1024px)')
@@ -40,61 +47,44 @@ export const ChatInterface: React.FC = () => {
   const suggestionsRef = useRef<HTMLDivElement>(null)
 
   const [query, setQuery] = useState('')
-  const [messages, setMessages] = useState<Message[]>([])
+  const messagesEntry = useCacheEntry(CHAT_MESSAGES)
+  const messages = messagesEntry?.data ?? NO_MESSAGES
   const [isLoading, setIsLoading] = useState(false)
-  const [isFetchingHistory, setIsFetchingHistory] = useState(true)
-  const [historyQueries, setHistoryQueries] = useState<string[]>([])
+  const [hasTriedHistory, setHasTriedHistory] = useState(false)
+  const isFetchingHistory = !messagesEntry && !hasTriedHistory
+  const historyQueries = useMemo(
+    () => [...new Set(messages.filter(({ role }) => role === 'user').map(({ content }) => content))],
+    [messages]
+  )
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [dataType, setDataType] = useState('all')
   const [period, setPeriod] = useState('3months')
 
-  useEffect(() => {
-    const fetchHistory = async () => {
-      if (!userId) return
-
-      setIsFetchingHistory(true)
-
+  const loadMessages = useEffectEvent(() => {
+    if (!userId) return Promise.resolve()
+    return dataCache.load(CHAT_MESSAGES, async () => {
       const { data, error } = await supabase
         .from('chat_messages')
         .select('*')
         .order('created_at', { ascending: false })
         .limit(30)
-
-      if (error) {
-        console.error('履歴の取得に失敗しました:', error)
-        setIsFetchingHistory(false)
-        return
-      }
-
-      if (data) {
-        const chronologicalData = data.reverse()
-
-        setMessages(
-          chronologicalData.map((d) => ({
-            role: d.role as 'user' | 'assistant',
-            content: d.content,
-          }))
-        )
-
-        const userQueries = chronologicalData
-          .filter((d) => d.role === 'user')
-          .map((d) => d.content)
-        setHistoryQueries(Array.from(new Set(userQueries)))
-      }
-
-      setIsFetchingHistory(false)
-    }
-
-    fetchHistory()
+      if (error) throw error
+      return data.reverse().map(({ role, content }): Message => ({ role: role as Message['role'], content }))
+    })
+  })
+  useEffect(() => {
+    loadMessages()
+      .catch((error: unknown) => console.error('履歴の取得に失敗しました:', error))
+      .finally(() => setHasTriedHistory(true))
     // session は別のタブから戻るたびに作り直される。読んでいる途中で読み直さないよう、利用者が変わったときだけ取得する
   }, [userId])
 
-  // 開いたときは動かさず、最初から最新の会話を表示する
+  // 開いたときは動かさず、最初から最新の会話を表示する。質問を送るまでは、会話が増えても最新に合わせる
   useLayoutEffect(() => {
     const conversation = conversationRef.current
-    if (isFetchingHistory || !conversation) return
+    if (hasSentRef.current || isFetchingHistory || !conversation) return
     conversation.scrollTop = conversation.scrollHeight
-  }, [isFetchingHistory])
+  }, [isFetchingHistory, messages])
 
   // 質問を送ったら一番下へ、回答が届いたら回答の先頭へ動かす（短い回答は全体が見える位置で止まる）
   useEffect(() => {
@@ -143,10 +133,6 @@ export const ChatInterface: React.FC = () => {
         role: 'assistant',
         content: answer,
       })
-
-      if (!historyQueries.includes(currentQuery)) {
-        setHistoryQueries((prev) => [...prev, currentQuery])
-      }
     } catch (error) {
       const status = axios.isAxiosError(error) ? error.response?.status : undefined
       if (status === 422) setQuery(currentQuery)
