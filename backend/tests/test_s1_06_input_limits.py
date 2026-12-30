@@ -405,6 +405,40 @@ class S106ApiInputLimitTests(unittest.TestCase):
         self.assertIn('"商品\n限定"', result)
         self.assertIn("キャッシュレス決済,200", result)
 
+    def test_search_data_adds_tax_and_discounts_missing_from_items(self):
+        def receipt(receipt_id, total):
+            return {
+                "id": receipt_id,
+                "date": "2026-10-01",
+                "store_name": "店",
+                "total_amount": total,
+            }
+
+        def item(receipt_id, price):
+            return {
+                "id": f"item-{receipt_id}",
+                "receipt_id": receipt_id,
+                "item_name": "商品",
+                "price": price,
+            }
+
+        service = SupabaseService.__new__(SupabaseService)
+        service.client = FakeSupabaseClient(
+            receipts=[receipt("a", 108), receipt("b", 200), receipt("c", 300)],
+            receipt_items=[item("a", 100), item("b", 200)],
+            csv_transactions=[],
+        )
+        rows = service.get_all_data(data_type="receipt", period="all").splitlines()[1:]
+        self.assertEqual(
+            rows,
+            [
+                "2026-10-01,店,商品,100",
+                "2026-10-01,店,消費税・調整額,8",
+                "2026-10-01,店,商品,200",
+                "2026-10-01,店,合計,300",
+            ],
+        )
+
     def test_gemini_client_uses_explicit_http_timeout(self):
         from google.genai._api_client import get_timeout_in_seconds, retry_args
 

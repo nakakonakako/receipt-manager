@@ -5,7 +5,7 @@ import os
 
 import httpx
 from app.schemas.csv import CsvMapping
-from app.schemas.receipt import ReceiptDatas
+from app.schemas.receipt_extraction import ReceiptExtraction
 from app.schemas.receipt_image import (
     ALLOWED_RECEIPT_IMAGE_MIME_TYPES,
     MAX_RECEIPT_IMAGE_BYTES,
@@ -27,6 +27,7 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 GEMINI_MODEL = "gemini-3.8-flash"
+JST = datetime.timezone(datetime.timedelta(hours=9))
 
 
 class GeminiService:
@@ -66,16 +67,19 @@ class GeminiService:
         config = types.GenerateContentConfig(
             temperature=0.0,
             response_mime_type="application/json",
-            response_schema=ReceiptDatas,
+            response_schema=ReceiptExtraction,
             thinking_config=types.ThinkingConfig(
                 thinking_level=types.ThinkingLevel.LOW
             ),
         )
 
-        prompt = """
+        today = datetime.datetime.now(JST).date().isoformat()
+        prompt = f"""
         Analyze the receipt image(s) and extract data according to the schema.
-        If multiple images are provided, they are parts of a single long receipt. 
-        Please combine the items appropriately without duplicating them.
+        Today is {today}. Receipts are usually recent and never dated in the future. Read each digit of the year carefully, and when a digit is unclear, choose the year closest to today.
+        Copy each line as printed and label it with line_type. Do not merge, skip, or recalculate lines.
+        If multiple images are provided, they are parts of a single long receipt.
+        Please combine the lines appropriately without duplicating them.
         """
 
         contents = [
@@ -121,6 +125,7 @@ class GeminiService:
         - Today is {today}.
         - Base your answers ONLY on the provided data.
         - If the information is not present in the data, strictly answer with "分かりません" (I don't know).
+        - Rows named "消費税・調整額" are the tax and other differences of that receipt. Include them when adding up how much was spent, but do not list them as products.
         - Respond in a friendly and polite Japanese tone. Use conversational endings such as "～ですね" or "～ですよ".
         - NEVER use Markdown `**` for emphasis in your response. If you want to emphasize a specific word, you MUST use the HTML `<b>` tag instead.
 

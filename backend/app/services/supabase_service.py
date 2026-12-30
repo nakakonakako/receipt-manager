@@ -279,6 +279,12 @@ class SupabaseService:
                                     item.get("price", ""),
                                 ]
                             )
+                        # 外税や値引きは品目にないので、渡さないと合計が実際の支払いとずれる
+                        adjustment = (receipt.get("total_amount") or 0) - sum(
+                            item.get("price") or 0 for item in items
+                        )
+                        if adjustment != 0:
+                            append_row([date, store, "消費税・調整額", adjustment])
                     else:
                         append_row([date, store, "合計", receipt.get("total_amount")])
 
