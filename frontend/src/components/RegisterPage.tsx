@@ -1,4 +1,4 @@
-import { ChevronLeft, FileDown, PencilLine, X } from 'lucide-react'
+import { ChevronLeft, PencilLine, X } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { ReceiptUploader, type ReceiptUploaderHandle } from '@/features/receipt/components/ReceiptUploader'
@@ -9,9 +9,11 @@ import {
   CsvWorkspace,
 } from '@/features/csv/components/CsvUploader'
 import { useCsvUploader } from '@/features/csv/hooks/useCsvUploader'
+import { DropOverlay } from '@/components/DropOverlay'
 import { useAuth } from '@/contexts/AuthContext'
+import { hasFiles, useFileDrop } from '@/hooks/useFileDrop'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { isCsvFile, isImageFile } from '@/lib/droppedFiles'
+import { isCsvFile } from '@/lib/droppedFiles'
 import { runViewTransition } from '@/lib/viewTransition'
 import { RecentRegistrations } from '@/features/history/components/RecentRegistrations'
 
@@ -41,8 +43,6 @@ interface MethodSectionProps {
   children: React.ReactNode
 }
 
-const hasFiles = (event: { dataTransfer: DataTransfer | null }) => event.dataTransfer?.types.includes('Files') ?? false
-
 /** 登録方法1つぶんの枠。名前・短い説明・操作を置き、ファイルの置き場所にもなる */
 const MethodSection: React.FC<MethodSectionProps> = ({
   ref,
@@ -55,26 +55,8 @@ const MethodSection: React.FC<MethodSectionProps> = ({
   drop,
   children,
 }) => {
-  const [isDragOver, setIsDragOver] = useState(false)
+  const { isDragOver, dropHandlers } = useFileDrop(drop?.onFiles)
   const isWorking = layout === 'working'
-  const dropHandlers = drop && {
-    onDragOver: (event: React.DragEvent) => {
-      if (!hasFiles(event)) return
-      event.preventDefault()
-      event.dataTransfer.dropEffect = 'copy'
-      setIsDragOver(true)
-    },
-    onDragLeave: (event: React.DragEvent) => {
-      if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return
-      setIsDragOver(false)
-    },
-    onDrop: (event: React.DragEvent) => {
-      if (!hasFiles(event)) return
-      event.preventDefault()
-      setIsDragOver(false)
-      drop.onFiles(Array.from(event.dataTransfer.files))
-    },
-  }
 
   return (
     <section
@@ -107,12 +89,7 @@ const MethodSection: React.FC<MethodSectionProps> = ({
         )}
         <div className={isWorking ? 'flex min-h-0 flex-1 flex-col' : `min-w-0 ${minHeight}`}>{children}</div>
       </div>
-      {drop && isDragOver && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 bg-[var(--rm-primary-subtle)] text-base font-bold text-[var(--rm-primary)]">
-          <FileDown aria-hidden="true" className="h-5 w-5" />
-          {drop.label}
-        </div>
-      )}
+      {drop && isDragOver && <DropOverlay label={drop.label} />}
     </section>
   )
 }
@@ -165,10 +142,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
   const { isDemo } = useAuth()
 
   const receiptUploaderRef = useRef<ReceiptUploaderHandle>(null)
-  const dropReceipts = (files: File[]) => {
-    if (files.length > 0 && files.every(isImageFile)) receiptUploaderRef.current?.addFiles(files)
-    else toast.error('レシートの画像だけをドロップしてください。')
-  }
+  const dropReceipts = (files: File[]) => receiptUploaderRef.current?.dropFiles(files)
   const dropStatement = (files: File[]) => {
     if (files.length === 1 && isCsvFile(files[0])) void csv.loadFile(files[0])
     else toast.error('CSVファイルを1つだけドロップしてください。')
@@ -310,6 +284,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
           description="撮影した画像から店名・日付・品目を読み取ります"
           hoverHint={isDemo ? undefined : '画像のドロップもできます'}
           layout={isReceiptFlow ? 'working' : sectionLayout}
+          // 作業中は、画像が並ぶ左の列だけで受け取る（ReceiptUploader）
           drop={isDemo || isReceiptFlow ? undefined : { label: 'ここに放すと読み取ります', onFiles: dropReceipts }}
         >
           {receipt}

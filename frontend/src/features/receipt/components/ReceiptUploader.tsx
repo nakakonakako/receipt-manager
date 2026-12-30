@@ -1,17 +1,21 @@
 import { Camera, Check, ChevronRight, CircleAlert, FolderOpen, LoaderCircle, X } from 'lucide-react'
 import React, { useEffect, useEffectEvent, useImperativeHandle, useState } from 'react'
+import { toast } from 'sonner'
 import { InPageCamera } from './InPageCamera'
 import { ReceiptViewer } from './ReceiptViewer'
 import { ReceiptReviewWorkspace } from './ReceiptReviewWorkspace'
 import { useReceiptUploader } from '../hooks/useReceiptUploader'
+import { DropOverlay } from '@/components/DropOverlay'
 import { useAuth } from '@/contexts/AuthContext'
 import { SampleButton } from '@/demo/SampleButton'
 import { createSampleReceiptFile } from '@/demo/sampleFiles'
+import { useFileDrop } from '@/hooks/useFileDrop'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { isImageFile } from '@/lib/droppedFiles'
 
 export interface ReceiptUploaderHandle {
-  /** 画像を選んだときと同じ流れで読み取りを始める（登録画面の枠へのドロップで使う） */
-  addFiles: (files: File[]) => void
+  /** ドロップされた画像を、画像を選んだときと同じ流れで読み取る */
+  dropFiles: (files: File[]) => void
 }
 
 interface ReceiptUploaderProps {
@@ -44,7 +48,14 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ ref, onStatusC
     handleFinishCamera,
   } = useReceiptUploader(onSaved)
   const { isDemo } = useAuth()
-  useImperativeHandle(ref, () => ({ addFiles: (files) => void addSelectedFiles(files) }))
+  const dropFiles = (files: File[]) => {
+    if (files.length > 0 && files.every(isImageFile)) void addSelectedFiles(files)
+    else toast.error('レシートの画像だけをドロップしてください。')
+  }
+  useImperativeHandle(ref, () => ({ dropFiles }))
+  // 作業中は、画像が並ぶ列に追加の画像をドロップできる（デモは見本だけなので受け付けない）
+  const { isDragOver, dropHandlers } = useFileDrop(isDemo ? undefined : dropFiles)
+  const dropOverlay = isDragOver && <DropOverlay label="ここに放すと読み取ります" />
 
   // PCでは左に取り込み、右に確認画面を並べる。スマホは確認画面を全面に重ねる
   const isWide = useMediaQuery('(min-width: 1024px)')
@@ -263,6 +274,8 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ ref, onStatusC
                   <img
                     src={task.previewUrls[0]}
                     alt=""
+                    // 一覧の画像をつかんで落としても、同じ画像を読み取り直さないようにする
+                    draggable={false}
                     className={`h-full w-full object-cover object-top transition-opacity ${isWaiting || task.status === 'error' ? 'opacity-30' : ''}`}
                   />
                   {task.status === 'analyzing' && (
@@ -334,17 +347,24 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ ref, onStatusC
 
   if (!isWide) {
     return (
-      <div className="p-3 sm:p-5">
-        {queue}
+      <>
+        <div {...dropHandlers} className="relative flex-1 p-3 sm:p-5">
+          {queue}
+          {dropOverlay}
+        </div>
         {shared}
-      </div>
+      </>
     )
   }
 
   const isAnalyzing = tasks.some((t) => t.status === 'analyzing' || t.status === 'idle')
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-      <div className="min-h-0 overflow-y-auto p-5">{queue}</div>
+      {/* 一覧を送っても案内が列全体に重なるよう、送る要素の外側で受け取る */}
+      <div {...dropHandlers} className="relative flex min-h-0 flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">{queue}</div>
+        {dropOverlay}
+      </div>
       <div className="relative min-h-0 border-l border-[var(--rm-border-subtle)]">
         {review ?? (
           <div className="flex h-full items-center justify-center gap-2 text-sm text-[var(--rm-text-muted)]">
