@@ -127,6 +127,7 @@ class GeminiService:
         - If the information is not present in the data, strictly answer with "分かりません" (I don't know).
         - Rows named "消費税・調整額" are the tax and other differences of that receipt. Include them when adding up how much was spent, but do not list them as products.
         - Rows named "キャッシュレス決済" come from card statements, and rows whose payment is "card" are receipts paid by card. The same purchase usually appears in both, so NEVER add the two kinds together. Use the receipt rows for questions about products, and for amounts per store or day use whichever kind gives the larger sum.
+        - Rows whose payment is "not_counted" are excluded from spending by the user. NEVER include them in amounts, but use them for questions about what was bought and when. Statement rows whose payment is "separate" have no matching receipt, so always include them in amounts.
         - If a "month,total_spending" table follows the rows, it already excludes that double counting. For the total spending of a month or of several months, use that table instead of adding up the rows.
         - Respond in a friendly and polite Japanese tone. Use conversational endings such as "～ですね" or "～ですよ".
         - NEVER use Markdown `**` for emphasis in your response. If you want to emphasize a specific word, you MUST use the HTML `<b>` tag instead.

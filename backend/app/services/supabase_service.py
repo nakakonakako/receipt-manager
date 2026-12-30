@@ -125,6 +125,9 @@ class SupabaseService:
             "total_amount": receipt_data.get("total_amount"),
             "payment_method": receipt_data.get("payment_method", "unknown"),
         }
+        # 古い画面からの保存では項目がないので、選んである値を消さない
+        if "include_in_totals" in receipt_data:
+            parent_data["include_in_totals"] = receipt_data["include_in_totals"]
         self.client.table("receipts").update(parent_data).eq("id", receipt_id).execute()
 
         self.client.table("receipt_items").delete().eq(
@@ -155,6 +158,8 @@ class SupabaseService:
             "store": csv_data.get("store"),
             "price": csv_data.get("price"),
         }
+        if "include_in_totals" in csv_data:
+            update_data["include_in_totals"] = csv_data["include_in_totals"]
         self.client.table("csv_transactions").update(update_data).eq(
             "id", transaction_id
         ).execute()
@@ -230,7 +235,9 @@ class SupabaseService:
             while True:
                 receipts_query = (
                     self.client.table("receipts")
-                    .select("id,date,store_name,total_amount,payment_method")
+                    .select(
+                        "id,date,store_name,total_amount,payment_method,include_in_totals"
+                    )
                     .order("date")
                     .order("id")
                     .range(receipt_offset, receipt_offset + SEARCH_PAGE_SIZE - 1)
@@ -275,11 +282,17 @@ class SupabaseService:
                     date = receipt.get("date")
                     store = receipt.get("store_name")
                     items = items_by_receipt[receipt["id"]]
-                    is_card = receipt.get("payment_method") == "cashless"
-                    # 文字数の上限を使いすぎないよう、カードのレシートだけに目印を付ける
+                    include = receipt.get("include_in_totals")
+                    is_card = (
+                        receipt.get("payment_method") == "cashless" and include is None
+                    )
+                    # 文字数の上限を使いすぎないよう、必要な行だけに目印を付ける
                     mark = ["card"] if is_card else []
-                    totals = card_receipt_totals if is_card else other_totals
-                    totals[(date or "")[:7]] += receipt.get("total_amount") or 0
+                    if include is False:
+                        mark = ["not_counted"]
+                    else:
+                        totals = card_receipt_totals if is_card else other_totals
+                        totals[(date or "")[:7]] += receipt.get("total_amount") or 0
                     if items:
                         for item in items:
                             append_row(
@@ -313,7 +326,7 @@ class SupabaseService:
             while True:
                 csv_query = (
                     self.client.table("csv_transactions")
-                    .select("id,date,store,price")
+                    .select("id,date,store,price,include_in_totals")
                     .order("date")
                     .order("id")
                     .range(csv_offset, csv_offset + SEARCH_PAGE_SIZE - 1)
@@ -323,13 +336,22 @@ class SupabaseService:
                 csv_rows = csv_query.execute().data or []
                 for row in csv_rows:
                     month = (row.get("date") or "")[:7]
-                    statement_totals[month] += row.get("price") or 0
+                    include = row.get("include_in_totals")
+                    mark = []
+                    if include is False:
+                        mark = ["not_counted"]
+                    elif include is True:
+                        mark = ["separate"]
+                        other_totals[month] += row.get("price") or 0
+                    else:
+                        statement_totals[month] += row.get("price") or 0
                     append_row(
                         [
                             row.get("date"),
                             row.get("store"),
                             "キャッシュレス決済",
                             row.get("price"),
+                            *mark,
                         ]
                     )
                 if len(csv_rows) < SEARCH_PAGE_SIZE:

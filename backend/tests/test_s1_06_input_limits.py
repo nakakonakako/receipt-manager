@@ -472,6 +472,76 @@ class S106ApiInputLimitTests(unittest.TestCase):
                 "total_spending", service.get_all_data(data_type, period="all")
             )
 
+    def test_search_monthly_totals_follow_include_in_totals(self):
+        def receipt(receipt_id, total, payment_method, include):
+            return {
+                "id": receipt_id,
+                "date": "2026-10-01",
+                "store_name": receipt_id,
+                "total_amount": total,
+                "payment_method": payment_method,
+                "include_in_totals": include,
+            }
+
+        def statement(store, price, include):
+            return {
+                "id": store,
+                "date": "2026-10-02",
+                "store": store,
+                "price": price,
+                "include_in_totals": include,
+            }
+
+        service = SupabaseService.__new__(SupabaseService)
+        service.client = FakeSupabaseClient(
+            receipts=[
+                receipt("a", 500, "cash", False),
+                receipt("b", 3000, "cashless", None),
+                receipt("c", 200, "cashless", True),
+            ],
+            receipt_items=[],
+            csv_transactions=[
+                statement("x", 4000, None),
+                statement("y", 9000, False),
+                statement("z", 70, True),
+            ],
+        )
+        rows = service.get_all_data(data_type="all", period="all").splitlines()
+        self.assertEqual(
+            rows[1:],
+            [
+                "2026-10-01,a,合計,500,not_counted",
+                "2026-10-01,b,合計,3000,card",
+                "2026-10-01,c,合計,200",
+                "2026-10-02,x,キャッシュレス決済,4000",
+                "2026-10-02,y,キャッシュレス決済,9000,not_counted",
+                "2026-10-02,z,キャッシュレス決済,70,separate",
+                "",
+                "month,total_spending",
+                "2026-10,4270",
+            ],
+        )
+
+    def test_updates_write_include_in_totals_only_when_sent(self):
+        service = SupabaseService.__new__(SupabaseService)
+        for update, table in (
+            (service.update_receipt, "receipts"),
+            (service.update_csv_transaction, "csv_transactions"),
+        ):
+            for payload, expected in (
+                ({}, None),
+                ({"include_in_totals": None}, {"include_in_totals": None}),
+                ({"include_in_totals": False}, {"include_in_totals": False}),
+            ):
+                service.client = Mock()
+                update("id-1", payload)
+                service.client.table.assert_any_call(table)
+                written = service.client.table.return_value.update.call_args.args[0]
+                if expected is None:
+                    self.assertNotIn("include_in_totals", written)
+                else:
+                    self.assertEqual({**written, **expected}, written)
+
     def test_gemini_client_uses_explicit_http_timeout(self):
         from google.genai._api_client import get_timeout_in_seconds, retry_args
 

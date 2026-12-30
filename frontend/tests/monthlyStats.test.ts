@@ -47,6 +47,20 @@ for (const statements of [[], [statement('電力', 1000)], [statement('SUPER', 3
   assert.deepEqual(result.stores.map((row) => row.name), ['スーパー', '八百屋'])
 }
 
+// 「数えない」は品目も含めて除く。「必ず数える」は大きいほうの比較に入れずに足す
+const chosen = stats(
+  [{ ...cash, include_in_totals: false }, unknown, card, { ...card, store_name: '別のカード', include_in_totals: true }],
+  [
+    statement('SUPER', 3000),
+    { ...statement('チャージ', 9000), include_in_totals: false },
+    { ...statement('家賃', 7000), include_in_totals: true },
+  ]
+)
+assert.equal(chosen.total, 300 + 3000 + 3000 + 7000)
+assert.deepEqual(chosen.categories, [{ name: '日用品', value: 4300 }, { name: '食費', value: 2000 }])
+assert.deepEqual(chosen.uncategorized, [{ name: 'レシートのないカード払い', value: 7000 }])
+assert.deepEqual(chosen.stores.map((row) => row.name), ['家賃', 'スーパー', '別のカード', '雑貨店'])
+
 // 明細だけの月、記録のない月
 assert.deepEqual(stats([], [statement('電力', 5000)]).categories, [])
 assert.equal(stats([], [statement('電力', 5000)]).total, 5000)

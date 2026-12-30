@@ -3,6 +3,7 @@ import React from 'react'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { IncludeInTotalsSelect } from '@/components/IncludeInTotalsSelect'
 import { DateInput } from '@/components/ui/DateInput'
 import { ReceiptEditor } from '@/features/receipt/components/ReceiptEditor'
 import type { Receipt } from '@/features/receipt/types'
@@ -18,6 +19,7 @@ const toEditorReceipt = (receipt: HistoryReceipt): Receipt => ({
   items: receipt.receipt_items,
   total_amount: receipt.total_amount,
   payment_method: receipt.payment_method,
+  include_in_totals: receipt.include_in_totals,
 })
 
 const toHistoryReceipt = (original: HistoryReceipt, edited: Receipt): HistoryReceipt => ({
@@ -26,6 +28,7 @@ const toHistoryReceipt = (original: HistoryReceipt, edited: Receipt): HistoryRec
   store_name: edited.store_name,
   total_amount: edited.total_amount,
   payment_method: edited.payment_method,
+  include_in_totals: edited.include_in_totals,
   // 保存時に品目は作り直されるので、行のIDは一覧の表示用に振り直す
   receipt_items: edited.items.map((item) => ({ ...item, id: crypto.randomUUID() })),
 })
@@ -100,6 +103,13 @@ export const HistoryEditModal: React.FC<HistoryEditModalProps> = ({
                   value={csvTarget.store}
                   onChange={(e) => setEditTarget({ ...csvTarget, store: e.target.value })}
                   className="w-full"
+                />
+              </label>
+              <label className="col-span-full w-36">
+                <span className={fieldLabel}>集計</span>
+                <IncludeInTotalsSelect
+                  value={csvTarget.include_in_totals ?? null}
+                  onChange={(value) => setEditTarget({ ...csvTarget, include_in_totals: value })}
                 />
               </label>
             </div>

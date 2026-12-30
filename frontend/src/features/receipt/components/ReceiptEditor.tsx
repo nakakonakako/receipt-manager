@@ -8,6 +8,7 @@ import {
 } from '../types'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { IncludeInTotalsSelect } from '@/components/IncludeInTotalsSelect'
 import { DateInput } from '@/components/ui/DateInput'
 import { NumberInput } from '@/components/ui/NumberInput'
 import {
@@ -58,6 +59,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
   const [paymentMethod, setPaymentMethod] = useState(
     initialData.payment_method || 'unknown'
   )
+  const [includeInTotals, setIncludeInTotals] = useState(initialData.include_in_totals ?? null)
   const [showDetails, setShowDetails] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   // Manual mode stores only the adjustment; OCR mode stores the extracted total.
@@ -118,6 +120,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
       items: newItems,
       total_amount: totalAmount,
       payment_method: paymentMethod || '',
+      ...(isSavedReceipt && { include_in_totals: includeInTotals }),
     }
 
     setIsSubmitting(true)
@@ -164,7 +167,11 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
               <span className={fieldLabel}>支払い方法</span>
               <select
                 value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
+                onChange={(e) => {
+                  setPaymentMethod(e.target.value)
+                  // 自動の数え方は支払い方法で変わるので、選び直してもらう
+                  setIncludeInTotals(null)
+                }}
                 className="rm-field h-11 w-full px-2 sm:h-10 sm:px-3"
               >
                 <option value="unknown">不明</option>
@@ -176,6 +183,12 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
           <div role="status" className={dateNotice ? '-mt-1.5 sm:basis-full' : 'hidden'}>
             {dateNotice && <EditorNotice>{dateNotice}</EditorNotice>}
           </div>
+          {isSavedReceipt && (
+            <label className="w-36">
+              <span className={fieldLabel}>集計</span>
+              <IncludeInTotalsSelect value={includeInTotals} onChange={setIncludeInTotals} />
+            </label>
+          )}
           <label className="min-w-0 sm:flex-1 sm:basis-56">
             <span className={fieldLabel}>
               店舗名 <span className="ml-1 text-xs text-[var(--rm-danger)]">必須</span>

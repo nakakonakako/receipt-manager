@@ -170,9 +170,9 @@ public data tableはRLS有効。各テーブルは概ね `user_id` → `auth.use
 
 | テーブル | 概要 | 主なカラム | 備考 |
 |----------|------|------------|------|
-| `receipts` | レシート親 | `date`, `store_name`, `total_amount`, `payment_method` | 主キー `id` に加え `UNIQUE (user_id, id)` |
+| `receipts` | レシート親 | `date`, `store_name`, `total_amount`, `payment_method`, `include_in_totals` | 主キー `id` に加え `UNIQUE (user_id, id)` |
 | `receipt_items` | 明細 | `item_name`, `price`, `main_category`, `sub_category`, `search_tags` | 主キー `id` に加え `UNIQUE (user_id, id)`。親レシートは `(user_id, receipt_id)` |
-| `csv_transactions` | カード等の集約行 | `date`, `store`, `price` | 明細分割なし |
+| `csv_transactions` | カード等の集約行 | `date`, `store`, `price`, `include_in_totals` | 明細分割なし |
 | `csv_presets` | CSV 列マッピングプリセット | `name`, `mapping` (jsonb) | FE から直アクセス可 |
 | `chat_messages` | AI チャット履歴 | `role`, `content` | FE から直アクセス可 |
 
@@ -425,6 +425,7 @@ receipt-manager/
 | 2026-12-30 | ログインなしのデモ（「ログインせずに試す」）を追加 |
 | 2026-12-30 | 「データの削除」を追加（AI家計簿の全データ削除、アカウント削除）。DB契約を1.1.0に更新 |
 | 2026-12-29 | PCの登録画面で3つの枠の左端に説明を追加し、手動入力を枠の右端から出てくる動きで開くよう変更 |
+| 2026-12-30 | 履歴の編集画面に、レシートとカード明細を集計に数えるかの選択を追加。DB契約を1.2.0に更新 |
 | 2026-12-30 | 統計とAIチャットで、キャッシュレスのレシートとカード明細を二重に数えないよう変更。「カード（未分類）」をやめ、レシートのない分だけをカテゴリの下に表示 |
 | 2026-12-30 | 画面を切り替えるたびの読み直しをやめ、読んだ内容を `frontend/src/lib/dataCache.ts` に残して、変更があったときだけ表示し直す形に変更 |
 | 2026-12-29 | Supabase Freeプランの停止を防ぐ `scripts/supabase-keepalive.sh` を追加し、本番deployでVPSへ配置 |
