@@ -41,7 +41,7 @@ export const CsvFilePicker: React.FC<CsvPartProps & { className?: string }> = ({
 
   return (
   <label
-    className={`flex min-h-12 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2 font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${className}`}
+    className={`flex min-h-12 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--rm-border-field)] bg-[var(--rm-surface)] px-2 font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)] ${className}`}
   >
     <FileSpreadsheet aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--rm-text-secondary)]" />
     CSVを読み込む
@@ -118,13 +118,14 @@ const CsvPresetRow: React.FC<{
   onEdit: (preset: CsvPreset) => void
   onDelete: (id: string, name: string) => void
 }> = ({ preset, onEdit, onDelete }) => (
-  <li className="flex items-center gap-3 py-2">
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--rm-border-subtle)] text-[var(--rm-text-secondary)]">
-      <PresetIcon value={preset.icon} size={18} />
+  <li className="flex items-center gap-2 sm:min-h-10">
+    <span className="shrink-0 text-[var(--rm-text-secondary)]">
+      <PresetIcon value={preset.icon} size={16} />
     </span>
-    <span className="min-w-0 flex-1">
-      <span className="block truncate text-sm font-semibold text-[var(--rm-text-primary)]">{preset.name}</span>
-      <span className="block text-xs text-[var(--rm-text-muted)]">{formatPresetLastUsedLabel(preset.last_used_at)}</span>
+    {/* 名前が長いときは、使った日を次の行に送って名前を残す */}
+    <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 py-1">
+      <span className="max-w-full truncate text-sm text-[var(--rm-text-primary)]">{preset.name}</span>
+      <span className="rm-amount text-xs text-[var(--rm-text-muted)]">{formatPresetLastUsedLabel(preset.last_used_at)}</span>
     </span>
     <button
       type="button"
@@ -157,7 +158,7 @@ export const CsvPresetManager: React.FC<CsvPartProps> = ({ csv }) => {
 
   return (
     <section aria-labelledby="csv-presets-title">
-      <h3 id="csv-presets-title" className="text-sm font-semibold text-[var(--rm-text-secondary)]">
+      <h3 id="csv-presets-title" className="text-xs text-[var(--rm-text-muted)]">
         保存した明細の形式{presets.length > 0 && `（${presets.length}件）`}
       </h3>
       {isLoadingPresets ? (
@@ -171,7 +172,7 @@ export const CsvPresetManager: React.FC<CsvPartProps> = ({ csv }) => {
         </p>
       ) : (
         <>
-          <ul className="mt-1 divide-y divide-[var(--rm-border-subtle)]">
+          <ul className="mt-1">
             {visible.map((p) => (
               <CsvPresetRow key={p.id} preset={p} onEdit={setEditing} onDelete={openDeleteModal} />
             ))}

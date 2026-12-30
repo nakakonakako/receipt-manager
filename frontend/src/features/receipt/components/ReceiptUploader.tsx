@@ -122,9 +122,9 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
   )
 
   const primaryButton =
-    'flex items-center justify-center gap-2 rounded-xl bg-[var(--rm-primary)] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]'
+    'flex items-center justify-center gap-2 rounded-md bg-[var(--rm-primary)] font-semibold text-white transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]'
   const secondaryButton =
-    'flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)]'
+    'flex cursor-pointer items-center justify-center gap-2 rounded-md border border-[var(--rm-border-field)] bg-[var(--rm-surface)] font-semibold text-[var(--rm-text-primary)] transition-colors hover:bg-[var(--rm-surface-subtle)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rm-focus)]'
 
   const shared = (
     <>
@@ -184,17 +184,17 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
   if (tasks.length === 0) {
     if (isDemo) return sampleButton
     return (
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <button type="button" onClick={() => setIsInPageCameraOpen(true)} className={`${primaryButton} min-h-14 w-full text-base`}>
           <Camera aria-hidden="true" className="h-5 w-5" />
           レシートを撮影
         </button>
         <label className={`${secondaryButton} min-h-12 w-full`}>
           <FolderOpen aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-secondary)]" />
-          レシートの画像を選ぶ
+          画像を選ぶ
           {imageInput}
         </label>
-        <div className="flex justify-center">{combineToggle}</div>
+        {combineToggle}
         {shared}
       </div>
     )

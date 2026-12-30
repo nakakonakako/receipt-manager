@@ -1,17 +1,4 @@
-import {
-  Camera,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  FileSpreadsheet,
-  FileUp,
-  PencilLine,
-  ReceiptText,
-  ScanText,
-  X,
-  type LucideIcon,
-} from 'lucide-react'
+import { ChevronLeft, PencilLine, X } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 import { ReceiptUploader } from '@/features/receipt/components/ReceiptUploader'
 import { ManualRegister } from '@/features/receipt/components/ManualRegister'
@@ -25,106 +12,40 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { runViewTransition } from '@/lib/viewTransition'
 import { RecentRegistrations } from '@/features/history/components/RecentRegistrations'
 
-type Method = 'receipt' | 'manual' | 'statement'
+// 名前と説明を左、操作を右に置くのは、横に余裕があるPCだけ。
+// 手動入力を右に開いている間（beside）は、画面がかなり広いときだけ左を残す。
+// 作業中（working）は、中身が枠いっぱいに広がる
+type SectionLayout = 'full' | 'beside' | 'working'
 
-// 3つの登録方法を見分ける色（index.css の --rm-method-*）。枠の上端・見出しのアイコン・左の説明だけに使う
-const METHOD_STYLE: Record<Method, { accent: string; tile: string; guide: string; icon: string }> = {
-  receipt: {
-    accent: 'border-t-[var(--rm-method-receipt)]',
-    tile: 'bg-[var(--rm-method-receipt-subtle)] text-[var(--rm-method-receipt)]',
-    guide: 'border-[var(--rm-method-receipt)]/45 bg-[var(--rm-method-receipt-subtle)]',
-    icon: 'text-[var(--rm-method-receipt)]',
-  },
-  manual: {
-    accent: 'border-t-[var(--rm-method-manual)]',
-    tile: 'bg-[var(--rm-method-manual-subtle)] text-[var(--rm-method-manual)]',
-    guide: 'border-[var(--rm-method-manual)]/45 bg-[var(--rm-method-manual-subtle)]',
-    icon: 'text-[var(--rm-method-manual)]',
-  },
-  statement: {
-    accent: 'border-t-[var(--rm-method-statement)]',
-    tile: 'bg-[var(--rm-method-statement-subtle)] text-[var(--rm-method-statement)]',
-    guide: 'border-[var(--rm-method-statement)]/45 bg-[var(--rm-method-statement-subtle)]',
-    icon: 'text-[var(--rm-method-statement)]',
-  },
+const SECTION_CLASS: Record<SectionLayout, string> = {
+  full: 'p-4 sm:p-5 xl:grid xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-8 xl:px-8 xl:py-7',
+  beside: 'p-4 sm:p-5 xl:px-8 xl:py-7 2xl:grid 2xl:grid-cols-[13rem_minmax(0,1fr)] 2xl:gap-8',
+  working: 'flex min-h-0 flex-1 flex-col',
 }
 
-const MethodTitle: React.FC<{ method: Method; Icon: LucideIcon; title: string }> = ({ method, Icon, title }) => (
-  <span className="flex items-center gap-3">
-    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${METHOD_STYLE[method].tile}`}>
-      <Icon aria-hidden="true" className="h-5 w-5" />
-    </span>
-    <span className="text-base font-bold text-[var(--rm-text-primary)]">{title}</span>
-  </span>
+interface MethodSectionProps {
+  title: string
+  description: string
+  layout: SectionLayout
+  /** 左の名前と説明を隠しても枠の高さが変わらないよう、操作の側に取っておく高さ */
+  minHeight?: string
+  children: React.ReactNode
+}
+
+/** 登録方法1つぶんの枠。名前・短い説明・操作だけを置く */
+const MethodSection: React.FC<MethodSectionProps> = ({ title, description, layout, minHeight = '', children }) => (
+  <div className={SECTION_CLASS[layout]}>
+    {layout !== 'working' && (
+      <div className={`mb-3.5 xl:mb-0 ${layout === 'beside' ? 'xl:hidden 2xl:block' : ''}`}>
+        <h2 className="text-lg font-bold text-[var(--rm-text-primary)]">{title}</h2>
+        <p className="mt-0.5 text-sm leading-relaxed text-[var(--rm-text-secondary)] [word-break:auto-phrase]">
+          {description}
+        </p>
+      </div>
+    )}
+    <div className={layout === 'working' ? 'flex min-h-0 flex-1 flex-col' : `min-w-0 ${minHeight}`}>{children}</div>
+  </div>
 )
-
-// 枠の左に出す説明。どんなときに使うかと、登録までの手順だけを書く
-const METHOD_GUIDE: Record<Method, { when: string; how: string | { Icon: LucideIcon; text: string }[] }> = {
-  receipt: {
-    when: 'レシートがあるとき',
-    how: [
-      { Icon: Camera, text: '撮るか画像を選ぶ' },
-      { Icon: ScanText, text: 'AIが内容を読み取る' },
-      { Icon: Check, text: '確かめて保存する' },
-    ],
-  },
-  manual: {
-    when: 'レシートがないとき',
-    how: '日付・店名・品目を自分で入力して登録します。',
-  },
-  statement: {
-    when: 'カード払いをまとめて',
-    how: [
-      { Icon: Download, text: 'カード会社でCSVを入手' },
-      { Icon: FileUp, text: '読み込んで確かめる' },
-      { Icon: Check, text: 'まとめて保存する' },
-    ],
-  },
-}
-
-// 説明は横に余裕があるPCだけに出す。手動入力を右に開いている間（widest）は、画面がかなり広いときだけ残す
-type GuideWidth = 'wide' | 'widest' | null
-
-const guideGrid = (guide: GuideWidth) =>
-  guide === 'wide'
-    ? 'xl:grid xl:grid-cols-[15rem_minmax(0,1fr)] 2xl:grid-cols-[16rem_minmax(0,1fr)]'
-    : guide === 'widest'
-      ? '2xl:grid 2xl:grid-cols-[16rem_minmax(0,1fr)]'
-      : ''
-
-/** 枠の左端に付く説明。レシートの控えのように、破線を挟んで本体とつなげる */
-const MethodGuide: React.FC<{ method: Method; guide: GuideWidth }> = ({ method, guide }) => {
-  if (!guide) return null
-  const { when, how } = METHOD_GUIDE[method]
-  // 手動入力は枠全体がボタンなので、中に div を置けない
-  const Tag = typeof how === 'string' ? 'span' : 'div'
-  return (
-    <Tag
-      className={`hidden flex-col justify-center border-r border-dashed p-5 text-left text-[0.9375rem] [word-break:auto-phrase] ${METHOD_STYLE[method].guide} ${
-        guide === 'wide' ? 'xl:flex' : '2xl:flex'
-      }`}
-    >
-      <span className="block text-base font-bold text-[var(--rm-text-primary)]">{when}</span>
-      {typeof how === 'string' ? (
-        <span className="mt-1.5 block leading-relaxed text-[var(--rm-text-secondary)]">{how}</span>
-      ) : (
-        <ol className="mt-3.5">
-          {how.map(({ Icon, text }, index) => (
-            <li key={text} className="flex gap-2.5 leading-6 text-[var(--rm-text-secondary)]">
-              <span aria-hidden="true" className={`flex shrink-0 flex-col items-center ${METHOD_STYLE[method].icon}`}>
-                <Icon className="my-0.5 h-5 w-5" />
-                {index < how.length - 1 && <span className="my-1 h-2 border-l border-current opacity-40" />}
-              </span>
-              {text}
-            </li>
-          ))}
-        </ol>
-      )}
-    </Tag>
-  )
-}
-
-const cardClass = (method: Method) => `rm-card overflow-hidden border-t-4 ${METHOD_STYLE[method].accent}`
 
 interface FlowHeaderProps {
   title: string
@@ -185,7 +106,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
   const canOpenBeside = useMediaQuery('(min-width: 1280px)')
   const isManualBeside = canOpenBeside && flow === 'manual'
   const showStart = flow === 'start' || isManualBeside
-  const guide: GuideWidth = !showStart ? null : isManualBeside ? 'widest' : 'wide'
+  const sectionLayout: SectionLayout = isManualBeside ? 'beside' : 'full'
   // PCでは、「手動で入力」の枠の右端から入力欄が出てきて、閉じると枠に戻る
   const manualCardRef = useRef<HTMLElement>(null)
   const manualFormRef = useRef<HTMLDivElement>(null)
@@ -219,7 +140,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
     <div
       ref={manualFormRef}
       data-motion-part="manual-form"
-      className={`${flow === 'manual' ? 'flex' : 'hidden'} rm-card min-h-0 w-full min-w-0 flex-col overflow-hidden border-t-4 ${METHOD_STYLE.manual.accent} ${
+      className={`${flow === 'manual' ? 'flex' : 'hidden'} rm-card min-h-0 w-full min-w-0 flex-col overflow-hidden ${
         isManualBeside ? 'max-w-3xl flex-1 lg:max-h-[calc(100dvh-3rem)]' : 'max-w-3xl'
       }`}
     >
@@ -273,56 +194,58 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
       >
         <section
           data-motion-part="receipt"
-          className={`${cardClass('receipt')} ${isReceiptFlow ? 'flex min-h-0 flex-1 flex-col' : guideGrid(guide)}`}
+          className={`rm-card overflow-hidden ${isReceiptFlow ? 'flex min-h-0 flex-1 flex-col' : ''}`}
         >
-          <MethodGuide method="receipt" guide={guide} />
-          <div className={isReceiptFlow ? 'flex min-h-0 flex-1 flex-col' : 'p-4 sm:p-5'}>
-            {!isReceiptFlow && (
-              <div className="mb-4">
-                <MethodTitle method="receipt" Icon={ReceiptText} title="レシート" />
-              </div>
-            )}
+          <MethodSection
+            title="レシート"
+            description="撮影した画像から店名・日付・品目を読み取ります"
+            layout={isReceiptFlow ? 'working' : sectionLayout}
+          >
             {receipt}
-          </div>
+          </MethodSection>
         </section>
 
         {showStart && (
-          <section ref={manualCardRef} data-motion-part="manual-card" className={cardClass('manual')}>
-            <button
-              type="button"
-              onClick={() => toggleManual(!isManual)}
-              aria-pressed={isManual}
-              aria-label="手動で入力"
-              className={`w-full rounded-[inherit] text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${guideGrid(guide)} ${
-                isManual ? 'bg-[var(--rm-method-manual-subtle)]' : 'hover:bg-[var(--rm-surface-subtle)]'
-              }`}
+          <section ref={manualCardRef} data-motion-part="manual-card" className="rm-card overflow-hidden">
+            <MethodSection
+              title="手動で入力"
+              description="レシートがないときに"
+              layout={sectionLayout}
+              minHeight="xl:min-h-[3.3rem]"
             >
-              <MethodGuide method="manual" guide={guide} />
-              {/* 説明を出しても隠しても枠の高さが変わらないよう、PCでは説明の高さに合わせる */}
-              <span className="flex items-center gap-3 p-4 sm:p-5 xl:min-h-30">
-                <span className="flex-1">
-                  <MethodTitle method="manual" Icon={PencilLine} title="手動で入力" />
-                </span>
-                <ChevronRight aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-muted)]" />
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={() => toggleManual(!isManual)}
+                aria-pressed={isManual}
+                aria-label="手動で入力する"
+                className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-md border font-semibold text-[var(--rm-text-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+                  isManual
+                    ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)]'
+                    : 'border-[var(--rm-border-field)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'
+                }`}
+              >
+                <PencilLine aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-secondary)]" />
+                入力する
+              </button>
+            </MethodSection>
           </section>
         )}
 
         {showStart && (
-          <section data-motion-part="statement" className={`${cardClass('statement')} ${guideGrid(guide)}`}>
-            <MethodGuide method="statement" guide={guide} />
-            <div className="p-4 sm:p-5 xl:min-h-46">
-              <div className="mb-4">
-                <MethodTitle method="statement" Icon={FileSpreadsheet} title="カード明細" />
-              </div>
+          <section data-motion-part="statement" className="rm-card overflow-hidden">
+            <MethodSection
+              title="カード明細"
+              description="カード会社のサイトで入手したCSVから、まとめて登録します"
+              layout={sectionLayout}
+              minHeight="xl:min-h-19"
+            >
               <CsvFilePicker csv={csv} className="w-full" />
               {csv.presets.length > 0 && (
-                <div className="mt-4 border-t border-[var(--rm-border-subtle)] pt-3">
+                <div className="mt-4">
                   <CsvPresetManager csv={csv} />
                 </div>
               )}
-            </div>
+            </MethodSection>
           </section>
         )}
       </div>
@@ -331,7 +254,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
         // スマホは画面全体のスクロールに任せ、下のボタンを画面の下端に固定する
         <div
           ref={csvCardRef}
-          className={`rm-card flex min-h-0 w-full max-w-[75rem] min-w-0 scroll-mt-3 flex-col border-t-4 ${METHOD_STYLE.statement.accent} lg:flex-1 lg:overflow-hidden`}
+          className="rm-card flex min-h-0 w-full max-w-[75rem] min-w-0 scroll-mt-3 flex-col lg:flex-1 lg:overflow-hidden"
         >
           <FlowHeader
             title="カード明細の取り込み"
