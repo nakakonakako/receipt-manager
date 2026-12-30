@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useEffectEvent } from 'react'
 import axios from 'axios'
 import { toast } from 'sonner'
 import { analyzeCsv, saveCsv } from '../api/csvApi'
@@ -12,6 +12,8 @@ import {
 } from '../types'
 import { useAuth } from '@/contexts/AuthContext'
 import { useApiConfig } from '@/hooks/useApiConfig'
+import { useCacheEntry } from '@/hooks/useCacheEntry'
+import { type CacheKey, dataCache } from '@/lib/dataCache'
 import { supabase } from '@/lib/supabase'
 import { DEFAULT_PRESET_ICON, resolvePresetIcon } from '../utils/emoji'
 import {
@@ -27,8 +29,11 @@ import {
   withoutSavedMonths,
 } from '../utils/csvLimits'
 
-/** onSaved: 明細を1か月分以上保存できたとき（途中で失敗した場合も含む） */
-export const useCsvUploader = (onSaved?: () => void) => {
+const CSV_PRESETS: CacheKey<CsvPreset[]> = { id: 'csv-presets' }
+const NO_PRESETS: CsvPreset[] = []
+const setPresets = (updater: (presets: CsvPreset[]) => CsvPreset[]) => dataCache.update(CSV_PRESETS, updater, NO_PRESETS)
+
+export const useCsvUploader = () => {
   const fileInputRef = useRef<HTMLInputElement>(null)
   // 取り込みをやめるたびに増やし、やめたあとに届いた読み込み結果を捨てる
   const importIdRef = useRef(0)
@@ -42,11 +47,13 @@ export const useCsvUploader = (onSaved?: () => void) => {
   const [waitTime, setWaitTime] = useState<number>(0)
   const [progress, setProgress] = useState({ current: 0, total: 0 })
 
-  const [presets, setPresets] = useState<CsvPreset[]>([])
+  const presetsEntry = useCacheEntry(CSV_PRESETS)
+  const presets = presetsEntry?.data ?? NO_PRESETS
   const [selectedPresetId, setSelectedPresetId] = useState<string>('')
   const [matchedPresetId, setMatchedPresetId] = useState<string>('')
   const [currentMapping, setCurrentMapping] = useState<CsvMapping | null>(null)
-  const [isLoadingPresets, setIsLoadingPresets] = useState<boolean>(true)
+  const [hasTriedPresets, setHasTriedPresets] = useState(false)
+  const isLoadingPresets = !presetsEntry && !hasTriedPresets
   const [showPresetSaveModal, setShowPresetSaveModal] = useState<boolean>(false)
   const [newPresetName, setNewPresetName] = useState<string>('')
   const [newPresetIcon, setNewPresetIcon] =
@@ -79,27 +86,23 @@ export const useCsvUploader = (onSaved?: () => void) => {
     )
   }
 
-  useEffect(() => {
-    const fetchPresets = async () => {
-      setIsLoadingPresets(true)
-
-      if (!userId) {
-        setIsLoadingPresets(false)
-        return
-      }
-
+  const loadPresets = useEffectEvent(() => {
+    if (!userId) return Promise.resolve()
+    return dataCache.load(CSV_PRESETS, async () => {
       const { data, error } = await supabase
         .from('csv_presets')
         .select('*')
         .eq('user_id', userId)
         .order('last_used_at', { ascending: false, nullsFirst: false })
         .order('created_at', { ascending: true })
-
-      if (data && !error) setPresets(data)
-
-      setIsLoadingPresets(false)
-    }
-    fetchPresets()
+      if (error) throw error
+      return data as CsvPreset[]
+    })
+  })
+  useEffect(() => {
+    loadPresets()
+      .catch((error: unknown) => console.error('明細の形式の取得に失敗しました:', error))
+      .finally(() => setHasTriedPresets(true))
   }, [userId])
 
   /** CSVを確かめて取り込みを始める。読み込めなければ false */
@@ -223,7 +226,7 @@ export const useCsvUploader = (onSaved?: () => void) => {
     }
 
     if (data && data.length > 0) {
-      setPresets([...presets, data[0]])
+      setPresets((prev) => [...prev, data[0]])
 
       setShowPresetSaveModal(false)
       setNewPresetName('')
@@ -359,8 +362,6 @@ export const useCsvUploader = (onSaved?: () => void) => {
         }
       }
     }
-
-    if (currentIdx > 0) onSaved?.()
 
     if (currentIdx === monthGroups.length) {
       toast.success(`${finalData.length}件の取引を保存しました`)

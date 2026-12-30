@@ -1,3 +1,4 @@
+import { invalidateTransactions } from '@/features/history/api/transactionCache'
 import { apiClient } from '@/lib/apiClient'
 import {
   type CsvMapping,
@@ -31,10 +32,11 @@ export const saveCsv = async (
   transactions: ParsedTransaction[],
   headers: Record<string, string>
 ) => {
-  const response = await apiClient.post(
-    '/save_csv',
-    { transactions },
-    { headers }
-  )
-  return response.data
+  try {
+    const response = await apiClient.post('/save_csv', { transactions }, { headers })
+    return response.data
+  } finally {
+    // 応答が届かなくても、保存は済んでいることがある
+    invalidateTransactions()
+  }
 }

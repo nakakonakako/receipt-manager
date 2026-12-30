@@ -1,18 +1,16 @@
 import { ChevronDown } from 'lucide-react'
-import React, { useState, useEffect, useEffectEvent, useMemo } from 'react'
-import { useApiConfig } from '@/hooks/useApiConfig'
+import React, { useState, useMemo } from 'react'
 import { MonthPicker } from '@/components/MonthPicker'
 import { LoadError } from '@/components/ui/LoadError'
-import {
-  fetchAvailableMonths,
-  fetchTransactions,
-} from '@/features/history/api/historyApi'
+import { useAvailableMonths, useMonthTransactions } from '@/features/history/hooks/useTransactions'
 import type {
   HistoryReceipt,
   HistoryCsvTransaction,
 } from '@/features/history/types'
 
 const STORE_LIMIT = 10
+const NO_RECEIPTS: HistoryReceipt[] = []
+const NO_STATEMENTS: HistoryCsvTransaction[] = []
 
 const ShareBar: React.FC<{ share: number }> = ({ share }) => (
   <div aria-hidden="true" className="mt-2 h-2 w-full rounded-full bg-[var(--rm-surface-muted)]">
@@ -24,73 +22,19 @@ const ShareBar: React.FC<{ share: number }> = ({ share }) => (
 )
 
 export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoToRegister }) => {
-  const { getHeaders } = useApiConfig()
-  const [allMonths, setAllMonths] = useState<string[]>([])
-  const [currentMonth, setCurrentMonth] = useState<string>('')
-  const [receipts, setReceipts] = useState<HistoryReceipt[]>([])
-  const [csvData, setCsvData] = useState<HistoryCsvTransaction[]>([])
-  const [isLoading, setIsLoading] = useState(false)
-  const getHeadersForEffect = useEffectEvent(getHeaders)
-
+  const { months, hasError: hasMonthsError, retry: retryMonths } = useAvailableMonths()
+  const allMonths = useMemo(
+    () => [...new Set([...(months?.receipts ?? []), ...(months?.csv ?? [])])].sort().reverse(),
+    [months]
+  )
+  const [selectedMonth, setSelectedMonth] = useState('')
+  const currentMonth = selectedMonth || (allMonths[0] ?? '')
+  const { data, isReady, hasError: hasDataError, retry: retryData } = useMonthTransactions(currentMonth)
+  const receipts = data?.receipts ?? NO_RECEIPTS
+  const csvData = data?.csv_transactions ?? NO_STATEMENTS
   // 取得できなかったときは「データがない」と区別して、再試行を出す
-  const [hasError, setHasError] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    let active = true
-    const initLoad = async () => {
-      setIsLoading(true)
-      setHasError(false)
-      try {
-        const headers = await getHeadersForEffect()
-        if (!headers) throw new Error('認証情報を取得できませんでした')
-        const monthsData = await fetchAvailableMonths(headers)
-        if (!active) return
-        const mergedMonths = Array.from(new Set([...monthsData.receipts, ...monthsData.csv]))
-          .sort()
-          .reverse()
-        setAllMonths(mergedMonths)
-        // 再試行では選んでいた月のまま読み直す
-        setCurrentMonth((month) => month || (mergedMonths[0] ?? ''))
-        if (mergedMonths.length === 0) setIsLoading(false)
-      } catch (error) {
-        if (!active) return
-        console.error('月の取得に失敗しました', error)
-        setHasError(true)
-        setIsLoading(false)
-      }
-    }
-    void initLoad()
-    return () => {
-      active = false
-    }
-  }, [attempt])
-
-  useEffect(() => {
-    if (!currentMonth) return
-    let active = true
-    const loadTransactions = async () => {
-      setIsLoading(true)
-      setHasError(false)
-      try {
-        const headers = await getHeadersForEffect()
-        if (!headers) throw new Error('認証情報を取得できませんでした')
-        const data = await fetchTransactions(currentMonth, headers)
-        if (!active) return
-        setReceipts(data.receipts || [])
-        setCsvData(data.csv_transactions || [])
-      } catch (error) {
-        if (!active) return
-        console.error('データの取得に失敗しました', error)
-        setHasError(true)
-      }
-      setIsLoading(false)
-    }
-    void loadTransactions()
-    return () => {
-      active = false
-    }
-  }, [currentMonth, attempt])
+  const hasError = hasMonthsError || hasDataError
+  const isLoading = !hasError && (!months || (currentMonth !== '' && !isReady))
 
   const chartData = useMemo(() => {
     const categoryMap: Record<string, number> = {}
@@ -162,7 +106,7 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
           <MonthPicker
             months={allMonths}
             value={currentMonth}
-            onChange={setCurrentMonth}
+            onChange={setSelectedMonth}
           />
         )}
       </div>
@@ -176,7 +120,7 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
           <span className="w-8 h-8 border-4 border-[var(--rm-primary)] border-t-transparent rounded-full animate-spin inline-block"></span>
         </div>
       ) : hasError ? (
-        <LoadError onRetry={() => setAttempt((value) => value + 1)} />
+        <LoadError onRetry={hasMonthsError ? retryMonths : retryData} />
       ) : chartData.length === 0 ? (
         <div className="flex flex-col items-center gap-4 rounded-[var(--rm-radius-panel)] border border-dashed border-[var(--rm-border)] bg-[var(--rm-surface-subtle)] px-4 py-16 text-center text-sm text-[var(--rm-text-secondary)]">
           この月のデータはありません
