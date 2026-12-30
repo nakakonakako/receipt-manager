@@ -23,14 +23,40 @@ interface TabDefinition {
   key: TabKey
   label: string
   shortLabel: string
+  /** PCのサイドバーで、マウスを置いたときに出す1行の説明 */
+  description: string
   Icon: LucideIcon
 }
 
 const TABS: TabDefinition[] = [
-  { key: 'register', label: '登録', shortLabel: '登録', Icon: SquarePlus },
-  { key: 'history', label: '履歴・管理', shortLabel: '履歴', Icon: History },
-  { key: 'chat', label: 'AIチャット', shortLabel: 'チャット', Icon: MessageSquareText },
-  { key: 'dashboard', label: '統計', shortLabel: '統計', Icon: ChartColumn },
+  {
+    key: 'register',
+    label: '登録',
+    shortLabel: '登録',
+    description: 'レシート・手入力・カード明細から支出を登録',
+    Icon: SquarePlus,
+  },
+  {
+    key: 'history',
+    label: '履歴',
+    shortLabel: '履歴',
+    description: '登録した支出の確認・検索・編集・削除',
+    Icon: History,
+  },
+  {
+    key: 'chat',
+    label: 'AIチャット',
+    shortLabel: 'チャット',
+    description: '支出について文章で質問',
+    Icon: MessageSquareText,
+  },
+  {
+    key: 'dashboard',
+    label: '統計',
+    shortLabel: '統計',
+    description: '月ごとの支出をカテゴリ別・店別に表示',
+    Icon: ChartColumn,
+  },
 ]
 
 interface MainLayoutProps {
@@ -47,6 +73,72 @@ const Brand = () => (
     <span className="text-lg font-bold text-[var(--rm-text-primary)]">AI家計簿</span>
   </span>
 )
+
+const HINT_DELAY_MS = 300
+
+/** PCのサイドバーの1項目。マウスを置くかキーボードで選ぶと、右に画面の説明を出す */
+const SidebarNavItem: React.FC<{ tab: TabDefinition; isActive: boolean; onSelect: () => void }> = ({
+  tab: { key, label, description, Icon },
+  isActive,
+  onSelect,
+}) => {
+  const [isHintOpen, setIsHintOpen] = useState(false)
+  const timerRef = useRef<number | undefined>(undefined)
+  const hintId = `nav-hint-${key}`
+
+  // 通り過ぎただけでちらつかないよう、少し待ってから出す
+  const openHint = () => {
+    window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(() => setIsHintOpen(true), HINT_DELAY_MS)
+  }
+  const closeHint = () => {
+    window.clearTimeout(timerRef.current)
+    setIsHintOpen(false)
+  }
+
+  useEffect(() => () => window.clearTimeout(timerRef.current), [])
+
+  return (
+    <div className="relative shrink-0">
+      <button
+        type="button"
+        aria-current={isActive ? 'page' : undefined}
+        aria-describedby={hintId}
+        onClick={() => {
+          closeHint()
+          onSelect()
+        }}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== 'touch') openHint()
+        }}
+        onPointerLeave={closeHint}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(':focus-visible')) openHint()
+        }}
+        onBlur={closeHint}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') closeHint()
+        }}
+        className={`flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+          isActive
+            ? 'text-[var(--rm-primary)]'
+            : 'text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] hover:text-[var(--rm-text-primary)]'
+        }`}
+      >
+        <Icon aria-hidden="true" className="h-5 w-5" />
+        {label}
+      </button>
+      <span
+        id={hintId}
+        role="tooltip"
+        hidden={!isHintOpen}
+        className="pointer-events-none absolute left-full top-1/2 z-50 ml-5 -translate-y-1/2 whitespace-nowrap rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-sm text-[var(--rm-text-primary)] shadow-[var(--rm-shadow-popover)]"
+      >
+        {description}
+      </span>
+    </div>
+  )
+}
 
 /** スマホ用のアカウントメニュー。下部のタブバーは4画面の切り替えだけに使う */
 const AccountMenu: React.FC<MainLayoutProps & { onOpenDeletion: () => void }> = ({
@@ -146,25 +238,14 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, isDemo, onLogout 
             className="absolute inset-x-3 top-0 h-11 rounded-md bg-[var(--rm-primary-subtle)] transition-transform duration-200 ease-out motion-reduce:transition-none"
             style={{ transform: `translateY(${activeIndex * 48}px)` }}
           />
-          {TABS.map(({ key, label, Icon }) => {
-            const isActive = activeTab === key
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-current={isActive ? 'page' : undefined}
-                onClick={() => setActiveTab(key)}
-                className={`relative flex h-11 shrink-0 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
-                  isActive
-                    ? 'text-[var(--rm-primary)]'
-                    : 'text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] hover:text-[var(--rm-text-primary)]'
-                }`}
-              >
-                <Icon aria-hidden="true" className="h-5 w-5" />
-                {label}
-              </button>
-            )
-          })}
+          {TABS.map((tab) => (
+            <SidebarNavItem
+              key={tab.key}
+              tab={tab}
+              isActive={activeTab === tab.key}
+              onSelect={() => setActiveTab(tab.key)}
+            />
+          ))}
         </nav>
         <div className="border-t border-[var(--rm-border-subtle)] px-3 py-3">
           {isDemo ? (
