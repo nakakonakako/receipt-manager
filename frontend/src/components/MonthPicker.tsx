@@ -92,8 +92,11 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({ months, value, onChang
 
   if (summary) {
     return (
-      // 広い画面でも、矢印が合計から離れすぎない幅にとどめる
+      // 広い画面でも、矢印が合計から離れすぎない幅にとどめる。
+      // 矢印と合計の間には何も挟まない（片側だけ詰まって見えるため）
       <div className="relative z-20 mx-auto flex w-full max-w-sm items-center">
+        {/* 右のカレンダーと同じ幅を空け、合計を画面の中心に置く */}
+        <span aria-hidden="true" className="w-10 shrink-0" />
         <button
           type="button"
           onClick={() => onChange(months[index + 1])}
@@ -103,18 +106,7 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({ months, value, onChang
         >
           <ChevronLeft aria-hidden="true" className="h-6 w-6" />
         </button>
-        {/* 右のカレンダーと同じ幅を空け、合計を画面の中心に置く */}
-        <span aria-hidden="true" className="w-10 shrink-0" />
         <div className="flex min-w-0 flex-1 justify-center">{summary}</div>
-        <button
-          type="button"
-          onClick={toggleOpen}
-          aria-expanded={isOpen}
-          aria-label={`表示する月を選択（${formatMonth(value)}）`}
-          className={`${iconButtonClass} ${isOpen ? 'bg-[var(--rm-primary-subtle)] text-[var(--rm-primary)]' : ''}`}
-        >
-          <CalendarDays aria-hidden="true" className="h-5 w-5" />
-        </button>
         <button
           type="button"
           onClick={() => onChange(months[index - 1])}
@@ -123,6 +115,15 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({ months, value, onChang
           className={iconButtonClass}
         >
           <ChevronRight aria-hidden="true" className="h-6 w-6" />
+        </button>
+        <button
+          type="button"
+          onClick={toggleOpen}
+          aria-expanded={isOpen}
+          aria-label={`表示する月を選択（${formatMonth(value)}）`}
+          className={`${iconButtonClass} ${isOpen ? 'bg-[var(--rm-primary-subtle)] text-[var(--rm-primary)]' : ''}`}
+        >
+          <CalendarDays aria-hidden="true" className="h-5 w-5" />
         </button>
         {isOpen && (
           <>
