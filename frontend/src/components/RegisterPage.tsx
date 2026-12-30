@@ -309,7 +309,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
             ? 'hidden'
             : isReceiptFlow
               ? 'flex min-h-0 w-full max-w-[75rem] flex-col lg:flex-1'
-              : `w-full max-w-md shrink-0 space-y-4 ${
+              : `w-full max-w-md shrink-0 space-y-5 lg:space-y-6 ${
                   isManualBeside ? 'xl:w-[24.5rem]' : 'xl:w-[39.5rem] xl:max-w-none'
                 } 2xl:w-[43.5rem] 2xl:max-w-none`
         }
