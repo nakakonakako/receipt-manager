@@ -31,8 +31,8 @@ interface MethodSectionProps {
   motionPart: string
   title: string
   description: string
-  /** PCで枠にマウスを置いたときと、中のボタンをキーボードで選んだときに入れ替わる説明 */
-  hoverDescription?: string
+  /** PCで枠にマウスを置いたときに、説明の下に出す1行 */
+  hoverHint?: string
   layout: SectionLayout
   /** 左の名前と説明を隠しても枠の高さが変わらないよう、操作の側に取っておく高さ */
   minHeight?: string
@@ -49,7 +49,7 @@ const MethodSection: React.FC<MethodSectionProps> = ({
   motionPart,
   title,
   description,
-  hoverDescription,
+  hoverHint,
   layout,
   minHeight = '',
   drop,
@@ -91,28 +91,18 @@ const MethodSection: React.FC<MethodSectionProps> = ({
         {!isWorking && (
           <div className={`mb-3.5 xl:mb-0 ${layout === 'beside' ? 'xl:hidden 2xl:block' : ''}`}>
             <h2 className="text-lg font-bold text-[var(--rm-text-primary)]">{title}</h2>
-            {/* 2つの説明を同じ場所に置き、入れ替わっても高さが変わらないようにする。
-                レシートの紙送りのように、前の文が上へ抜けるのと同時に次の文が下から入る。速さは枠線の色とそろえ、
-                途中で色が切り替わって見えないよう文字色は変えない */}
-            <div className="mt-0.5 grid overflow-hidden text-sm leading-relaxed [word-break:auto-phrase]">
+            <p className="mt-0.5 text-sm leading-relaxed text-[var(--rm-text-secondary)] [word-break:auto-phrase]">
+              {description}
+            </p>
+            {/* 読んでいる文は動かさず、下の空きに足すだけにする。場所は最初から取っておき、枠の高さを変えない */}
+            {hoverHint && (
               <p
-                className={`col-start-1 row-start-1 text-[var(--rm-text-secondary)] ${
-                  hoverDescription
-                    ? 'transition-transform duration-200 lg:group-hover:-translate-y-full lg:group-has-focus-visible:-translate-y-full lg:group-data-held:-translate-y-full'
-                    : ''
-                }`}
+                aria-hidden="true"
+                className="mt-1.5 hidden text-sm leading-relaxed text-[var(--rm-text-secondary)] opacity-0 transition-opacity duration-200 group-hover:opacity-100 xl:block"
               >
-                {description}
+                {hoverHint}
               </p>
-              {hoverDescription && (
-                <p
-                  aria-hidden="true"
-                  className="col-start-1 row-start-1 hidden translate-y-full text-[var(--rm-text-secondary)] transition-transform duration-200 group-hover:translate-y-0 group-has-focus-visible:translate-y-0 group-data-held:translate-y-0 lg:block"
-                >
-                  {hoverDescription}
-                </p>
-              )}
-            </div>
+            )}
           </div>
         )}
         <div className={isWorking ? 'flex min-h-0 flex-1 flex-col' : `min-w-0 ${minHeight}`}>{children}</div>
@@ -318,7 +308,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
           motionPart="receipt"
           title="レシート"
           description="撮影した画像から店名・日付・品目を読み取ります"
-          hoverDescription={isDemo ? undefined : '画像をここにドロップしても読み取れます'}
+          hoverHint={isDemo ? undefined : '画像のドロップもできます'}
           layout={isReceiptFlow ? 'working' : sectionLayout}
           drop={isDemo || isReceiptFlow ? undefined : { label: 'ここに放すと読み取ります', onFiles: dropReceipts }}
         >
@@ -331,7 +321,6 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
             motionPart="manual-card"
             title="手動で入力"
             description="レシートがないときに"
-            hoverDescription="店名や品目を自分で入力します"
             layout={sectionLayout}
             minHeight="xl:min-h-[3.3rem]"
           >
@@ -357,10 +346,10 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
             motionPart="statement"
             title="カード明細"
             description="カード会社のサイトで入手したCSVから、まとめて登録します"
-            hoverDescription={isDemo ? undefined : 'CSVをここにドロップしても読み込めます'}
+            hoverHint={isDemo ? undefined : 'CSVのドロップもできます'}
             drop={isDemo ? undefined : { label: 'ここに放すと読み込みます', onFiles: dropStatement }}
             layout={sectionLayout}
-            minHeight="xl:min-h-19"
+            minHeight="xl:min-h-[6.5rem]"
           >
             <CsvFilePicker csv={csv} className="w-full" />
             {csv.presets.length > 0 && (
