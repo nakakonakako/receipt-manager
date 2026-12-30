@@ -1,10 +1,23 @@
 import React, { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/Button'
+import { useAuth } from '@/contexts/AuthContext'
 import { toast } from 'sonner'
 
 export const Auth: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false)
+  const { startDemo } = useAuth()
+
+  const handleStartDemo = async () => {
+    setIsLoading(true)
+    try {
+      await startDemo()
+    } catch (error) {
+      console.error('Failed to start the demo:', error)
+      toast.error('デモを開けませんでした。もう一度お試しください。')
+      setIsLoading(false)
+    }
+  }
 
   const handleGoogleLogin = async () => {
     setIsLoading(true)
@@ -40,6 +53,14 @@ export const Auth: React.FC = () => {
           className="w-full bg-[var(--rm-primary)] hover:bg-[var(--rm-primary-hover)] text-white"
         >
           {isLoading ? '処理中...' : 'Googleでログイン'}
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() => void handleStartDemo()}
+          disabled={isLoading}
+          className="mt-3 w-full"
+        >
+          ログインせずに試す
         </Button>
         <a
           href="/privacy"

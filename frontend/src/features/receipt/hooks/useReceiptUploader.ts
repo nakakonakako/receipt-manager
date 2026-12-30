@@ -436,49 +436,37 @@ export const useReceiptUploader = (onSaved?: () => void) => {
     }
   }
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (
-      !requestContext ||
-      !receiptUploaderStateCache.isCurrent(requestContext)
-    ) {
-      e.target.value = ''
+  /** 選んだ画像を確かめて読み取りを始める */
+  const addSelectedFiles = async (newFiles: File[]) => {
+    if (!requestContext) return
+    const current = getOwnedSnapshot(requestContext)
+    if (!current) return
+    if (!(await rejectInvalidReceiptFiles(newFiles, current.isCombineMode))) {
       return
     }
-    if (e.target.files && e.target.files.length > 0) {
-      const newFiles = Array.from(e.target.files)
-      const current = getOwnedSnapshot(requestContext)
-      if (!current) {
-        e.target.value = ''
-        return
-      }
 
-      void (async () => {
-        if (
-          !(await rejectInvalidReceiptFiles(newFiles, current.isCombineMode))
-        ) {
-          return
-        }
+    const newTasks = current.isCombineMode
+      ? [
+          {
+            id: crypto.randomUUID(),
+            files: newFiles,
+            previewUrls: newFiles.map((file) => URL.createObjectURL(file)),
+            status: 'idle' as const,
+            results: [],
+          },
+        ]
+      : createSingleFileTasks(newFiles)
+    appendTasks(newTasks, requestContext)
+    enqueueTasks(
+      newTasks.map((task) => task.id),
+      requestContext
+    )
+  }
 
-        const newTasks = current.isCombineMode
-          ? [
-              {
-                id: crypto.randomUUID(),
-                files: newFiles,
-                previewUrls: newFiles.map((file) => URL.createObjectURL(file)),
-                status: 'idle' as const,
-                results: [],
-              },
-            ]
-          : createSingleFileTasks(newFiles)
-        appendTasks(newTasks, requestContext)
-        enqueueTasks(
-          newTasks.map((task) => task.id),
-          requestContext
-        )
-      })()
-
-      e.target.value = ''
-    }
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newFiles = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (newFiles.length > 0) void addSelectedFiles(newFiles)
   }
 
   /** Retries failed tasks and queues any idle task that is not a draft. */
@@ -651,6 +639,7 @@ export const useReceiptUploader = (onSaved?: () => void) => {
     isCombineMode,
     setIsCombineMode,
     cameraDraftTaskId,
+    addSelectedFiles,
     handleFileChange,
     handleRetryPending,
     handleStartEdit,

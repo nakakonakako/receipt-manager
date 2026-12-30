@@ -12,6 +12,7 @@ import { supabase } from '@/lib/supabase'
 import { searchReceipts } from '../api/searchApi'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { EXAMPLE_QUESTIONS } from '../constants/exampleQuestions'
 import { type Message } from '../types'
 
 const DATA_TYPE_OPTIONS = [
@@ -19,8 +20,6 @@ const DATA_TYPE_OPTIONS = [
   { value: 'receipt', label: 'レシートのみ' },
   { value: 'log', label: 'カード明細のみ' },
 ]
-
-const EXAMPLE_QUESTIONS = ['今月の食費はいくら？', '先月いちばん使った店は？', '最近買った日用品は？']
 
 const PERIOD_OPTIONS = [
   { value: '3months', label: '過去3ヶ月' },
@@ -32,7 +31,7 @@ export const ChatInterface: React.FC = () => {
   // PCでは絞り込みと過去の質問を左に出し、会話を広く使う
   const isWide = useMediaQuery('(min-width: 1024px)')
   const { getHeaders } = useApiConfig()
-  const { session } = useAuth()
+  const { session, isDemo } = useAuth()
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const suggestionsRef = useRef<HTMLDivElement>(null)
@@ -149,6 +148,22 @@ export const ChatInterface: React.FC = () => {
 
   const filteredSuggestions = historyQueries.filter(
     (q) => q.toLowerCase().includes(query.toLowerCase()) && q !== query
+  )
+
+  const exampleQuestions = (
+    <ul className="flex flex-wrap justify-center gap-2">
+      {EXAMPLE_QUESTIONS.map((example) => (
+        <li key={example}>
+          <button
+            type="button"
+            onClick={() => setQuery(example)}
+            className="min-h-11 rounded-full border border-[var(--rm-border)] bg-[var(--rm-surface)] px-4 text-sm text-[var(--rm-text-primary)] transition-colors hover:border-[var(--rm-primary)] hover:text-[var(--rm-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:min-h-9"
+          >
+            {example}
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 
   return (
@@ -270,19 +285,7 @@ export const ChatInterface: React.FC = () => {
           <div className="flex h-full flex-col items-center justify-center gap-3 text-[var(--rm-text-secondary)]">
             <Search aria-hidden="true" className="h-7 w-7 text-[var(--rm-text-muted)]" />
             <p className="text-center text-sm">レシートとカード明細について質問できます</p>
-            <ul className="flex flex-wrap justify-center gap-2">
-              {EXAMPLE_QUESTIONS.map((example) => (
-                <li key={example}>
-                  <button
-                    type="button"
-                    onClick={() => setQuery(example)}
-                    className="min-h-11 rounded-full border border-[var(--rm-border)] bg-[var(--rm-surface)] px-4 text-sm text-[var(--rm-text-primary)] transition-colors hover:border-[var(--rm-primary)] hover:text-[var(--rm-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:min-h-9"
-                  >
-                    {example}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {exampleQuestions}
           </div>
         ) : (
           messages.map((msg, index) => (
@@ -377,6 +380,13 @@ export const ChatInterface: React.FC = () => {
           </div>
         )}
 
+        {/* デモが答えられるのは例の質問だけなので、会話が始まっても例を選べるようにする */}
+        {isDemo && (
+          <div className="mb-2 space-y-2">
+            <p className="text-center text-sm text-[var(--rm-text-secondary)]">デモでは例の質問にだけ答えます</p>
+            {messages.length > 0 && exampleQuestions}
+          </div>
+        )}
         <div className="flex gap-2 items-center">
           <div className="flex-1 relative">
             <Input

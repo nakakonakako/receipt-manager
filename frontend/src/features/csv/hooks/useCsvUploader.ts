@@ -10,6 +10,7 @@ import {
   type CsvPreset,
   type CsvMapping,
 } from '../types'
+import { useAuth } from '@/contexts/AuthContext'
 import { useApiConfig } from '@/hooks/useApiConfig'
 import { supabase } from '@/lib/supabase'
 import { DEFAULT_PRESET_ICON, resolvePresetIcon } from '../utils/emoji'
@@ -57,6 +58,8 @@ export const useCsvUploader = (onSaved?: () => void) => {
   } | null>(null)
 
   const { getHeaders } = useApiConfig()
+  const { session } = useAuth()
+  const userId = session?.user.id
 
   const touchPresetLastUsed = async (presetId: string) => {
     const now = new Date().toISOString()
@@ -80,10 +83,7 @@ export const useCsvUploader = (onSaved?: () => void) => {
     const fetchPresets = async () => {
       setIsLoadingPresets(true)
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-      if (!user) {
+      if (!userId) {
         setIsLoadingPresets(false)
         return
       }
@@ -91,7 +91,7 @@ export const useCsvUploader = (onSaved?: () => void) => {
       const { data, error } = await supabase
         .from('csv_presets')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .order('last_used_at', { ascending: false, nullsFirst: false })
         .order('created_at', { ascending: true })
 
@@ -100,32 +100,35 @@ export const useCsvUploader = (onSaved?: () => void) => {
       setIsLoadingPresets(false)
     }
     fetchPresets()
-  }, [])
+  }, [userId])
+
+  /** CSVを確かめて取り込みを始める。読み込めなければ false */
+  const loadFile = async (selectedFile: File): Promise<boolean> => {
+    if (selectedFile.size > MAX_CSV_FILE_BYTES) {
+      toast.error(CSV_SIZE_LIMIT_MESSAGE)
+      return false
+    }
+    handleReset()
+
+    const buffer = await selectedFile.arrayBuffer()
+    const text = decodeCsvBytes(buffer)
+    if (countLogicalCsvRecords(text) > MAX_CSV_LOGICAL_ROWS) {
+      toast.error(CSV_ROW_LIMIT_MESSAGE)
+      return false
+    }
+
+    // 見出し行が同じ明細の形式があれば、それを最初から選んでおく
+    const matched = findMatchingPreset(presets, text)
+    setMatchedPresetId(matched?.id ?? '')
+    setSelectedPresetId(matched?.id ?? '')
+    setCsvText(text)
+    return true
+  }
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const selectedFile = e.target.files[0]
-      if (selectedFile.size > MAX_CSV_FILE_BYTES) {
-        toast.error(CSV_SIZE_LIMIT_MESSAGE)
-        e.target.value = ''
-        return
-      }
-      handleReset()
-
-      const buffer = await selectedFile.arrayBuffer()
-      const text = decodeCsvBytes(buffer)
-      if (countLogicalCsvRecords(text) > MAX_CSV_LOGICAL_ROWS) {
-        toast.error(CSV_ROW_LIMIT_MESSAGE)
-        e.target.value = ''
-        return
-      }
-
-      // 見出し行が同じ明細の形式があれば、それを最初から選んでおく
-      const matched = findMatchingPreset(presets, text)
-      setMatchedPresetId(matched?.id ?? '')
-      setSelectedPresetId(matched?.id ?? '')
-      setCsvText(text)
-    }
+    const input = e.target
+    const selectedFile = input.files?.[0]
+    if (selectedFile && !(await loadFile(selectedFile))) input.value = ''
   }
 
   const handleAnalyze = async () => {
@@ -193,17 +196,14 @@ export const useCsvUploader = (onSaved?: () => void) => {
       return
     }
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    if (!user) {
+    if (!userId) {
       toast.error('ログインの有効期限が切れました。再度ログインしてください。')
       return
     }
 
     const now = new Date().toISOString()
     const newPreset = {
-      user_id: user.id,
+      user_id: userId,
       name: newPresetName,
       mapping: currentMapping.has_header
         ? { ...currentMapping, source_header: csvHeaderSignature(csvText) }
@@ -377,6 +377,7 @@ export const useCsvUploader = (onSaved?: () => void) => {
 
   return {
     fileInputRef,
+    loadFile,
     isLoadingPresets,
     csvText,
     isAnalyzing,
