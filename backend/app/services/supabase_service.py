@@ -3,6 +3,7 @@ import csv
 import datetime
 import io
 import os
+from collections import defaultdict
 
 from supabase_auth.errors import AuthApiError, AuthInvalidJwtError
 from app.schemas.csv import ParsedCsvTransaction
@@ -26,7 +27,8 @@ SEARCH_DATA_MAX_ROWS = 2_000
 SEARCH_DATA_MAX_CHARACTERS = 30_000
 SEARCH_PAGE_SIZE = 100
 SEARCH_ITEM_PAGE_SIZE = 200
-SEARCH_DATA_HEADER = "purchase_date,store_name,item_name,price"
+SEARCH_DATA_HEADER = "purchase_date,store_name,item_name,price,payment"
+MONTHLY_TOTALS_HEADER = "month,total_spending"
 
 
 class SearchDataLimitError(ValueError):
@@ -204,6 +206,10 @@ class SupabaseService:
         output_row_count = 0
 
         start_date = self._get_period_start_date(period)
+        # 月ごとの合計。カード明細とキャッシュレスのレシートは同じ買い物を含む
+        other_totals: dict[str, int] = defaultdict(int)
+        card_receipt_totals: dict[str, int] = defaultdict(int)
+        statement_totals: dict[str, int] = defaultdict(int)
 
         def append_row(row: list[object]) -> None:
             nonlocal output_characters, output_row_count
@@ -224,7 +230,7 @@ class SupabaseService:
             while True:
                 receipts_query = (
                     self.client.table("receipts")
-                    .select("id,date,store_name,total_amount")
+                    .select("id,date,store_name,total_amount,payment_method")
                     .order("date")
                     .order("id")
                     .range(receipt_offset, receipt_offset + SEARCH_PAGE_SIZE - 1)
@@ -269,6 +275,11 @@ class SupabaseService:
                     date = receipt.get("date")
                     store = receipt.get("store_name")
                     items = items_by_receipt[receipt["id"]]
+                    is_card = receipt.get("payment_method") == "cashless"
+                    # 文字数の上限を使いすぎないよう、カードのレシートだけに目印を付ける
+                    mark = ["card"] if is_card else []
+                    totals = card_receipt_totals if is_card else other_totals
+                    totals[(date or "")[:7]] += receipt.get("total_amount") or 0
                     if items:
                         for item in items:
                             append_row(
@@ -277,6 +288,7 @@ class SupabaseService:
                                     store,
                                     item.get("item_name", ""),
                                     item.get("price", ""),
+                                    *mark,
                                 ]
                             )
                         # 外税や値引きは品目にないので、渡さないと合計が実際の支払いとずれる
@@ -284,9 +296,13 @@ class SupabaseService:
                             item.get("price") or 0 for item in items
                         )
                         if adjustment != 0:
-                            append_row([date, store, "消費税・調整額", adjustment])
+                            append_row(
+                                [date, store, "消費税・調整額", adjustment, *mark]
+                            )
                     else:
-                        append_row([date, store, "合計", receipt.get("total_amount")])
+                        append_row(
+                            [date, store, "合計", receipt.get("total_amount"), *mark]
+                        )
 
                 if len(receipt_rows) < SEARCH_PAGE_SIZE:
                     break
@@ -306,6 +322,8 @@ class SupabaseService:
                     csv_query = csv_query.gte("date", start_date)
                 csv_rows = csv_query.execute().data or []
                 for row in csv_rows:
+                    month = (row.get("date") or "")[:7]
+                    statement_totals[month] += row.get("price") or 0
                     append_row(
                         [
                             row.get("date"),
@@ -317,6 +335,16 @@ class SupabaseService:
                 if len(csv_rows) < SEARCH_PAGE_SIZE:
                     break
                 csv_offset += SEARCH_PAGE_SIZE
+
+        # 二重に数えない計算はGeminiに任せず、統計画面と同じ決まりで済ませて渡す
+        if data_type == "all" and output_row_count:
+            months = {*other_totals, *card_receipt_totals, *statement_totals}
+            output_rows += ["", MONTHLY_TOTALS_HEADER]
+            for month in sorted(months):
+                card = max(card_receipt_totals[month], statement_totals[month])
+                output_rows.append(f"{month},{other_totals[month] + card}")
+            if len("\n".join(output_rows)) > SEARCH_DATA_MAX_CHARACTERS:
+                raise SearchDataLimitError
 
         return "\n".join(output_rows)
 

@@ -16,6 +16,7 @@ from PIL import Image
 from io import BytesIO
 
 from app import main
+from app.services.supabase_service import SEARCH_DATA_HEADER
 from app.services.ai_quota_config import (
     CONFIG_KEYS,
     AiQuotaConfigError,
@@ -635,7 +636,7 @@ class AiQuotaRuntimeTests(unittest.TestCase):
         self.assertEqual(self.quota.claim_calls, [])
 
         service = self.allow_user(Mock())
-        service.get_all_data.return_value = "purchase_date,store_name,item_name,price"
+        service.get_all_data.return_value = SEARCH_DATA_HEADER
         with patch.object(main.gemini_service, "answer_question") as answer_question:
             empty = self.client.post("/search", json={"query": "ある？"})
         self.assertEqual(empty.status_code, 200)
