@@ -6,7 +6,7 @@ interface MonthPickerProps {
   months: string[]
   value: string
   onChange: (month: string) => void
-  /** 渡すと真ん中に表示し、年・月はカレンダーのボタンから選ぶ（スマホの履歴） */
+  /** 渡すと真ん中に表示し、年・月はカレンダーのボタンから選ぶ（履歴） */
   summary?: React.ReactNode
 }
 
@@ -17,7 +17,7 @@ const stepButtonClass =
   'inline-flex shrink-0 items-center justify-center min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-text-secondary)] shadow-sm transition-colors hover:bg-[var(--rm-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]'
 
 const iconButtonClass =
-  'inline-flex h-11 w-10 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] transition-colors hover:bg-[var(--rm-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)]'
+  'inline-flex h-11 min-w-9 shrink-0 items-center justify-center rounded-md text-[var(--rm-text-secondary)] transition-colors hover:bg-[var(--rm-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)]'
 
 /** 前後の月への移動と、年・月を選ぶポップオーバー。履歴と統計で共通に使う */
 export const MonthPicker: React.FC<MonthPickerProps> = ({ months, value, onChange, summary }) => {
@@ -41,7 +41,7 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({ months, value, onChang
     setIsOpen(!isOpen)
   }
   const monthPanel = (
-    <div className={`rm-pop absolute top-full z-40 mt-2 w-64 ${summary ? 'right-0' : 'left-1/2 -translate-x-1/2'} rounded-[var(--rm-radius-panel)] border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3 shadow-[var(--rm-shadow-popover)]`}>
+    <div className="rm-pop absolute left-1/2 top-full z-40 mt-2 w-64 -translate-x-1/2 rounded-[var(--rm-radius-panel)] border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3 shadow-[var(--rm-shadow-popover)]">
       <div className="mb-2 flex items-center justify-between">
         <button
           type="button"
@@ -92,34 +92,38 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({ months, value, onChang
 
   if (summary) {
     return (
-      <div className="relative z-20 flex items-center">
+      // 矢印は枠の両端に寄せる
+      <div className="relative z-20 -mx-2 flex items-center">
         <button
           type="button"
           onClick={() => onChange(months[index + 1])}
           disabled={index < 0 || index >= months.length - 1}
           aria-label="前の月"
-          className={iconButtonClass}
+          className={`${iconButtonClass} w-10`}
         >
           <ChevronLeft aria-hidden="true" className="h-6 w-6" />
         </button>
-        {/* 右のカレンダーと同じ幅を空け、合計を画面の中心に置く */}
-        <span aria-hidden="true" className="w-10 shrink-0" />
-        <div className="flex min-w-0 flex-1 justify-center">{summary}</div>
-        <button
-          type="button"
-          onClick={toggleOpen}
-          aria-expanded={isOpen}
-          aria-label={`表示する月を選択（${formatMonth(value)}）`}
-          className={`${iconButtonClass} ${isOpen ? 'bg-[var(--rm-primary-subtle)] text-[var(--rm-primary)]' : ''}`}
-        >
-          <CalendarDays aria-hidden="true" className="h-5 w-5" />
-        </button>
+        <div className="flex min-w-0 flex-1 justify-center">
+          {/* 合計を中央に保つため、カレンダーは幅に数えず右に付け、下の行の金額と高さをそろえる */}
+          <div className="relative">
+            {summary}
+            <button
+              type="button"
+              onClick={toggleOpen}
+              aria-expanded={isOpen}
+              aria-label={`表示する月を選択（${formatMonth(value)}）`}
+              className={`${iconButtonClass} absolute -bottom-1.5 left-full ${isOpen ? 'bg-[var(--rm-primary-subtle)] text-[var(--rm-primary)]' : ''}`}
+            >
+              <CalendarDays aria-hidden="true" className="h-6 w-6" />
+            </button>
+          </div>
+        </div>
         <button
           type="button"
           onClick={() => onChange(months[index - 1])}
           disabled={index <= 0}
           aria-label="次の月"
-          className={iconButtonClass}
+          className={`${iconButtonClass} w-10`}
         >
           <ChevronRight aria-hidden="true" className="h-6 w-6" />
         </button>

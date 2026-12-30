@@ -23,7 +23,7 @@ interface TabDefinition {
   key: TabKey
   label: string
   shortLabel: string
-  /** PCのサイドバーで、マウスを置いたときに名前の右に出す短い説明 */
+  /** PCのサイドバーで、選択中の項目とマウスを置いた項目の名前の右に出す短い説明 */
   description: string
   Icon: LucideIcon
 }
@@ -193,7 +193,9 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, isDemo, onLogout 
                 <span
                   id={`nav-description-${key}`}
                   aria-hidden="true"
-                  className="ml-auto whitespace-nowrap text-xs font-normal text-[var(--rm-text-secondary)] opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+                  className={`ml-auto whitespace-nowrap text-xs font-normal text-[var(--rm-text-secondary)] transition-opacity duration-200 ${
+                    isActive ? '' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+                  }`}
                 >
                   {description}
                 </span>
