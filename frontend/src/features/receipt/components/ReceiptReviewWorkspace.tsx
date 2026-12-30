@@ -1,8 +1,12 @@
-import { Check, Image, Pencil, X } from 'lucide-react'
+import { Check, ChevronLeft, Image, Pencil } from 'lucide-react'
 import React, { useState } from 'react'
 import { type Receipt, type ReceiptReviewWorkspaceProps } from '../types'
 import { ReceiptEditor } from './ReceiptEditor'
 import { ReceiptViewer } from './ReceiptViewer'
+import { Button } from '@/components/ui/Button'
+
+// 戻るボタンを続けて2回押しても、同じ位置の「保存する」まで押さないようにする時間
+const RETURN_GUARD_MS = 400
 
 export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
   task,
@@ -16,6 +20,12 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
 }) => {
   const isInline = variant === 'inline'
   const [activeTab, setActiveTab] = useState<'edit' | 'image'>(initialTab)
+  const [isJustReturned, setIsJustReturned] = useState(false)
+  const returnToEdit = () => {
+    setActiveTab('edit')
+    setIsJustReturned(true)
+    window.setTimeout(() => setIsJustReturned(false), RETURN_GUARD_MS)
+  }
 
   const currentReceipt = task.results[resultIndex]
   const totalInTask = task.results.length
@@ -67,23 +77,14 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
               </span>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-4 sm:gap-6">
-            {/* 1枚の画像に複数のレシートが写っていたときだけ、何件目かを出す */}
-            {totalInTask > 1 && (
-              <span className="whitespace-nowrap text-sm text-[var(--rm-text-secondary)]">
-                <span className="rm-amount font-bold text-[var(--rm-primary)]">{resultIndex + 1}件目</span>
-                {' / '}全{totalInTask}件
-              </span>
-            )}
-            <button
-              onClick={handleCancel}
-              aria-label="このレシートを登録しない"
-              title="登録しない"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--rm-surface-muted)] text-[var(--rm-text-secondary)] transition-colors hover:bg-[var(--rm-danger-subtle)] hover:text-[var(--rm-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
-            >
-              <X aria-hidden="true" className="h-6 w-6" />
-            </button>
-          </div>
+          {/* 1枚の画像に複数のレシートが写っていたときだけ、何件目かを出す。
+              破棄は下の「登録しない」だけにする（×は画像を閉じるボタンと間違えて押しやすい） */}
+          {totalInTask > 1 && (
+            <span className="shrink-0 whitespace-nowrap text-sm text-[var(--rm-text-secondary)]">
+              <span className="rm-amount font-bold text-[var(--rm-primary)]">{resultIndex + 1}件目</span>
+              {' / '}全{totalInTask}件
+            </span>
+          )}
         </div>
 
         <div
@@ -121,11 +122,21 @@ export const ReceiptReviewWorkspace: React.FC<ReceiptReviewWorkspaceProps> = ({
           <div
             className={`${activeTab === 'image' ? 'flex' : 'hidden'} ${isInline ? 'p-4' : 'lg:flex lg:w-1/2'} w-full h-full flex-col`}
           >
-            <ReceiptViewer urls={task.previewUrls} />
+            <div className="min-h-0 flex-1">
+              <ReceiptViewer urls={task.previewUrls} />
+            </div>
+            {!isInline && (
+              <div className="flex shrink-0 justify-end border-t border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] px-4 py-3 sm:px-6 lg:hidden">
+                <Button variant="secondary" onClick={returnToEdit}>
+                  <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+                  内容の確認に戻る
+                </Button>
+              </div>
+            )}
           </div>
 
           <div
-            className={`${activeTab === 'edit' ? 'flex' : 'hidden'} ${isInline ? '' : 'lg:flex lg:w-1/2 lg:p-0'} w-full h-full flex-col overflow-y-auto custom-scrollbar px-4 pt-4 sm:px-6 sm:pt-6`}
+            className={`${activeTab === 'edit' ? 'flex' : 'hidden'} ${isJustReturned ? 'pointer-events-none select-none' : ''} ${isInline ? '' : 'lg:flex lg:w-1/2 lg:p-0'} w-full h-full flex-col overflow-y-auto custom-scrollbar px-4 pt-4 sm:px-6 sm:pt-6`}
           >
             <ReceiptEditor
               key={`${task.id}-${resultIndex}`}

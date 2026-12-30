@@ -12,6 +12,8 @@ export interface Receipt {
   items: ReceiptItem[]
   total_amount: number
   payment_method: string
+  /** 品目の金額に上乗せされた消費税（外税）。読み取り直後だけあり、保存はしない */
+  tax_amount?: number
 }
 
 // 編集用のアイテム型 価格は空文字も許容

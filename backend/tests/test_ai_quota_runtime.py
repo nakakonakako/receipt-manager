@@ -176,6 +176,31 @@ def _attach_executed(pool: _FakePool) -> None:
     pool.connection = connection
 
 
+def _extracted_receipt():
+    return {
+        "receipts": [
+            {
+                "purchase_date": "2026-10-01",
+                "store_name": "店",
+                "lines": [
+                    {
+                        "line_type": "product",
+                        "item_name": "private",
+                        "quantity": 1,
+                        "amount": 100,
+                        "main_category": "食費",
+                        "sub_category": "野菜",
+                        "search_tags": [],
+                    }
+                ],
+                "added_tax_amount": 0,
+                "total_amount": 100,
+                "payment_method": "cash",
+            }
+        ]
+    }
+
+
 class AiQuotaRuntimeTests(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(main.app)
@@ -405,14 +430,29 @@ class AiQuotaRuntimeTests(unittest.TestCase):
         self.assertEqual(events, ["usage", "text"])
         self.assertEqual(raised.exception.usage, TokenUsage(True, 9, 4, 2))
 
+    def test_unexpected_receipt_shape_keeps_usage_and_hides_details(self):
+        self.allow_user(Mock())
+        with patch.object(
+            main.gemini_service,
+            "analyze_receipt",
+            return_value=ModelResult(
+                {"receipts": [{"items": []}]}, TokenUsage(True, 8, 5, 1)
+            ),
+        ):
+            response = self.client.post(
+                "/analyze",
+                files=[("files", ("receipt.jpg", _jpeg_bytes(), "image/jpeg"))],
+            )
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.json(), {"detail": main.SAFE_INTERNAL_ERROR_DETAIL})
+        self.assertEqual(self.quota.finish_calls[-1][2:], (True, 8, 5, 1))
+
     def test_category_lookup_success_overrides_gemini_category(self):
         service = self.allow_user(Mock())
         service.get_learned_categories.return_value = {
             "private": {"main_category": "日用品", "sub_category": "生活用品"}
         }
-        receipt = {
-            "receipts": [{"items": [{"item_name": "private", "main_category": "食費"}]}]
-        }
+        receipt = _extracted_receipt()
         with patch.object(
             main.gemini_service,
             "analyze_receipt",
@@ -431,9 +471,7 @@ class AiQuotaRuntimeTests(unittest.TestCase):
     def test_category_lookup_failure_preserves_receipt_and_usage(self):
         service = self.allow_user(Mock())
         service.get_learned_categories.side_effect = RuntimeError(SECRET_PASSWORD)
-        receipt = {
-            "receipts": [{"items": [{"item_name": "private", "main_category": "食費"}]}]
-        }
+        receipt = _extracted_receipt()
         with patch.object(
             main.gemini_service,
             "analyze_receipt",
@@ -445,7 +483,10 @@ class AiQuotaRuntimeTests(unittest.TestCase):
                     files=[("files", ("receipt.jpg", _jpeg_bytes(), "image/jpeg"))],
                 )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), receipt)
+        item = response.json()["receipts"][0]["items"][0]
+        self.assertEqual(
+            (item["item_name"], item["main_category"]), ("private", "食費")
+        )
         self.assertEqual(self.quota.finish_calls[-1][1:], (True, True, 8, 5, 1))
         self.assertNotIn(SECRET_PASSWORD, str(logs.output))
         self.assertNotIn("private", str(logs.output))

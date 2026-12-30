@@ -12,6 +12,7 @@ from app.schemas.csv import (
     CsvSaveRequest,
 )
 from app.schemas.receipt import ReceiptData, SearchQuery
+from app.schemas.receipt_extraction import ReceiptExtraction
 from app.services.ai_quota_config import (
     AiQuotaConfigError,
     load_ai_quota_config,
@@ -28,6 +29,7 @@ from app.services.ai_usage import (
 from app.services.csv_service import CsvRowLimitError, CsvService
 from app.services.gemini_service import GeminiService
 from google.genai import errors as genai_errors
+from app.services import receipt_rules
 from app.services.receipt_image_service import (
     ReceiptImageService,
     ReceiptImageValidationError,
@@ -138,7 +140,11 @@ async def _run_model(func: Callable[..., Any], *args: Any) -> tuple[Any, TokenUs
 
 
 async def _run_ocr(images: list[tuple[bytes, str]]) -> tuple[Any, TokenUsage]:
-    return await _run_model(gemini_service.analyze_receipt, images)
+    value, usage = await _run_model(gemini_service.analyze_receipt, images)
+    try:
+        return ReceiptExtraction.model_validate(value), usage
+    except ValidationError:
+        raise GeminiSchemaRejected(usage) from None
 
 
 async def _run_chat(question: str, context_data: str) -> tuple[Any, TokenUsage]:
@@ -187,17 +193,14 @@ async def analyze_receipt(
     try:
         validated_images = await receipt_image_service.read_and_validate_uploads(files)
         images = [(image.data, image.mime_type) for image in validated_images]
-        result = await ai_quota_guard.execute(
+        extraction = await ai_quota_guard.execute(
             _user_id(supabase_service),
             "ocr",
             lambda: _run_ocr(images),
         )
 
-        item_names = []
-        for receipt in result.get("receipts", []):
-            for item in receipt.get("items", []):
-                item_names.append(item["item_name"])
-
+        item_names = receipt_rules.product_names(extraction)
+        learned_data = {}
         if item_names:
             try:
                 learned_data = await asyncio.to_thread(
@@ -205,19 +208,8 @@ async def analyze_receipt(
                 )
             except Exception:
                 logger.warning("Receipt learned category lookup failed")
-                learned_data = {}
 
-            for receipt in result.get("receipts", []):
-                for item in receipt.get("items", []):
-                    name = item["item_name"]
-                    if name in learned_data:
-                        pref = learned_data[name]
-                        if pref.get("main_category") is not None:
-                            item["main_category"] = pref["main_category"]
-                        if pref.get("sub_category") is not None:
-                            item["sub_category"] = pref["sub_category"]
-
-        return result
+        return {"receipts": receipt_rules.build_receipts(extraction, learned_data)}
 
     except HTTPException:
         raise
