@@ -1,6 +1,7 @@
-import { ChevronLeft, PencilLine, X } from 'lucide-react'
+import { ChevronLeft, FileDown, PencilLine, X } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
-import { ReceiptUploader } from '@/features/receipt/components/ReceiptUploader'
+import { toast } from 'sonner'
+import { ReceiptUploader, type ReceiptUploaderHandle } from '@/features/receipt/components/ReceiptUploader'
 import { ManualRegister } from '@/features/receipt/components/ManualRegister'
 import {
   CsvFilePicker,
@@ -8,7 +9,9 @@ import {
   CsvWorkspace,
 } from '@/features/csv/components/CsvUploader'
 import { useCsvUploader } from '@/features/csv/hooks/useCsvUploader'
+import { useAuth } from '@/contexts/AuthContext'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { isCsvFile, isImageFile } from '@/lib/droppedFiles'
 import { runViewTransition } from '@/lib/viewTransition'
 import { RecentRegistrations } from '@/features/history/components/RecentRegistrations'
 
@@ -24,28 +27,103 @@ const SECTION_CLASS: Record<SectionLayout, string> = {
 }
 
 interface MethodSectionProps {
+  ref?: React.Ref<HTMLElement>
+  motionPart: string
   title: string
   description: string
+  /** PCで枠にマウスを置いたときと、中のボタンをキーボードで選んだときに入れ替わる説明 */
+  hoverDescription?: string
   layout: SectionLayout
   /** 左の名前と説明を隠しても枠の高さが変わらないよう、操作の側に取っておく高さ */
   minHeight?: string
+  /** 枠にファイルをドロップできるようにする */
+  drop?: { label: string; onFiles: (files: File[]) => void }
   children: React.ReactNode
 }
 
-/** 登録方法1つぶんの枠。名前・短い説明・操作だけを置く */
-const MethodSection: React.FC<MethodSectionProps> = ({ title, description, layout, minHeight = '', children }) => (
-  <div className={SECTION_CLASS[layout]}>
-    {layout !== 'working' && (
-      <div className={`mb-3.5 xl:mb-0 ${layout === 'beside' ? 'xl:hidden 2xl:block' : ''}`}>
-        <h2 className="text-lg font-bold text-[var(--rm-text-primary)]">{title}</h2>
-        <p className="mt-0.5 text-sm leading-relaxed text-[var(--rm-text-secondary)] [word-break:auto-phrase]">
-          {description}
-        </p>
+const hasFiles = (event: { dataTransfer: DataTransfer | null }) => event.dataTransfer?.types.includes('Files') ?? false
+
+/** 登録方法1つぶんの枠。名前・短い説明・操作を置き、ファイルの置き場所にもなる */
+const MethodSection: React.FC<MethodSectionProps> = ({
+  ref,
+  motionPart,
+  title,
+  description,
+  hoverDescription,
+  layout,
+  minHeight = '',
+  drop,
+  children,
+}) => {
+  const [isDragOver, setIsDragOver] = useState(false)
+  const isWorking = layout === 'working'
+  const dropHandlers = drop && {
+    onDragOver: (event: React.DragEvent) => {
+      if (!hasFiles(event)) return
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'copy'
+      setIsDragOver(true)
+    },
+    onDragLeave: (event: React.DragEvent) => {
+      if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return
+      setIsDragOver(false)
+    },
+    onDrop: (event: React.DragEvent) => {
+      if (!hasFiles(event)) return
+      event.preventDefault()
+      setIsDragOver(false)
+      drop.onFiles(Array.from(event.dataTransfer.files))
+    },
+  }
+
+  return (
+    <section
+      ref={ref}
+      data-motion-part={motionPart}
+      {...dropHandlers}
+      className={`rm-card relative overflow-hidden ${
+        isWorking
+          ? 'flex min-h-0 flex-1 flex-col'
+          : 'group transition-colors duration-200 hover:border-[var(--rm-primary)] has-focus-visible:border-[var(--rm-primary)]'
+      }`}
+    >
+      <div className={SECTION_CLASS[layout]}>
+        {!isWorking && (
+          <div className={`mb-3.5 xl:mb-0 ${layout === 'beside' ? 'xl:hidden 2xl:block' : ''}`}>
+            <h2 className="text-lg font-bold text-[var(--rm-text-primary)]">{title}</h2>
+            {/* 2つの説明を同じ場所に重ね、入れ替わっても高さが変わらないようにする */}
+            <div className="mt-0.5 grid text-sm leading-relaxed [word-break:auto-phrase]">
+              <p
+                className={`col-start-1 row-start-1 text-[var(--rm-text-secondary)] ${
+                  hoverDescription
+                    ? 'transition-opacity duration-100 lg:group-hover:opacity-0 lg:group-has-focus-visible:opacity-0'
+                    : ''
+                }`}
+              >
+                {description}
+              </p>
+              {hoverDescription && (
+                <p
+                  aria-hidden="true"
+                  className="col-start-1 row-start-1 hidden text-[var(--rm-primary)] opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-hover:delay-100 group-has-focus-visible:opacity-100 group-has-focus-visible:delay-100 lg:block"
+                >
+                  {hoverDescription}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+        <div className={isWorking ? 'flex min-h-0 flex-1 flex-col' : `min-w-0 ${minHeight}`}>{children}</div>
       </div>
-    )}
-    <div className={layout === 'working' ? 'flex min-h-0 flex-1 flex-col' : `min-w-0 ${minHeight}`}>{children}</div>
-  </div>
-)
+      {drop && isDragOver && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 bg-[var(--rm-primary-subtle)] text-base font-bold text-[var(--rm-primary)]">
+          <FileDown aria-hidden="true" className="h-5 w-5" />
+          {drop.label}
+        </div>
+      )}
+    </section>
+  )
+}
 
 interface FlowHeaderProps {
   title: string
@@ -91,6 +169,33 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
   const [isManual, setIsManual] = useState(false)
   const [receiptTotal, setReceiptTotal] = useState(0)
   const isWide = useMediaQuery('(min-width: 1024px)')
+  // デモは見本だけを読み込むので、ドロップを受け付けない
+  const { isDemo } = useAuth()
+
+  const receiptUploaderRef = useRef<ReceiptUploaderHandle>(null)
+  const dropReceipts = (files: File[]) => {
+    if (files.length > 0 && files.every(isImageFile)) receiptUploaderRef.current?.addFiles(files)
+    else toast.error('レシートの画像だけをドロップしてください。')
+  }
+  const dropStatement = (files: File[]) => {
+    if (files.length === 1 && isCsvFile(files[0])) void csv.loadFile(files[0])
+    else toast.error('CSVファイルを1つだけドロップしてください。')
+  }
+
+  // 枠の外に放しても、ブラウザがファイルを開いて入力中の内容が消えないようにする
+  useEffect(() => {
+    const ignoreFiles = (event: DragEvent) => {
+      if (event.defaultPrevented || !hasFiles(event)) return
+      event.preventDefault()
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'none'
+    }
+    window.addEventListener('dragover', ignoreFiles)
+    window.addEventListener('drop', ignoreFiles)
+    return () => {
+      window.removeEventListener('dragover', ignoreFiles)
+      window.removeEventListener('drop', ignoreFiles)
+    }
+  }, [])
 
   const flow = csv.csvText !== '' ? 'csv' : receiptTotal > 0 ? 'receipt' : isManual ? 'manual' : 'start'
 
@@ -161,6 +266,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
   // 撮影・画像選択を始めたら手動入力は閉じる（入力の途中は残る）
   const receipt = (
     <ReceiptUploader
+      ref={receiptUploaderRef}
       onSaved={handleSaved}
       onStatusChange={({ total }) => {
         setReceiptTotal(total)
@@ -192,61 +298,61 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
                 } 2xl:w-[43.5rem] 2xl:max-w-none`
         }
       >
-        <section
-          data-motion-part="receipt"
-          className={`rm-card overflow-hidden ${isReceiptFlow ? 'flex min-h-0 flex-1 flex-col' : ''}`}
+        <MethodSection
+          motionPart="receipt"
+          title="レシート"
+          description="撮影した画像から店名・日付・品目を読み取ります"
+          hoverDescription={isDemo ? undefined : '画像をここにドロップしても読み取れます'}
+          layout={isReceiptFlow ? 'working' : sectionLayout}
+          drop={isDemo || isReceiptFlow ? undefined : { label: 'ここに放すと読み取ります', onFiles: dropReceipts }}
         >
-          <MethodSection
-            title="レシート"
-            description="撮影した画像から店名・日付・品目を読み取ります"
-            layout={isReceiptFlow ? 'working' : sectionLayout}
-          >
-            {receipt}
-          </MethodSection>
-        </section>
+          {receipt}
+        </MethodSection>
 
         {showStart && (
-          <section ref={manualCardRef} data-motion-part="manual-card" className="rm-card overflow-hidden">
-            <MethodSection
-              title="手動で入力"
-              description="レシートがないときに"
-              layout={sectionLayout}
-              minHeight="xl:min-h-[3.3rem]"
+          <MethodSection
+            ref={manualCardRef}
+            motionPart="manual-card"
+            title="手動で入力"
+            description="レシートがないときに"
+            hoverDescription="店名や品目を自分で入力します"
+            layout={sectionLayout}
+            minHeight="xl:min-h-[3.3rem]"
+          >
+            <button
+              type="button"
+              onClick={() => toggleManual(!isManual)}
+              aria-pressed={isManual}
+              aria-label="手動で入力する"
+              className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-md border font-semibold text-[var(--rm-text-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+                isManual
+                  ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)]'
+                  : 'border-[var(--rm-border-field)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'
+              }`}
             >
-              <button
-                type="button"
-                onClick={() => toggleManual(!isManual)}
-                aria-pressed={isManual}
-                aria-label="手動で入力する"
-                className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-md border font-semibold text-[var(--rm-text-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
-                  isManual
-                    ? 'border-[var(--rm-primary)] bg-[var(--rm-primary-subtle)]'
-                    : 'border-[var(--rm-border-field)] bg-[var(--rm-surface)] hover:bg-[var(--rm-surface-subtle)]'
-                }`}
-              >
-                <PencilLine aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-secondary)]" />
-                入力する
-              </button>
-            </MethodSection>
-          </section>
+              <PencilLine aria-hidden="true" className="h-5 w-5 text-[var(--rm-text-secondary)]" />
+              入力する
+            </button>
+          </MethodSection>
         )}
 
         {showStart && (
-          <section data-motion-part="statement" className="rm-card overflow-hidden">
-            <MethodSection
-              title="カード明細"
-              description="カード会社のサイトで入手したCSVから、まとめて登録します"
-              layout={sectionLayout}
-              minHeight="xl:min-h-19"
-            >
-              <CsvFilePicker csv={csv} className="w-full" />
-              {csv.presets.length > 0 && (
-                <div className="mt-4">
-                  <CsvPresetManager csv={csv} />
-                </div>
-              )}
-            </MethodSection>
-          </section>
+          <MethodSection
+            motionPart="statement"
+            title="カード明細"
+            description="カード会社のサイトで入手したCSVから、まとめて登録します"
+            hoverDescription={isDemo ? undefined : 'CSVをここにドロップしても読み込めます'}
+            drop={isDemo ? undefined : { label: 'ここに放すと読み込みます', onFiles: dropStatement }}
+            layout={sectionLayout}
+            minHeight="xl:min-h-19"
+          >
+            <CsvFilePicker csv={csv} className="w-full" />
+            {csv.presets.length > 0 && (
+              <div className="mt-4">
+                <CsvPresetManager csv={csv} />
+              </div>
+            )}
+          </MethodSection>
         )}
       </div>
 

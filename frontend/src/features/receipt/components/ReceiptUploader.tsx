@@ -1,5 +1,5 @@
 import { Camera, Check, ChevronRight, CircleAlert, FolderOpen, LoaderCircle, X } from 'lucide-react'
-import React, { useEffect, useEffectEvent, useState } from 'react'
+import React, { useEffect, useEffectEvent, useImperativeHandle, useState } from 'react'
 import { InPageCamera } from './InPageCamera'
 import { ReceiptViewer } from './ReceiptViewer'
 import { ReceiptReviewWorkspace } from './ReceiptReviewWorkspace'
@@ -9,13 +9,19 @@ import { SampleButton } from '@/demo/SampleButton'
 import { createSampleReceiptFile } from '@/demo/sampleFiles'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 
+export interface ReceiptUploaderHandle {
+  /** 画像を選んだときと同じ流れで読み取りを始める（登録画面の枠へのドロップで使う） */
+  addFiles: (files: File[]) => void
+}
+
 interface ReceiptUploaderProps {
+  ref?: React.Ref<ReceiptUploaderHandle>
   /** レシートの件数が変わったとき（登録画面のタブの件数と、カードの幅に使う） */
   onStatusChange?: (status: { pending: number; total: number }) => void
   onSaved?: () => void
 }
 
-export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange, onSaved }) => {
+export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ ref, onStatusChange, onSaved }) => {
   const {
     tasks,
     editingState,
@@ -38,6 +44,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
     handleFinishCamera,
   } = useReceiptUploader(onSaved)
   const { isDemo } = useAuth()
+  useImperativeHandle(ref, () => ({ addFiles: (files) => void addSelectedFiles(files) }))
 
   // PCでは左に取り込み、右に確認画面を並べる。スマホは確認画面を全面に重ねる
   const isWide = useMediaQuery('(min-width: 1024px)')
@@ -97,23 +104,16 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
 
   if (review && !isWide) return review
 
-  const combineToggle = (
-    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-[var(--rm-text-secondary)]">
-      <span className="relative">
-        <input
-          type="checkbox"
-          className="peer sr-only"
-          checked={isCombineMode}
-          onChange={() => setIsCombineMode(!isCombineMode)}
-        />
-        <span
-          className={`block h-6 w-10 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--rm-focus)] ${isCombineMode ? 'bg-[var(--rm-primary)]' : 'bg-[var(--rm-border)]'}`}
-        />
-        <span
-          className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${isCombineMode ? 'translate-x-4' : ''}`}
-        />
-      </span>
-      長いレシートを分けて撮る
+  // 撮影と画像選択の両方に効く。これから読み取る画像の扱いを決めるもので、設定の切り替えではないのでチェックボックスにする
+  const combineOption = (
+    <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-sm text-[var(--rm-text-secondary)]">
+      <input
+        type="checkbox"
+        className="h-[1.125rem] w-[1.125rem] shrink-0 cursor-pointer accent-[var(--rm-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+        checked={isCombineMode}
+        onChange={() => setIsCombineMode(!isCombineMode)}
+      />
+      長いレシートを複数の画像で読み取る
     </label>
   )
 
@@ -194,7 +194,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
           画像を選ぶ
           {imageInput}
         </label>
-        {combineToggle}
+        {combineOption}
         {shared}
       </div>
     )
@@ -217,7 +217,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ onStatusChange
               {imageInput}
             </label>
           </div>
-          {combineToggle}
+          {combineOption}
         </>
       )}
       {(hasFailedTask || hasStrandedIdleTask) && (
