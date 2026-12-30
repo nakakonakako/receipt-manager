@@ -230,6 +230,16 @@ DB は private スキーマ `ai_quota` のみ。FastAPI は専用ロール `ai_q
 - 隔離SQLテスト: shared-supabase-db の `npm run test:sql:data-deletion`。名前が指定条件に一致するlocalhost上の新規使い捨てPostgreSQL DBだけで実行する。ユーザー分離、未認証拒否、途中失敗のロールバック、Auth/receiptデータの維持、空データの成功、関数権限を確認する。
 - 本マイグレーションを本番へ適用する場合はshared-supabase-dbのmigration運用に従う。price-memo側のUIを利用する前に、このmigrationが反映済みであることを確認する。
 
+### 5.5.1 AI家計簿の全データ削除とアカウント削除
+
+shared-supabase-db の `20261230120000_receipt_data_and_account_deletion.sql` が次の2つのRPCを追加する。どちらも引数を受け取らず、`auth.uid()` の本人だけを対象とし、`authenticated` のみに実行権限を与える。途中で失敗した場合は全体を取り消す。
+
+- `delete_my_receipt_data()`（`SECURITY INVOKER`）: `receipts`、`receipt_items`、`csv_transactions`、`csv_presets`、`chat_messages` の本人の行を削除する。アカウントと価格比較のデータは残る
+- `delete_my_account()`（`SECURITY DEFINER`）: 上の削除のあと `auth.users` の本人の行を削除する。価格比較のデータは既存の `ON DELETE CASCADE` で消える。レシート系の外部キーは連動削除ではないため、先に明示的に削除する
+- `ai_quota.requests` は利用上限と費用の管理のため残す。アカウントを作り直すと、利用者ごとの日次上限は新しいIDで数え直しになる（全体の月次上限は変わらない）
+
+画面は `frontend/src/features/account/components/DataDeletionDialog.tsx`。
+
 ### 5.6 price-memo Private Broadcast 通知
 
 `20261018120000_price_memo_private_broadcast.sql` は `price_folders`、`price_records`、`price_memo_items`、`price_stores` の変更を、ユーザー専用Private Broadcast `price-memo:user:<user_id>` へ通知する。payloadは対象表と操作種別のみ。price-memoクライアントがRLS付きAPIで再取得するための無効化通知であり、レコード同期や同時編集CASではない。
@@ -404,6 +414,7 @@ receipt-manager/
 | 2026-12-30 | 画面の文言を短くし、完了・失敗・読み込み中の言い方を統一（「保存しました」「読み込めませんでした」など）。画像エラーの重複した案内を削除 |
 | 2026-12-30 | レシートの0円の行・値引き・ポイント・取消の扱いを決め、合計のずれを確認画面で知らせるよう変更。AIチャットに消費税・調整額を渡すよう修正 |
 | 2026-12-30 | プライバシーポリシー（`/privacy`）を追加し、ログイン画面とアカウントの欄からリンク |
+| 2026-12-30 | 「データの削除」を追加（AI家計簿の全データ削除、アカウント削除）。DB契約を1.1.0に更新 |
 | 2026-12-29 | PCの登録画面で3つの枠の左端に説明を追加し、手動入力を枠の右端から出てくる動きで開くよう変更 |
 | 2026-12-29 | Supabase Freeプランの停止を防ぐ `scripts/supabase-keepalive.sh` を追加し、本番deployでVPSへ配置 |
 | 2026-11-30 | 登録画面を、開始画面で方法を選んで各作業画面に移る形に整理。CSV（カード明細）の呼び名を統一し、「抽出ルール」を「明細の形式」に改称。ブラウザ標準のalert/confirmをやめ、通知・画面内のエラー表示・確認ダイアログに置き換え |

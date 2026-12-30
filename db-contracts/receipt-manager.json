@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "app_id": "receipt-manager",
-  "contract_version": "1.0.0",
+  "contract_version": "1.1.0",
   "capabilities": {
     "tables": [
       {
@@ -1099,6 +1099,42 @@
             "public",
             "anon",
             "authenticated",
+            "service_role"
+          ]
+        }
+      },
+      {
+        "signature": "public.delete_my_receipt_data()",
+        "returns": "void",
+        "returns_set": false,
+        "arguments": [],
+        "security": "invoker",
+        "search_path": "",
+        "execute": {
+          "allow": [
+            "authenticated"
+          ],
+          "deny": [
+            "public",
+            "anon",
+            "service_role"
+          ]
+        }
+      },
+      {
+        "signature": "public.delete_my_account()",
+        "returns": "void",
+        "returns_set": false,
+        "arguments": [],
+        "security": "definer",
+        "search_path": "",
+        "execute": {
+          "allow": [
+            "authenticated"
+          ],
+          "deny": [
+            "public",
+            "anon",
             "service_role"
           ]
         }
