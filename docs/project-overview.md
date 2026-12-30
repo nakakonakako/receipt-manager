@@ -128,6 +128,8 @@ Supabase（Auth + Postgres + RLS）
 | GET | `/available_months` | 要 | データがある月一覧（件数の上限で欠けないよう全件を分けて読む） | 現行 |
 | GET | `/transactions` | 要 | 指定月のレシート + CSV | 現行 |
 | POST | `/analyze_csv` | 要 | CSV 列推定・パース（マッピング未指定時は Gemini で列推定）。論理行20,000行または20MiB文字を超える入力は、解析と Gemini 呼び出しの前に拒否。AI 推定が必要なときだけ利用枠を claim | 現行 |
+| POST | `/sort_stores` | 要 | まだ分類していない明細の支払い先を、Geminiで1回分（100件まで）分類して保存。残りの数を返す | 現行 |
+| PUT | `/store_categories` | 要 | 支払い先のカテゴリを手で選んで保存 | 現行 |
 | POST | `/save_csv` | 要 | CSV 行保存。月ごとの分割送信はフロントの既存経路 | 現行 |
 | PUT/DELETE | `/receipts/{id}` | 要 | レシート更新・削除 | 現行 |
 | PUT/DELETE | `/csv_transactions/{id}` | 要 | CSV 行更新・削除 | 現行 |
@@ -154,7 +156,7 @@ GeminiクライアントのHTTPタイムアウトは120秒（SDKの `HttpOptions
 
 - Gemini 抽出時に `main_category` / `sub_category` を付与
 - 同一 `item_name` の過去設定を学習して再適用（`get_learned_categories`）
-- 主な `main_category` 例: 食費、日用品、交通・通信、衣服・美容、趣味・娯楽、医療・健康、住居・家具、その他
+- 主な `main_category` 例: 食費、日用品、交通・通信、衣服・美容、趣味・娯楽、医療・健康、住居・家具、水道・光熱、その他
 - `search_tags`（キーワード配列）でテキスト検索を補助
 - **厳密比較の対象集合には使わない**（それは B の手動フォルダ）
 - **予定**: 大分類・サブはテキスト検索に混ぜず、候補選択のフィルタにする → [planned-history-category-filter.md](./planned-history-category-filter.md)
@@ -173,6 +175,7 @@ public data tableはRLS有効。各テーブルは概ね `user_id` → `auth.use
 | `receipts` | レシート親 | `date`, `store_name`, `total_amount`, `payment_method`, `include_in_totals` | 主キー `id` に加え `UNIQUE (user_id, id)` |
 | `receipt_items` | 明細 | `item_name`, `price`, `main_category`, `sub_category`, `search_tags` | 主キー `id` に加え `UNIQUE (user_id, id)`。親レシートは `(user_id, receipt_id)` |
 | `csv_transactions` | カード等の集約行 | `date`, `store`, `price`, `include_in_totals` | 明細分割なし |
+| `receipt_store_categories` | 明細の支払い先ごとのカテゴリ | `store_name`, `main_category`, `is_manual` | 主キー `(user_id, store_name)`。[決まり](./spec-spending-totals.md) |
 | `csv_presets` | CSV 列マッピングプリセット | `name`, `mapping` (jsonb) | FE から直アクセス可 |
 | `chat_messages` | AI チャット履歴 | `role`, `content` | FE から直アクセス可 |
 
@@ -240,7 +243,7 @@ DB は private スキーマ `ai_quota` のみ。FastAPI は専用ロール `ai_q
 
 shared-supabase-db の `20261230120000_receipt_data_and_account_deletion.sql` が次の2つのRPCを追加する。どちらも引数を受け取らず、`auth.uid()` の本人だけを対象とし、`authenticated` のみに実行権限を与える。途中で失敗した場合は全体を取り消す。
 
-- `delete_my_receipt_data()`（`SECURITY INVOKER`）: `receipts`、`receipt_items`、`csv_transactions`、`csv_presets`、`chat_messages` の本人の行を削除する。アカウントと価格比較のデータは残る
+- `delete_my_receipt_data()`（`SECURITY INVOKER`）: `receipts`、`receipt_items`、`csv_transactions`、`receipt_store_categories`、`csv_presets`、`chat_messages` の本人の行を削除する。アカウントと価格比較のデータは残る
 - `delete_my_account()`（`SECURITY DEFINER`）: 上の削除のあと `auth.users` の本人の行を削除する。価格比較のデータは既存の `ON DELETE CASCADE` で消える。レシート系の外部キーは連動削除ではないため、先に明示的に削除する
 - `ai_quota.requests` は利用上限と費用の管理のため残す。アカウントを作り直すと、利用者ごとの日次上限は新しいIDで数え直しになる（全体の月次上限は変わらない）
 
@@ -248,7 +251,7 @@ shared-supabase-db の `20261230120000_receipt_data_and_account_deletion.sql` �
 
 ### 5.5.2 AI家計簿の変更通知
 
-shared-supabase-db の `20261230180000_receipt_private_broadcast.sql` が、`receipts`、`receipt_items`、`csv_transactions`、`csv_presets`、`chat_messages` の変更を、本人だけのPrivate Broadcast `receipt-manager:user:<user_id>`（event `receipt-manager-change`）へ通知する。payloadは表の名前と操作の種類だけ。
+shared-supabase-db の `20261230180000_receipt_private_broadcast.sql` が、`receipts`、`receipt_items`、`csv_transactions`、`csv_presets`、`chat_messages`（`20261230200000` から `receipt_store_categories` も）の変更を、本人だけのPrivate Broadcast `receipt-manager:user:<user_id>`（event `receipt-manager-change`）へ通知する。payloadは表の名前と操作の種類だけ。
 
 - 文単位のtriggerなので、CSVの一括登録も1回の通知になる。通知に失敗しても保存は続ける
 - 受け取る側は `frontend/src/lib/changeNotice.ts`。画面での使い方は [spec-main-navigation.md](./spec-main-navigation.md) を参照
@@ -427,6 +430,7 @@ receipt-manager/
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-30 | カード明細の支払い先をAIで分類し、統計のカテゴリ別に含めるよう変更。統計から選び直しが可能。分類に「水道・光熱」を追加。DB契約を1.4.0に更新 |
 | 2026-12-30 | 画面の文言を短くし、完了・失敗・読み込み中の言い方を統一（「保存しました」「読み込めませんでした」など）。画像エラーの重複した案内を削除 |
 | 2026-12-30 | レシートの0円の行・値引き・ポイント・取消の扱いを決め、合計のずれを確認画面で知らせるよう変更。AIチャットに消費税・調整額を渡すよう修正 |
 | 2026-12-30 | プライバシーポリシー（`/privacy`）を追加し、ログイン画面とアカウントの欄からリンク |

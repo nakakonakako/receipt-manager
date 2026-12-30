@@ -3,7 +3,7 @@ import React from 'react'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { IncludeInTotalsSelect } from '@/components/IncludeInTotalsSelect'
+import { IncludeInTotalsCheckbox } from '@/components/IncludeInTotalsCheckbox'
 import { DateInput } from '@/components/ui/DateInput'
 import { ReceiptEditor } from '@/features/receipt/components/ReceiptEditor'
 import type { Receipt } from '@/features/receipt/types'
@@ -58,7 +58,7 @@ export const HistoryEditModal: React.FC<HistoryEditModalProps> = ({
         aria-modal="true"
         aria-labelledby="history-edit-title"
         className={`flex max-h-full w-full flex-col overflow-hidden bg-[var(--rm-surface)] shadow-[var(--rm-shadow-popover)] sm:rounded-[var(--rm-radius-panel)] ${
-          csvTarget ? 'max-w-xl rounded-[var(--rm-radius-panel)]' : 'sm:max-w-3xl'
+          csvTarget ? 'max-w-2xl rounded-[var(--rm-radius-panel)]' : 'sm:max-w-3xl'
         }`}
       >
         <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-[var(--rm-border-subtle)] px-2 sm:px-4">
@@ -78,7 +78,7 @@ export const HistoryEditModal: React.FC<HistoryEditModalProps> = ({
 
         {csvTarget ? (
           <>
-            <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3 overflow-y-auto px-4 py-4 sm:grid-cols-[11rem_7rem] sm:gap-x-4 sm:px-6 sm:py-6">
+            <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3 overflow-y-auto px-4 py-4 sm:grid-cols-[11rem_7rem_minmax(0,1fr)] sm:gap-x-4 sm:px-6 sm:py-6">
               <label>
                 <span className={fieldLabel}>利用日</span>
                 <DateInput
@@ -94,24 +94,23 @@ export const HistoryEditModal: React.FC<HistoryEditModalProps> = ({
                   onChange={(val) =>
                     setEditTarget({ ...csvTarget, price: val === '' || val === '-' ? 0 : Number(val) })
                   }
-                  className="w-full text-right"
-                />
-              </label>
-              <label className="col-span-full">
-                <span className={fieldLabel}>支払い先</span>
-                <Input
-                  value={csvTarget.store}
-                  onChange={(e) => setEditTarget({ ...csvTarget, store: e.target.value })}
                   className="w-full"
                 />
               </label>
-              <label className="col-span-full w-36">
-                <span className={fieldLabel}>集計</span>
-                <IncludeInTotalsSelect
+              <div className="col-span-full flex gap-4 sm:col-span-1">
+                <label className="min-w-0 flex-1">
+                  <span className={fieldLabel}>支払い先</span>
+                  <Input
+                    value={csvTarget.store}
+                    onChange={(e) => setEditTarget({ ...csvTarget, store: e.target.value })}
+                    className="w-full"
+                  />
+                </label>
+                <IncludeInTotalsCheckbox
                   value={csvTarget.include_in_totals}
                   onChange={(value) => setEditTarget({ ...csvTarget, include_in_totals: value })}
                 />
-              </label>
+              </div>
             </div>
             <div className="flex shrink-0 justify-end gap-3 border-t border-[var(--rm-border-subtle)] px-4 py-3 sm:px-6">
               <Button variant="secondary" onClick={onClose} disabled={isSaving}>

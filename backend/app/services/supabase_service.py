@@ -8,6 +8,7 @@ from collections import defaultdict
 from supabase_auth.errors import AuthApiError, AuthInvalidJwtError
 from app.schemas.csv import ParsedCsvTransaction
 from app.schemas.receipt import ReceiptData
+from app.services.store_names import normalize_store_name
 from supabase import Client, create_client
 
 
@@ -27,7 +28,7 @@ SEARCH_DATA_MAX_ROWS = 2_000
 SEARCH_DATA_MAX_CHARACTERS = 30_000
 SEARCH_PAGE_SIZE = 100
 SEARCH_ITEM_PAGE_SIZE = 200
-MONTHS_PAGE_SIZE = 1_000
+READ_ALL_PAGE_SIZE = 1_000
 SEARCH_DATA_HEADER = "purchase_date,store_name,item_name,price,payment"
 MONTHLY_TOTALS_HEADER = "month,total_spending"
 
@@ -364,25 +365,27 @@ class SupabaseService:
 
         return "\n".join(output_rows)
 
-    def _get_months_with_data(self, table: str) -> set[str]:
-        """1回に返る件数には上限があるので、全件を読み終えるまで続きを読む。"""
-        months = set()
-        offset = 0
+    def _read_all(self, table: str, columns: str, *order: str) -> list[dict]:
+        """1回に返る件数には上限があるので、全件を読み終えるまで続きを読む。
+
+        order は並べる列（同じ順位が残らない組み合わせ）。先頭に - を付けると降順。
+        """
+        all_rows = []
         while True:
-            response = (
-                self.client.table(table)
-                .select("date", count="exact")
-                .order("date")
-                .order("id")
-                .range(offset, offset + MONTHS_PAGE_SIZE - 1)
-                .execute()
-            )
+            offset = len(all_rows)
+            query = self.client.table(table).select(columns, count="exact")
+            for column in order:
+                query = query.order(column.removeprefix("-"), desc=column[0] == "-")
+            response = query.range(offset, offset + READ_ALL_PAGE_SIZE - 1).execute()
             rows = response.data or []
-            months.update(row["date"][:7] for row in rows if row.get("date"))
-            # 上限が MONTHS_PAGE_SIZE より小さくても飛ばさないよう、返った件数だけ進める
-            offset += len(rows)
-            if not rows or offset >= (response.count or 0):
-                return months
+            # 上限が READ_ALL_PAGE_SIZE より小さくても飛ばさないよう、返った件数だけ進める
+            all_rows += rows
+            if not rows or len(all_rows) >= (response.count or 0):
+                return all_rows
+
+    def _get_months_with_data(self, table: str) -> set[str]:
+        rows = self._read_all(table, "date", "date", "id")
+        return {row["date"][:7] for row in rows if row.get("date")}
 
     def get_available_months(self) -> dict:
         receipt_months = self._get_months_with_data("receipts")
@@ -428,7 +431,52 @@ class SupabaseService:
         receipts_res = receipts_query.execute()
         csv_res = csv_query.execute()
 
-        return {"receipts": receipts_res.data, "csv_transactions": csv_res.data}
+        # 分類済みの支払い先にだけ store_category を付ける（None は「未分類のまま」と決めたもの）
+        statements = csv_res.data or []
+        categories = self._get_store_categories() if statements else {}
+        for row in statements:
+            store = normalize_store_name(row.get("store"))
+            if not store or store in categories:
+                row["store_category"] = categories.get(store)
+
+        return {"receipts": receipts_res.data, "csv_transactions": statements}
+
+    def _get_store_categories(self) -> dict[str, str | None]:
+        rows = self._read_all(
+            "receipt_store_categories", "store_name,main_category", "store_name"
+        )
+        return {row["store_name"]: row["main_category"] for row in rows}
+
+    def get_unsorted_stores(self) -> list[str]:
+        """カード明細にあって、まだ分類していない支払い先（新しい順）"""
+        rows = self._read_all("csv_transactions", "store", "-date", "id")
+        stores = dict.fromkeys(normalize_store_name(row["store"]) for row in rows)
+        if not stores:
+            return []
+        categories = self._get_store_categories()
+        return [store for store in stores if store and store not in categories]
+
+    def add_sorted_stores(self, categories: dict[str, str | None]) -> None:
+        """AIの分類を保存する。先にある行（手で直したものなど）は変えない。"""
+        self.client.table("receipt_store_categories").upsert(
+            [
+                {"user_id": self.user_id, "store_name": store, "main_category": name}
+                for store, name in categories.items()
+            ],
+            on_conflict="user_id,store_name",
+            ignore_duplicates=True,
+        ).execute()
+
+    def set_store_category(self, store: str, main_category: str | None) -> None:
+        self.client.table("receipt_store_categories").upsert(
+            {
+                "user_id": self.user_id,
+                "store_name": store,
+                "main_category": main_category,
+                "is_manual": True,
+            },
+            on_conflict="user_id,store_name",
+        ).execute()
 
     def get_learned_categories(self, item_names: list[str]) -> dict:
         if not item_names:

@@ -11,7 +11,7 @@ from app.services.ai_usage import GeminiOutputError, TokenUsage
 
 logger = logging.getLogger(__name__)
 
-AI_KINDS = frozenset({"ocr", "chat", "csv_estimate"})
+AI_KINDS = frozenset({"ocr", "chat", "csv_estimate", "store_category"})
 KNOWN_OUTCOMES = frozenset({"granted", "rejected", "idempotent"})
 KNOWN_REJECT_REASONS = frozenset(
     {

@@ -23,7 +23,8 @@ DB の正本は `ai_quota` スキーマのマイグレーション、RPC、診�
 |------|-----|
 | OCR / chat 日次 | 20 user / 50 global（各） |
 | CSV 列推定日次 | 5 user / 20 global |
-| 同時実行 | 1 user / 3 global |
+| 支払い先の分類日次 | 20 user / 50 global（`20261230201000_ai_quota_store_category` で追加） |
+| 同時実行 | 1 user / 3 global。支払い先の分類は裏で動くので、1 user の枠をほかの種別と分ける |
 | 月次実測コスト上限 | `800_000_000` micro-JPY（800 円） |
 | モデル | `gemini-3-flash-preview` |
 | 入力単価 | USD 0.50 / 1M tokens |
@@ -142,13 +143,14 @@ migration `20261123180000_ai_quota_gemini_3_8_flash_settings` の適用後は、
 
 ## FastAPI ランタイム統合
 
-対象は次の3つだけである。成功時の応答形、モデル、プロンプト、`thinking_level`、画像処理、最大出力トークン、出力スキーマは変えない。Gemini の HTTP タイムアウトは 120 秒のままである。
+対象は次の4つだけである。成功時の応答形、モデル、プロンプト、`thinking_level`、画像処理、最大出力トークン、出力スキーマは変えない。Gemini の HTTP タイムアウトは 120 秒のままである。
 
 | API | kind | claim の直前条件 |
 |-----|------|------------------|
 | `POST /analyze` | `ocr` | 画像検証がすべて成功したあと |
 | `POST /search` | `chat` | 家計データの取得が成功し、空結果でも件数・文字数の上限エラーでもないとき |
 | `POST /analyze_csv` | `csv_estimate` | CSV の検証後、マッピング未指定で AI 推定が必要なとき。指定済みマッピングは claim しない |
+| `POST /sort_stores` | `store_category` | まだ分類していない支払い先があるとき。1回100件まで |
 
 `user_id` は認証済み `SupabaseService.user_id` だけを使う。`request_id` はサーバの `uuid4` である。`outcome=granted` のときだけ Gemini を呼ぶ。`rejected`、`idempotent`、想定外の outcome、DB エラーは fail closed で、Python 側に枠や予算の再実装はない。
 

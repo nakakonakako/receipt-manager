@@ -7,6 +7,7 @@ import { EXAMPLE_QUESTIONS } from '../features/search/constants/exampleQuestions
 import type { DemoBackend } from './demoMode.ts'
 import {
   SAMPLE_CSV_MAPPING,
+  SAMPLE_STORE_CATEGORIES,
   createSamplePresets,
   createSampleReading,
   createSampleReceipts,
@@ -23,6 +24,8 @@ interface DemoStore {
   receipts: HistoryReceipt[]
   statements: HistoryCsvTransaction[]
   presets: CsvPreset[]
+  /** 支払い先のカテゴリ。null は未分類のままにするもの */
+  storeCategories: Map<string, string | null>
   /** 古い順 */
   chat: ChatRow[]
 }
@@ -105,6 +108,11 @@ const monthsWithData = (rows: { date: string }[], today: Date): string[] => {
 const withIds = (items: Omit<HistoryReceiptItem, 'id'>[]): HistoryReceiptItem[] =>
   items.map((item) => ({ ...item, id: newId() }))
 
+const sortStores = (store: DemoStore) =>
+  store.statements
+    .filter((row) => !store.storeCategories.has(row.store))
+    .forEach((row) => store.storeCategories.set(row.store, SAMPLE_STORE_CATEGORIES.get(row.store) ?? null))
+
 /** バックエンドの各APIと同じ形で応答する。知らない宛先は undefined */
 const respondToApi = (store: DemoStore, method: string, url: URL, body: unknown): unknown => {
   const today = new Date()
@@ -118,7 +126,9 @@ const respondToApi = (store: DemoStore, method: string, url: URL, body: unknown)
       const inMonth = (row: { date: string }) => row.date.startsWith(month)
       return structuredClone({
         receipts: newestFirst(store.receipts.filter(inMonth)),
-        csv_transactions: newestFirst(store.statements.filter(inMonth)),
+        csv_transactions: newestFirst(store.statements.filter(inMonth)).map((row) =>
+          store.storeCategories.has(row.store) ? { ...row, store_category: store.storeCategories.get(row.store) } : row
+        ),
       })
     }
     case 'post analyze':
@@ -153,6 +163,14 @@ const respondToApi = (store: DemoStore, method: string, url: URL, body: unknown)
       const { transactions } = body as { transactions: ParsedTransaction[] }
       store.statements.push(...transactions.map((row) => ({ ...row, id: newId() })))
       return { message: 'saved' }
+    }
+    case 'post sort_stores':
+      sortStores(store)
+      return { remaining: 0 }
+    case 'put store_categories': {
+      const { store: name, main_category } = body as { store: string; main_category: string | null }
+      store.storeCategories.set(name, main_category)
+      return { status: 'success' }
     }
     case 'put csv_transactions':
       store.statements = store.statements.map((row) =>
@@ -203,7 +221,7 @@ const respondToSupabase = (store: DemoStore, method: string, url: URL, body: unk
       return new Response(null, { status: 204 })
     case 'POST rpc/delete_my_receipt_data':
     case 'POST rpc/delete_my_account':
-      Object.assign(store, { receipts: [], statements: [], presets: [], chat: [] } satisfies DemoStore)
+      Object.assign(store, { receipts: [], statements: [], presets: [], storeCategories: new Map(), chat: [] } satisfies DemoStore)
       return new Response(null, { status: 204 })
     default:
       return json({ message: 'Not available in the demo' }, 404)
@@ -212,8 +230,8 @@ const respondToSupabase = (store: DemoStore, method: string, url: URL, body: unk
 
 const parseBody = (body: unknown): unknown => (typeof body === 'string' && body ? JSON.parse(body) : undefined)
 
-/** AIの応答を待つ間の表示も見られるよう、読み取りとチャットだけ少し待たせる */
-const AI_PATHS = ['/analyze', '/analyze_csv', '/search']
+/** AIの応答を待つ間の表示も見られるよう、AIを使うものだけ少し待たせる */
+const AI_PATHS = ['/analyze', '/analyze_csv', '/search', '/sort_stores']
 
 export const createDemoBackend = (aiDelayMs = 800): DemoBackend => {
   const today = new Date()
@@ -221,8 +239,10 @@ export const createDemoBackend = (aiDelayMs = 800): DemoBackend => {
     receipts: createSampleReceipts(today),
     statements: createSampleStatements(today),
     presets: createSamplePresets(),
+    storeCategories: new Map(),
     chat: [],
   }
+  sortStores(store)
 
   const apiAdapter: AxiosAdapter = async (config) => {
     const url = new URL(config.url ?? '', 'http://demo.invalid')

@@ -8,7 +8,7 @@ import {
 } from '../types'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { IncludeInTotalsSelect } from '@/components/IncludeInTotalsSelect'
+import { IncludeInTotalsCheckbox } from '@/components/IncludeInTotalsCheckbox'
 import { DateInput } from '@/components/ui/DateInput'
 import { NumberInput } from '@/components/ui/NumberInput'
 import {
@@ -179,33 +179,32 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
           <div role="status" className={dateNotice ? '-mt-1.5 sm:basis-full' : 'hidden'}>
             {dateNotice && <EditorNotice>{dateNotice}</EditorNotice>}
           </div>
-          {isSavedReceipt && (
-            <label className="w-36">
-              <span className={fieldLabel}>集計</span>
-              <IncludeInTotalsSelect value={includeInTotals} onChange={setIncludeInTotals} />
-            </label>
-          )}
-          <label className="min-w-0 sm:flex-1 sm:basis-56">
-            <span className={fieldLabel}>
-              店舗名 <span className="ml-1 text-xs text-[var(--rm-danger)]">必須</span>
-            </span>
-            <Input
-              value={store}
-              onChange={(e) => {
-                setStore(e.target.value)
-                if (validationError?.field === 'store') setValidationError(null)
-              }}
-              placeholder="例: スーパーABC"
-              aria-invalid={validationError?.field === 'store'}
-              aria-describedby={validationError?.field === 'store' ? 'receipt-store-error' : undefined}
-              className={`w-full ${validationError?.field === 'store' ? '!border-[var(--rm-danger)]' : ''}`}
-            />
-            {validationError?.field === 'store' && (
-              <span id="receipt-store-error" role="alert" className="mt-1 block text-xs font-semibold text-[var(--rm-danger)]">
-                {validationError.message}
+          <div className="flex gap-4 sm:contents">
+            <label className="min-w-0 flex-1 sm:basis-56">
+              <span className={fieldLabel}>
+                店舗名 <span className="ml-1 text-xs text-[var(--rm-danger)]">必須</span>
               </span>
+              <Input
+                value={store}
+                onChange={(e) => {
+                  setStore(e.target.value)
+                  if (validationError?.field === 'store') setValidationError(null)
+                }}
+                placeholder="例: スーパーABC"
+                aria-invalid={validationError?.field === 'store'}
+                aria-describedby={validationError?.field === 'store' ? 'receipt-store-error' : undefined}
+                className={`w-full ${validationError?.field === 'store' ? '!border-[var(--rm-danger)]' : ''}`}
+              />
+              {validationError?.field === 'store' && (
+                <span id="receipt-store-error" role="alert" className="mt-1 block text-xs font-semibold text-[var(--rm-danger)]">
+                  {validationError.message}
+                </span>
+              )}
+            </label>
+            {isSavedReceipt && (
+              <IncludeInTotalsCheckbox value={includeInTotals} onChange={setIncludeInTotals} />
             )}
-          </label>
+          </div>
         </div>
 
         <section aria-labelledby="receipt-items-title" className="mt-6 mb-8">
