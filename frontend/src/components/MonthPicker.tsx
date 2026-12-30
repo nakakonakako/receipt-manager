@@ -114,7 +114,7 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({ months, value, onChang
               aria-label={`表示する月を選択（${formatMonth(value)}）`}
               className={`${iconButtonClass} absolute -bottom-1.5 left-full ${isOpen ? 'bg-[var(--rm-primary-subtle)] text-[var(--rm-primary)]' : ''}`}
             >
-              <CalendarDays aria-hidden="true" className="h-5 w-5" />
+              <CalendarDays aria-hidden="true" className="h-6 w-6" />
             </button>
           </div>
         </div>
