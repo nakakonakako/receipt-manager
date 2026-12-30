@@ -27,6 +27,7 @@ SEARCH_DATA_MAX_ROWS = 2_000
 SEARCH_DATA_MAX_CHARACTERS = 30_000
 SEARCH_PAGE_SIZE = 100
 SEARCH_ITEM_PAGE_SIZE = 200
+MONTHS_PAGE_SIZE = 1_000
 SEARCH_DATA_HEADER = "purchase_date,store_name,item_name,price,payment"
 MONTHLY_TOTALS_HEADER = "month,total_spending"
 
@@ -363,19 +364,29 @@ class SupabaseService:
 
         return "\n".join(output_rows)
 
+    def _get_months_with_data(self, table: str) -> set[str]:
+        """1回に返る件数には上限があるので、全件を読み終えるまで続きを読む。"""
+        months = set()
+        offset = 0
+        while True:
+            response = (
+                self.client.table(table)
+                .select("date", count="exact")
+                .order("date")
+                .order("id")
+                .range(offset, offset + MONTHS_PAGE_SIZE - 1)
+                .execute()
+            )
+            rows = response.data or []
+            months.update(row["date"][:7] for row in rows if row.get("date"))
+            # 上限が MONTHS_PAGE_SIZE より小さくても飛ばさないよう、返った件数だけ進める
+            offset += len(rows)
+            if not rows or offset >= (response.count or 0):
+                return months
+
     def get_available_months(self) -> dict:
-        receipts_res = self.client.table("receipts").select("date").execute()
-        csv_res = self.client.table("csv_transactions").select("date").execute()
-
-        receipt_months = set()
-        for row in receipts_res.data:
-            if row.get("date"):
-                receipt_months.add(row["date"][:7])
-
-        csv_months = set()
-        for row in csv_res.data:
-            if row.get("date"):
-                csv_months.add(row["date"][:7])
+        receipt_months = self._get_months_with_data("receipts")
+        csv_months = self._get_months_with_data("csv_transactions")
 
         current_month = datetime.date.today().strftime("%Y-%m")
         if not receipt_months:
