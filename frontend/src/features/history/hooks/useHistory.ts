@@ -1,5 +1,6 @@
 import { useState, useEffect, useEffectEvent, useMemo, useReducer, useSyncExternalStore } from 'react'
 import { useApiConfig } from '@/hooks/useApiConfig'
+import { useCheckRequestCount } from '@/hooks/useCheckRequestCount'
 import { dataCache } from '@/lib/dataCache'
 import {
   deleteCsvTransaction,
@@ -90,11 +91,14 @@ export const useHistory = () => {
   const searchScope = submittedQuery ? 'all' : 'current'
   const requiredMonths = searchScope === 'all' ? allMonths : [currentMonth]
   const isReady = hasMonths && requiredMonths.every((month) => cached.get(monthTransactions(month).id)?.isStale === false)
-  const loadKey = JSON.stringify([searchScope, activeTab, submittedQuery, requiredMonths, retry])
+  // 検索中は全部の月を読み直すことになるので、変更の知らせでは動かさず、次に検索したときに確かめる
+  const checkRequest = useCheckRequestCount()
+  const viewCheckRequest = searchScope === 'all' ? null : checkRequest
+  const loadKey = JSON.stringify([searchScope, activeTab, submittedQuery, requiredMonths, retry, viewCheckRequest])
   const loadForView = useEffectEvent((isActive: () => boolean) =>
     loadMonths(
       requiredMonths,
-      // 検索ではすべての月を使うので、手元にない月だけを読み込む
+      // 検索ではすべての月を使うので、手元にない月と、変わったと知らされた月だけを読み込む
       (month) => loadMonthTransactions(month, getHeaders, { onlyIfMissing: searchScope === 'all' }),
       isActive
     )

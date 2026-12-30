@@ -246,6 +246,15 @@ shared-supabase-db の `20261230120000_receipt_data_and_account_deletion.sql` �
 
 画面は `frontend/src/features/account/components/DataDeletionDialog.tsx`。
 
+### 5.5.2 AI家計簿の変更通知
+
+shared-supabase-db の `20261230180000_receipt_private_broadcast.sql` が、`receipts`、`receipt_items`、`csv_transactions`、`csv_presets`、`chat_messages` の変更を、本人だけのPrivate Broadcast `receipt-manager:user:<user_id>`（event `receipt-manager-change`）へ通知する。payloadは表の名前と操作の種類だけ。
+
+- 文単位のtriggerなので、CSVの一括登録も1回の通知になる。通知に失敗しても保存は続ける
+- 受け取る側は `frontend/src/lib/changeNotice.ts`。画面での使い方は [spec-main-navigation.md](./spec-main-navigation.md) を参照
+- 隔離SQLテスト: shared-supabase-db の `npm run test:sql:receipt-private-broadcast`
+- DB契約がこのtriggerを必須とするため、本番DBへ適用する前にアプリをデプロイすると、deployのDB確認で止まる
+
 ### 5.6 price-memo Private Broadcast 通知
 
 `20261018120000_price_memo_private_broadcast.sql` は `price_folders`、`price_records`、`price_memo_items`、`price_stores` の変更を、ユーザー専用Private Broadcast `price-memo:user:<user_id>` へ通知する。payloadは対象表と操作種別のみ。price-memoクライアントがRLS付きAPIで再取得するための無効化通知であり、レコード同期や同時編集CASではない。
@@ -425,8 +434,9 @@ receipt-manager/
 | 2026-12-30 | ログインなしのデモ（「ログインせずに試す」）を追加 |
 | 2026-12-30 | 「データの削除」を追加（AI家計簿の全データ削除、アカウント削除）。DB契約を1.1.0に更新 |
 | 2026-12-29 | PCの登録画面で3つの枠の左端に説明を追加し、手動入力を枠の右端から出てくる動きで開くよう変更 |
-| 2026-12-30 | 履歴の編集画面に、レシートとカード明細を集計に入れるかの選択を追加。DB契約を1.2.0に更新 |
+| 2026-12-30 | 履歴の編集画面に、レシートとカード明細を集計に入れるかの選択を追加。DB契約を1.3.0に更新 |
 | 2026-12-30 | 統計とAIチャットで、キャッシュレスのレシートとカード明細を二重に数えないよう変更。「カード（未分類）」をやめ、レシートのない分だけをカテゴリの下に表示 |
+| 2026-12-30 | 別の端末での変更をSupabase Realtimeの通知で受け取り、変わったデータだけを読み直す形に変更。DB契約を1.2.0に更新 |
 | 2026-12-30 | 画面を切り替えるたびの読み直しをやめ、読んだ内容を `frontend/src/lib/dataCache.ts` に残して、変更があったときだけ表示し直す形に変更 |
 | 2026-12-29 | Supabase Freeプランの停止を防ぐ `scripts/supabase-keepalive.sh` を追加し、本番deployでVPSへ配置 |
 | 2026-11-30 | 登録画面を、開始画面で方法を選んで各作業画面に移る形に整理。CSV（カード明細）の呼び名を統一し、「抽出ルール」を「明細の形式」に改称。ブラウザ標準のalert/confirmをやめ、通知・画面内のエラー表示・確認ダイアログに置き換え |
