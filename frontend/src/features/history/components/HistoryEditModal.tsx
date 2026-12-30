@@ -94,7 +94,7 @@ export const HistoryEditModal: React.FC<HistoryEditModalProps> = ({
                   onChange={(val) =>
                     setEditTarget({ ...csvTarget, price: val === '' || val === '-' ? 0 : Number(val) })
                   }
-                  className="w-full text-right"
+                  className="w-full"
                 />
               </label>
               <div className="col-span-full flex gap-4 sm:col-span-1">
