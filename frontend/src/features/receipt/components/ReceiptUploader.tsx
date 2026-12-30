@@ -221,7 +221,7 @@ export const ReceiptUploader: React.FC<ReceiptUploaderProps> = ({ ref, onStatusC
         </>
       )}
       {(hasFailedTask || hasStrandedIdleTask) && (
-        <div className="flex justify-center border-t border-[var(--rm-border-subtle)] pt-4 sm:justify-end">
+        <div className="border-t border-[var(--rm-border-subtle)] pt-4">
           <button
             onClick={handleRetryPending}
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[var(--rm-primary)] px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[var(--rm-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
