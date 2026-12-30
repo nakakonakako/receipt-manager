@@ -16,6 +16,7 @@ import {
   getUnexplainedDifference,
   updateReceiptTotal,
 } from '../utils/receiptTotal'
+import { getPurchaseDateNotice } from '../utils/purchaseDate'
 import { emptyLineItem, toSavedItem } from '../utils/receiptItems'
 import { SearchTagsInput } from './SearchTagsInput'
 import { MAIN_CATEGORIES } from '../constants/categories'
@@ -29,6 +30,14 @@ function normalizeEditingItem(item: ReceiptItem): EditingItem {
     search_tags: item.search_tags ?? [],
   }
 }
+
+/** 読み違いの可能性を知らせる。保存は止めない */
+const EditorNotice: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <p className="flex items-start gap-1.5 text-sm text-[var(--rm-warning)]">
+    <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+    <span>{children}</span>
+  </p>
+)
 
 export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
   initialData,
@@ -57,6 +66,8 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
   const itemsSum = items.reduce((sum, item) => sum + Number(item.price || 0), 0)
   const totalAmount = getReceiptTotal(mode, itemsSum, amount)
   const adjustmentAmount = getReceiptAdjustment(mode, itemsSum, amount)
+  // tax_amount は読み取った直後だけある。手動入力と保存済みのレシートでは日付を疑わない
+  const dateNotice = initialData.tax_amount === undefined ? null : getPurchaseDateNotice(date, new Date())
   const unexplainedDifference = getUnexplainedDifference(totalAmount, itemsSum, initialData.tax_amount)
 
   const handleItemChange = (
@@ -161,6 +172,9 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
                 <option value="cashless">キャッシュレス</option>
               </select>
             </label>
+          </div>
+          <div role="status" className={dateNotice ? '-mt-1.5 sm:basis-full' : 'hidden'}>
+            {dateNotice && <EditorNotice>{dateNotice}</EditorNotice>}
           </div>
           <label className="min-w-0 sm:flex-1 sm:basis-56">
             <span className={fieldLabel}>
@@ -304,12 +318,11 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
               />
             </label>
           </div>
-          <div role="status">
+          <div role="status" className="mt-2 flex justify-end empty:hidden">
             {unexplainedDifference > 0 && (
-              <p className="mt-2 flex items-start justify-end gap-1.5 text-sm text-[var(--rm-warning)]">
-                <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+              <EditorNotice>
                 品目と消費税の合計が、レシートの合計と¥{unexplainedDifference.toLocaleString()}合いません。金額を確認してください
-              </p>
+              </EditorNotice>
             )}
           </div>
         </section>

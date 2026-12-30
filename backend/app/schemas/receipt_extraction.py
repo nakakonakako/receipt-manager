@@ -43,7 +43,10 @@ class ExtractedLine(BaseModel):
         )
     )
     item_name: str = Field(
-        description="Name printed on the line. For 'cancellation', the name of the cancelled product without the cancel mark."
+        description="Name printed on the line. For 'cancellation', the name of the cancelled product without the cancel mark. DO NOT include the quantity or tax-rate marks such as '*', '※', '軽'."
+    )
+    quantity: int = Field(
+        description="Number of units that the printed amount covers (e.g., 2 for '2コX単645' or 'x2'). Return 1 when no quantity is printed. DO NOT use the pack size in the product name (e.g., '10個入', '5P')."
     )
     amount: int = Field(
         description="Amount exactly as printed on this line, for the whole quantity. DO NOT calculate, add tax, or subtract discounts. Use 0 for free lines."

@@ -8,6 +8,7 @@ def line(line_type, item_name, amount, main_category="食費", **extra):
     return {
         "line_type": line_type,
         "item_name": item_name,
+        "quantity": 1,
         "amount": amount,
         "main_category": main_category,
         "sub_category": "細目",
@@ -121,11 +122,53 @@ class ReceiptRulesTests(unittest.TestCase):
 
     def test_partial_and_unmatched_cancellations_keep_the_sum(self):
         _, partial = self.build(
-            [line("product", "卵", 400), line("cancellation", "卵", -200)], 200
+            [
+                line("product", "卵", 600, quantity=3),
+                line("cancellation", "卵", -200),
+            ],
+            400,
         )
-        self.assertEqual(partial, [("卵", 200)])
+        self.assertEqual(partial, [("卵 ×2", 400)])
+        _, single = self.build(
+            [
+                line("product", "卵", 400, quantity=2),
+                line("cancellation", "卵", -200),
+            ],
+            200,
+        )
+        self.assertEqual(single, [("卵", 200)])
         _, unmatched = self.build([line("cancellation", "返品", -500)], -500)
         self.assertEqual(unmatched, [("返品", -500)])
+
+    def test_quantity_is_shown_in_the_name(self):
+        for printed in ("ガム", "ガム x2", "ガム×2個"):
+            with self.subTest(printed=printed):
+                receipt, prices = self.build(
+                    [line("product", printed, 1290, quantity=2)], 1290
+                )
+                self.assertEqual(prices, [("ガム ×2", 1290)])
+                self.assert_balanced(receipt)
+
+    def test_reduced_tax_mark_is_removed_from_the_name(self):
+        for printed in ("*ガム", "※ ガム", "ガム"):
+            with self.subTest(printed=printed):
+                _, prices = self.build([line("product", printed, 100)], 100)
+                self.assertEqual(prices, [("ガム", 100)])
+
+    def test_numbers_in_a_product_name_are_not_quantities(self):
+        for name in ("卵 10個入", "タオル 30×80", "ティッシュ5P"):
+            with self.subTest(name=name):
+                _, prices = self.build([line("product", name, 300)], 300)
+                self.assertEqual(prices, [(name, 300)])
+
+    def test_past_category_is_found_with_or_without_the_quantity(self):
+        lines = [line("product", "ガム", 1290, quantity=2)]
+        self.assertEqual(product_names(extraction(lines, 1290)), ["ガム", "ガム ×2"])
+        past = {"main_category": "その他", "sub_category": "過去"}
+        for saved_name in ("ガム", "ガム ×2"):
+            with self.subTest(saved_name=saved_name):
+                receipt, _ = self.build(lines, 1290, learned={saved_name: past})
+                self.assertEqual(receipt["items"][0]["sub_category"], "過去")
 
     def test_past_categories_apply_only_to_products(self):
         lines = [

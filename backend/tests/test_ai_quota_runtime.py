@@ -186,6 +186,7 @@ def _extracted_receipt():
                     {
                         "line_type": "product",
                         "item_name": "private",
+                        "quantity": 1,
                         "amount": 100,
                         "main_category": "食費",
                         "sub_category": "野菜",

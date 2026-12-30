@@ -27,6 +27,7 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 GEMINI_MODEL = "gemini-3.8-flash"
+JST = datetime.timezone(datetime.timedelta(hours=9))
 
 
 class GeminiService:
@@ -72,8 +73,10 @@ class GeminiService:
             ),
         )
 
-        prompt = """
+        today = datetime.datetime.now(JST).date().isoformat()
+        prompt = f"""
         Analyze the receipt image(s) and extract data according to the schema.
+        Today is {today}. Receipts are usually recent and never dated in the future. Read each digit of the year carefully, and when a digit is unclear, choose the year closest to today.
         Copy each line as printed and label it with line_type. Do not merge, skip, or recalculate lines.
         If multiple images are provided, they are parts of a single long receipt.
         Please combine the lines appropriately without duplicating them.

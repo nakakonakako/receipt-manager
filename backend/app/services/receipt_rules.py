@@ -3,6 +3,7 @@
 The rules are described in docs/spec-receipt-line-rules.md.
 """
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 
@@ -22,6 +23,12 @@ SHARED_SUB_CATEGORIES = {
 }
 
 
+# The model sometimes leaves "x2" in the name even though it returns quantity.
+PRINTED_QUANTITY = re.compile(r"\s*[x×✕*]\s*(\d+)\s*[個コ点]?$", re.IGNORECASE)
+
+REDUCED_TAX_MARK = re.compile(r"^[*＊※\s]+")
+
+
 @dataclass
 class _Row:
     name: str
@@ -30,16 +37,19 @@ class _Row:
     main_category: str
     sub_category: str
     search_tags: list[str] = field(default_factory=list)
+    quantity: int = 1
 
 
 def product_names(extraction: ReceiptExtraction) -> list[str]:
     """Names whose past categories may be reused. Discounts and fees are not."""
-    return [
-        line.item_name
-        for receipt in extraction.receipts
-        for line in receipt.lines
-        if line.line_type == "product" and line.amount != 0
-    ]
+    names: dict[str, None] = {}
+    for receipt in extraction.receipts:
+        for line in receipt.lines:
+            if line.line_type == "product" and line.amount != 0:
+                name = _base_name(line)
+                names[name] = None
+                names[_labelled(name, line.quantity)] = None
+    return list(names)
 
 
 def build_receipts(
@@ -94,7 +104,7 @@ def _build_receipt(receipt: ExtractedReceipt, learned: dict[str, dict]) -> dict:
         "store_name": receipt.store_name,
         "items": [
             {
-                "item_name": row.name,
+                "item_name": _labelled(row.name, row.quantity),
                 "price": row.price,
                 "main_category": row.main_category,
                 "sub_category": row.sub_category,
@@ -108,17 +118,32 @@ def _build_receipt(receipt: ExtractedReceipt, learned: dict[str, dict]) -> dict:
     }
 
 
+def _base_name(line: ExtractedLine) -> str:
+    name = REDUCED_TAX_MARK.sub("", line.item_name) or line.item_name
+    printed = PRINTED_QUANTITY.search(name)
+    if printed and int(printed[1]) == line.quantity:
+        return name[: printed.start()] or name
+    return name
+
+
+def _labelled(name: str, quantity: int) -> str:
+    """Show that the price covers several units. The DB has no quantity column."""
+    return f"{name} ×{quantity}" if quantity > 1 else name
+
+
 def _product_row(
     line: ExtractedLine, learned: dict[str, dict], price: int | None = None
 ) -> _Row:
-    past = learned.get(line.item_name, {})
+    name = _base_name(line)
+    past = learned.get(_labelled(name, line.quantity)) or learned.get(name) or {}
     return _Row(
-        name=line.item_name,
+        name=name,
         price=line.amount if price is None else price,
         is_product=True,
         main_category=past.get("main_category") or line.main_category,
         sub_category=past.get("sub_category") or line.sub_category,
         search_tags=line.search_tags,
+        quantity=max(line.quantity, 1),
     )
 
 
@@ -137,7 +162,12 @@ def _cancel(rows: list[_Row], name: str, amount: int) -> bool:
     )
     if target is None:
         return False
-    # 2個のうち1個だけの取り消しでは、残りの金額が残る
+    # 2個のうち1個だけの取り消しでは、残りの金額と個数にする
+    remaining, remainder = divmod(
+        (target.price - amount) * target.quantity, target.price
+    )
+    if remainder == 0:
+        target.quantity = remaining
     target.price -= amount
     return True
 
