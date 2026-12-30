@@ -33,10 +33,6 @@ class ReceiptData(BaseModel):
     )
 
 
-class ReceiptDatas(BaseModel):
-    receipts: list[ReceiptData]
-
-
 class SearchQuery(BaseModel):
     query: str = Field(min_length=1, max_length=500)
     data_type: Literal["all", "receipt", "log"] = "all"

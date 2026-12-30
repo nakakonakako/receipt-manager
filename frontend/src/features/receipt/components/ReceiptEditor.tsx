@@ -1,4 +1,4 @@
-import { Lock, Plus, X } from 'lucide-react'
+import { CircleAlert, Lock, Plus, X } from 'lucide-react'
 import React, { useState } from 'react'
 import {
   type Receipt,
@@ -10,7 +10,12 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { DateInput } from '@/components/ui/DateInput'
 import { NumberInput } from '@/components/ui/NumberInput'
-import { getReceiptAdjustment, getReceiptTotal, updateReceiptTotal } from '../utils/receiptTotal'
+import {
+  getReceiptAdjustment,
+  getReceiptTotal,
+  getUnexplainedDifference,
+  updateReceiptTotal,
+} from '../utils/receiptTotal'
 import { emptyLineItem, toSavedItem } from '../utils/receiptItems'
 import { SearchTagsInput } from './SearchTagsInput'
 import { MAIN_CATEGORIES } from '../constants/categories'
@@ -52,6 +57,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
   const itemsSum = items.reduce((sum, item) => sum + Number(item.price || 0), 0)
   const totalAmount = getReceiptTotal(mode, itemsSum, amount)
   const adjustmentAmount = getReceiptAdjustment(mode, itemsSum, amount)
+  const unexplainedDifference = getUnexplainedDifference(totalAmount, itemsSum, initialData.tax_amount)
 
   const handleItemChange = (
     index: number,
@@ -297,6 +303,14 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
                 className="h-10 w-28 text-right text-lg font-bold sm:w-32"
               />
             </label>
+          </div>
+          <div role="status">
+            {unexplainedDifference > 0 && (
+              <p className="mt-2 flex items-start justify-end gap-1.5 text-sm text-[var(--rm-warning)]">
+                <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                品目と消費税の合計が、レシートの合計と¥{unexplainedDifference.toLocaleString()}合いません。金額を確認してください
+              </p>
+            )}
           </div>
         </section>
       </div>
