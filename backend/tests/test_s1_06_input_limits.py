@@ -439,6 +439,39 @@ class S106ApiInputLimitTests(unittest.TestCase):
             ],
         )
 
+    def test_search_monthly_totals_count_card_spending_once(self):
+        def receipt(receipt_id, date, total, payment_method):
+            return {
+                "id": receipt_id,
+                "date": date,
+                "store_name": "店",
+                "total_amount": total,
+                "payment_method": payment_method,
+            }
+
+        service = SupabaseService.__new__(SupabaseService)
+        service.client = FakeSupabaseClient(
+            receipts=[
+                receipt("a", "2026-10-01", 500, "cash"),
+                receipt("b", "2026-10-02", 3000, "cashless"),
+                receipt("c", "2026-11-01", 700, "cashless"),
+            ],
+            receipt_items=[],
+            csv_transactions=[
+                {"id": "x", "date": "2026-10-03", "store": "店", "price": 3000},
+                {"id": "y", "date": "2026-10-04", "store": "電力", "price": 5000},
+            ],
+        )
+        result = service.get_all_data(data_type="all", period="all")
+        self.assertIn("2026-10-02,店,合計,3000,card", result)
+        self.assertTrue(
+            result.endswith("\n\nmonth,total_spending\n2026-10,8500\n2026-11,700")
+        )
+        for data_type in ("receipt", "log"):
+            self.assertNotIn(
+                "total_spending", service.get_all_data(data_type, period="all")
+            )
+
     def test_gemini_client_uses_explicit_http_timeout(self):
         from google.genai._api_client import get_timeout_in_seconds, retry_args
 

@@ -115,7 +115,7 @@ Supabase（Auth + Postgres + RLS）
 | CSV | `frontend/src/features/csv/` | 現行 | CSV → 列マッピング（Gemini またはプリセット）→ 月ごとの `/save_csv`。1ファイルはヘッダーを含む論理行20,000行、20MiBまで。日付範囲の制限はなく、複数年を含められる |
 | 履歴 | `frontend/src/features/history/` | 現行・強化予定 | 年別の月選択、月別合計、明細編集削除、入力に応じた全期間検索。上部操作の配置は [履歴ツールバー仕様](./spec-history-toolbar-compact.md)。分類フィルタは [planned-history-category-filter.md](./planned-history-category-filter.md) |
 | AIチャット | `frontend/src/features/search/` | 現行 | `/search` + `chat_messages` 履歴 |
-| ダッシュボード | `frontend/src/features/dashboard/` | 現行 | `main_category` 集計と店・支払い先別の合計（上位10件とその他）を金額の多い順の横棒で表示。CSV は「カード（未分類）」扱い |
+| ダッシュボード | `frontend/src/features/dashboard/` | 現行 | `main_category` 集計と店・支払い先別の合計（上位10件とその他）を金額の多い順の横棒で表示。カード払いを二重に数えない決まりは [支出の数え方](./spec-spending-totals.md) |
 
 ### 4.3 バックエンド API（`backend/app/main.py`）
 
@@ -425,6 +425,7 @@ receipt-manager/
 | 2026-12-30 | ログインなしのデモ（「ログインせずに試す」）を追加 |
 | 2026-12-30 | 「データの削除」を追加（AI家計簿の全データ削除、アカウント削除）。DB契約を1.1.0に更新 |
 | 2026-12-29 | PCの登録画面で3つの枠の左端に説明を追加し、手動入力を枠の右端から出てくる動きで開くよう変更 |
+| 2026-12-30 | 統計とAIチャットで、キャッシュレスのレシートとカード明細を二重に数えないよう変更。「カード（未分類）」をやめ、レシートのない分だけをカテゴリの下に表示 |
 | 2026-12-30 | 画面を切り替えるたびの読み直しをやめ、読んだ内容を `frontend/src/lib/dataCache.ts` に残して、変更があったときだけ表示し直す形に変更 |
 | 2026-12-29 | Supabase Freeプランの停止を防ぐ `scripts/supabase-keepalive.sh` を追加し、本番deployでVPSへ配置 |
 | 2026-11-30 | 登録画面を、開始画面で方法を選んで各作業画面に移る形に整理。CSV（カード明細）の呼び名を統一し、「抽出ルール」を「明細の形式」に改称。ブラウザ標準のalert/confirmをやめ、通知・画面内のエラー表示・確認ダイアログに置き換え |

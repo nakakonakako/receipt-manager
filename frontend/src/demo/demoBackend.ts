@@ -1,6 +1,7 @@
 import { AxiosError, type AxiosAdapter, type AxiosResponse } from 'axios'
 import type { CsvMapping, CsvPreset, ParsedTransaction } from '../features/csv/types/index.ts'
 import type { HistoryCsvTransaction, HistoryReceipt, HistoryReceiptItem } from '../features/history/types/index.ts'
+import { getMonthlyStats } from '../features/dashboard/utils/monthlyStats.ts'
 import type { Receipt } from '../features/receipt/types/index.ts'
 import { EXAMPLE_QUESTIONS } from '../features/search/constants/exampleQuestions.ts'
 import type { DemoBackend } from './demoMode.ts'
@@ -68,14 +69,9 @@ const answerQuestion = (store: DemoStore, { query, data_type, period }: SearchRe
 
   if (question === storeQuestion) {
     const lastMonth = monthOf(today, 1)
-    const totals = new Map<string, number>()
-    const add = (date: string, name: string, amount: number) => {
-      if (date.startsWith(lastMonth)) totals.set(name, (totals.get(name) ?? 0) + amount)
-    }
-    receipts.forEach((receipt) => add(receipt.date, receipt.store_name, receipt.total_amount))
-    statements.forEach((statement) => add(statement.date, statement.store, statement.price))
-    const [top] = [...totals].sort((a, b) => b[1] - a[1])
-    return top ? `先月いちばん使った店は **${top[0]}** で、合計 **${yen(top[1])}** です。` : NO_DATA_ANSWER
+    const inLastMonth = (row: { date: string }) => row.date.startsWith(lastMonth)
+    const [top] = getMonthlyStats(receipts.filter(inLastMonth), statements.filter(inLastMonth)).stores
+    return top ? `先月いちばん使った店は **${top.name}** で、合計 **${yen(top.value)}** です。` : NO_DATA_ANSWER
   }
 
   if (question === goodsQuestion) {

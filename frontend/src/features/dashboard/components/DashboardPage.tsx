@@ -3,6 +3,7 @@ import React, { useState, useMemo } from 'react'
 import { MonthPicker } from '@/components/MonthPicker'
 import { LoadError } from '@/components/ui/LoadError'
 import { useAvailableMonths, useMonthTransactions } from '@/features/history/hooks/useTransactions'
+import { getMonthlyStats, type StatRow } from '../utils/monthlyStats'
 import type {
   HistoryReceipt,
   HistoryCsvTransaction,
@@ -12,14 +13,36 @@ const STORE_LIMIT = 10
 const NO_RECEIPTS: HistoryReceipt[] = []
 const NO_STATEMENTS: HistoryCsvTransaction[] = []
 
-const ShareBar: React.FC<{ share: number }> = ({ share }) => (
+const ShareBar: React.FC<{ share: number; muted?: boolean }> = ({ share, muted = false }) => (
   <div aria-hidden="true" className="mt-2 h-2 w-full rounded-full bg-[var(--rm-surface-muted)]">
     <div
-      className="h-full rounded-full bg-[var(--rm-primary)]"
+      className={`h-full rounded-full ${muted ? 'bg-[var(--rm-text-muted)]' : 'bg-[var(--rm-primary)]'}`}
       style={{ width: `${Math.max(share * 100, 0.5)}%` }}
     />
   </div>
 )
+
+const CategoryRow: React.FC<{ row: StatRow; total: number; muted?: boolean }> = ({ row, total, muted }) => {
+  const share = total > 0 ? row.value / total : 0
+  return (
+    <li className="py-3">
+      <div className="flex min-w-0 items-baseline justify-between gap-3">
+        <span className="min-w-0 break-words font-semibold text-[var(--rm-text-primary)]">
+          {row.name}
+        </span>
+        <span className="flex shrink-0 items-baseline gap-3">
+          <span className="rm-amount w-14 text-right text-sm text-[var(--rm-text-muted)]">
+            {(share * 100).toFixed(1)}%
+          </span>
+          <span className="rm-amount min-w-24 text-right font-bold text-[var(--rm-text-primary)]">
+            ¥{row.value.toLocaleString()}
+          </span>
+        </span>
+      </div>
+      <ShareBar share={share} muted={muted} />
+    </li>
+  )
+}
 
 export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoToRegister }) => {
   const { months, hasError: hasMonthsError, retry: retryMonths } = useAvailableMonths()
@@ -36,52 +59,13 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
   const hasError = hasMonthsError || hasDataError
   const isLoading = !hasError && (!months || (currentMonth !== '' && !isReady))
 
-  const chartData = useMemo(() => {
-    const categoryMap: Record<string, number> = {}
-
-    receipts.forEach((receipt) => {
-      let itemsSum = 0
-      receipt.receipt_items.forEach((item) => {
-        const cat = item.main_category || 'その他'
-        categoryMap[cat] = (categoryMap[cat] || 0) + item.price
-        itemsSum += item.price
-      })
-
-      const adjustment = receipt.total_amount - itemsSum
-      if (adjustment !== 0) {
-        categoryMap['消費税・調整額'] =
-          (categoryMap['消費税・調整額'] || 0) + adjustment
-      }
-    })
-
-    csvData.forEach((csv) => {
-      categoryMap['カード（未分類）'] =
-        (categoryMap['カード（未分類）'] || 0) + csv.price
-    })
-
-    return Object.entries(categoryMap)
-      .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value)
-  }, [receipts, csvData])
-
-  // 店ごとの合計。レシートは店名、カード明細は支払い先でまとめる
-  const storeData = useMemo(() => {
-    const storeMap = new Map<string, { value: number; count: number }>()
-    const add = (name: string, value: number) => {
-      const current = storeMap.get(name) ?? { value: 0, count: 0 }
-      storeMap.set(name, { value: current.value + value, count: current.count + 1 })
-    }
-    receipts.forEach((receipt) => add(receipt.store_name || '店名なし', receipt.total_amount))
-    csvData.forEach((csv) => add(csv.store || '支払い先なし', csv.price))
-    return [...storeMap.entries()]
-      .map(([name, { value, count }]) => ({ name, value, count }))
-      .sort((a, b) => b.value - a.value)
-  }, [receipts, csvData])
+  const { total, categories, uncategorized, stores } = useMemo(
+    () => getMonthlyStats(receipts, csvData),
+    [receipts, csvData]
+  )
   const [showAllStores, setShowAllStores] = useState(false)
-  const topStores = showAllStores ? storeData : storeData.slice(0, STORE_LIMIT)
-  const otherStores = storeData.slice(STORE_LIMIT)
-
-  const totalAmount = chartData.reduce((sum, item) => sum + item.value, 0)
+  const topStores = showAllStores ? stores : stores.slice(0, STORE_LIMIT)
+  const otherStores = stores.slice(STORE_LIMIT)
 
   if (isLoading && allMonths.length === 0) {
     return (
@@ -121,7 +105,7 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
         </div>
       ) : hasError ? (
         <LoadError onRetry={hasMonthsError ? retryMonths : retryData} />
-      ) : chartData.length === 0 ? (
+      ) : receipts.length + csvData.length === 0 ? (
         <div className="flex flex-col items-center gap-4 rounded-[var(--rm-radius-panel)] border border-dashed border-[var(--rm-border)] bg-[var(--rm-surface-subtle)] px-4 py-16 text-center text-sm text-[var(--rm-text-secondary)]">
           この月のデータはありません
           {onGoToRegister && (
@@ -141,7 +125,7 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
               月間合計支出
             </p>
             <p className="rm-amount text-2xl sm:text-3xl font-bold text-[var(--rm-text-primary)]">
-              ¥{totalAmount.toLocaleString()}
+              ¥{total.toLocaleString()}
             </p>
           </div>
 
@@ -152,28 +136,17 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
           </h3>
           {/* One hue, largest first: parts are compared on a shared baseline. */}
           <ul className="divide-y divide-[var(--rm-border-subtle)]">
-            {chartData.map((item) => {
-              const share = totalAmount > 0 ? item.value / totalAmount : 0
-              return (
-                <li key={item.name} className="py-3">
-                  <div className="flex min-w-0 items-baseline justify-between gap-3">
-                    <span className="min-w-0 break-words font-semibold text-[var(--rm-text-primary)]">
-                      {item.name}
-                    </span>
-                    <span className="flex shrink-0 items-baseline gap-3">
-                      <span className="rm-amount w-14 text-right text-sm text-[var(--rm-text-muted)]">
-                        {(share * 100).toFixed(1)}%
-                      </span>
-                      <span className="rm-amount min-w-24 text-right font-bold text-[var(--rm-text-primary)]">
-                        ¥{item.value.toLocaleString()}
-                      </span>
-                    </span>
-                  </div>
-                  <ShareBar share={share} />
-                </li>
-              )
-            })}
+            {categories.map((row) => (
+              <CategoryRow key={row.name} row={row} total={total} />
+            ))}
           </ul>
+          {uncategorized.length > 0 && (
+            <ul className={`divide-y divide-[var(--rm-border-subtle)] ${categories.length > 0 ? 'border-t-2 border-[var(--rm-border)]' : ''}`}>
+              {uncategorized.map((row) => (
+                <CategoryRow key={row.name} row={row} total={total} muted />
+              ))}
+            </ul>
+          )}
           </section>
 
           <section>
@@ -182,7 +155,7 @@ export const DashboardPage: React.FC<{ onGoToRegister?: () => void }> = ({ onGoT
             </h3>
             <ul className="divide-y divide-[var(--rm-border-subtle)]">
               {topStores.map((store) => {
-                const share = totalAmount > 0 ? store.value / totalAmount : 0
+                const share = total > 0 ? store.value / total : 0
                 return (
                   <li key={store.name} className="py-3">
                     <div className="flex min-w-0 items-baseline justify-between gap-3">
