@@ -73,7 +73,7 @@ jobs:
       - name: Require latest main commit
         run: python3 scripts/assert-latest-main.py "$GITHUB_SHA"
       - name: Verify shared production DB contract
-        uses: nakakonakako/shared-supabase-db/.github/actions/consumer-production-db-check@c06454f78cc3db27964829fd0e357cbb0d3536f8
+        uses: nakakonakako/shared-supabase-db/.github/actions/consumer-production-db-check@24e0eb1a3928cd7501b9cb8d4f7a175b4cd6ae3e
         with:
           app-id: receipt-manager
           app-commit-sha: ${{ github.sha }}

@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 INTEGRITY_RUNNER = ROOT / "scripts/verify-production-db-integrity.py"
 DEPLOY = ROOT / ".github/workflows/deploy.yml"
-SHARED_ACTION_SHA = "c06454f78cc3db27964829fd0e357cbb0d3536f8"
+SHARED_ACTION_SHA = "24e0eb1a3928cd7501b9cb8d4f7a175b4cd6ae3e"
 
 
 class ProductionGateTests(unittest.TestCase):
