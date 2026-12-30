@@ -13,6 +13,8 @@ export interface HistoryReceipt {
   store_name: string
   total_amount: number
   payment_method: string
+  /** 集計に入れないとき false */
+  include_in_totals?: boolean | null
   receipt_items: HistoryReceiptItem[]
 }
 
@@ -21,6 +23,8 @@ export interface HistoryCsvTransaction {
   date: string
   store: string
   price: number
+  /** 集計に入れないとき false */
+  include_in_totals?: boolean | null
 }
 
 export interface TransactionsResponse {

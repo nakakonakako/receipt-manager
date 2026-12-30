@@ -17,6 +17,11 @@ const HistoryActionIcon: React.FC<{ action: 'edit' | 'delete' }> = ({
   return <Icon aria-hidden="true" className="h-5 w-5 sm:h-4 sm:w-4" />
 }
 
+/** 編集で集計に「入れない」にした行の目印 */
+const NotCountedLabel: React.FC = () => (
+  <span className="shrink-0 text-xs text-[var(--rm-text-muted)]">集計外</span>
+)
+
 export const HistoryPage: React.FC = () => {
   const receiptCardRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const touchStartXRef = useRef<number | null>(null)
@@ -308,8 +313,9 @@ export const HistoryPage: React.FC = () => {
                         <HistoryActionIcon action="delete" />
                       </button>
                     </div>
-                    <div className="pointer-events-none relative font-semibold text-[var(--rm-text-primary)] min-w-0 truncate text-base sm:flex-1 sm:order-2">
-                      {receipt.store_name}
+                    <div className="pointer-events-none relative flex min-w-0 items-baseline gap-2 text-base sm:flex-1 sm:order-2">
+                      <span className="truncate font-semibold text-[var(--rm-text-primary)]">{receipt.store_name}</span>
+                      {receipt.include_in_totals === false && <NotCountedLabel />}
                     </div>
                     <span className="pointer-events-none relative rm-amount font-bold text-[var(--rm-text-primary)] text-right text-lg pr-[14px] sm:pr-0 sm:min-w-24 sm:order-3">
                       ¥{receipt.total_amount.toLocaleString()}
@@ -406,8 +412,9 @@ export const HistoryPage: React.FC = () => {
                         <HistoryActionIcon action="delete" />
                       </button>
                     </div>
-                    <div className="font-semibold text-[var(--rm-text-primary)] min-w-0 truncate text-base sm:flex-1 sm:order-2">
-                      {csv.store}
+                    <div className="flex min-w-0 items-baseline gap-2 text-base sm:flex-1 sm:order-2">
+                      <span className="truncate font-semibold text-[var(--rm-text-primary)]">{csv.store}</span>
+                      {csv.include_in_totals === false && <NotCountedLabel />}
                     </div>
                     <span className="rm-amount font-bold text-[var(--rm-text-primary)] text-right text-lg pr-[14px] sm:pr-0 sm:min-w-24 sm:order-3">
                       ¥{csv.price.toLocaleString()}

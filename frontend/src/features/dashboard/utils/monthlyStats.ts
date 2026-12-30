@@ -26,8 +26,14 @@ const byValue = (a: StatRow, b: StatRow) => b.value - a.value
 /**
  * 1か月分の支出をまとめる（docs/spec-spending-totals.md）。
  * キャッシュレスのレシートとカード明細は同じ買い物を含むので、合計の大きいほうだけを数える。
+ * 集計に「入れない」にした行は、品目も含めて除く。
  */
-export const getMonthlyStats = (receipts: HistoryReceipt[], statements: HistoryCsvTransaction[]): MonthlyStats => {
+export const getMonthlyStats = (
+  allReceipts: HistoryReceipt[],
+  allStatements: HistoryCsvTransaction[]
+): MonthlyStats => {
+  const receipts = allReceipts.filter((receipt) => receipt.include_in_totals !== false)
+  const statements = allStatements.filter((row) => row.include_in_totals !== false)
   const cardReceipts = receipts.filter((receipt) => receipt.payment_method === 'cashless')
   const receiptTotal = sumOf(receipts, (receipt) => receipt.total_amount)
   const withoutReceipt =
