@@ -125,7 +125,7 @@ Supabase（Auth + Postgres + RLS）
 | POST | `/analyze` | 要 | レシート画像の Gemini 解析 + [行の振り分け](./spec-receipt-line-rules.md) + 学習カテゴリ適用。1回10枚・1枚10MiB・合計12MiB・JPEG/PNG/WebPのみ（実データ判定）。HEIC/HEIFは明示拒否。全検証後に AI 利用枠を claim してから Gemini | 現行 |
 | POST | `/save` | 要 | レシート・明細の保存 | 現行 |
 | POST | `/search` | 要 | 家計 Q&A。データ取得・空結果・サイズ上限のあとに、Gemini が必要なときだけ AI 利用枠を claim | 現行 |
-| GET | `/available_months` | 要 | データがある月一覧 | 現行 |
+| GET | `/available_months` | 要 | データがある月一覧（件数の上限で欠けないよう全件を分けて読む） | 現行 |
 | GET | `/transactions` | 要 | 指定月のレシート + CSV | 現行 |
 | POST | `/analyze_csv` | 要 | CSV 列推定・パース（マッピング未指定時は Gemini で列推定）。論理行20,000行または20MiB文字を超える入力は、解析と Gemini 呼び出しの前に拒否。AI 推定が必要なときだけ利用枠を claim | 現行 |
 | POST | `/save_csv` | 要 | CSV 行保存。月ごとの分割送信はフロントの既存経路 | 現行 |
