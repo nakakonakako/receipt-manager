@@ -5,7 +5,7 @@
 `.github/workflows/deploy.yml` は `main` push と `workflow_dispatch` で起動し、次の全条件を満たした場合だけbuild・VPS deployへ進む。
 
 1. `quality` の `npm run check` が成功
-2. `production-db-check` Environment内で、固定SHA `c06454f78cc3db27964829fd0e357cbb0d3536f8` の `consumer-production-db-check` actionが成功
+2. `production-db-check` Environment内で、固定SHA `24e0eb1a3928cd7501b9cb8d4f7a175b4cd6ae3e` の `consumer-production-db-check` actionが成功
 3. RPC・AI quota・ACL integrityの既存診断がすべて`PASS`
 
 shared actionは、Production DB identity、shared-supabase-dbのmigration inventory/historyが`IN_SYNC`であること、対象receipt-manager commitのDB契約が`STATIC PASS`であることを確認する。`PENDING`、`REMOTE_ONLY`、契約不一致、接続・実行エラーはdeployを停止する。receipt-managerの`supabase/migrations/`をDB全体のmigration履歴として使わず、本番migrationの自動適用もしない。
