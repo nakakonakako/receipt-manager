@@ -82,7 +82,9 @@ describe('demo API', () => {
     assert.deepEqual((await api.post('/sort_stores')).data, { remaining: 0 })
     assert.equal(await categoryOf('カフェ こかげ'), '食費')
     assert.equal(await categoryOf('家電のミナミ'), '住居・家具')
-    assert.equal(await categoryOf('さくらマート 駅前店'), null)
+    assert.equal(await categoryOf('さくらマート 駅前店'), '食費')
+    // 名前だけで決まらない支払い先は未分類のまま
+    assert.equal(await categoryOf('くらし雑貨ノート'), null)
   })
 
   it('answers only the example questions, from the current records', async () => {

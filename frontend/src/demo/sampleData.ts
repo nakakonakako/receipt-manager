@@ -109,6 +109,7 @@ export const SAMPLE_STORE_CATEGORIES = new Map([
   ['シネマひかり', '趣味・娯楽'],
   ['オンライン書店しおり', '趣味・娯楽'],
   ['カフェ こかげ', '食費'],
+  ['さくらマート 駅前店', '食費'],
 ])
 
 const pad = (value: number) => String(value).padStart(2, '0')

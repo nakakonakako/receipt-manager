@@ -1,4 +1,5 @@
 import type { HistoryCsvTransaction, HistoryReceipt } from '../../history/types/index.ts'
+import { withoutMatched } from './matchStatements.ts'
 
 export interface StatRow {
   name: string
@@ -49,18 +50,17 @@ const createStoreTotals = () => {
 
 /**
  * カード明細を支払い先のカテゴリに分け、カードのレシートの分を引く。
- * どの明細がどのレシートかは分からないので、未分類の明細、同じカテゴリの明細、金額の多いカテゴリの順に引く。
+ * まず同じ買い物の明細を除く。組にできなかったレシートは、同じカテゴリの明細、未分類の明細、金額の多いカテゴリの順に引く。
  */
-const splitStatements = (statements: HistoryCsvTransaction[], cardReceipts: HistoryReceipt[]) => {
+const splitStatements = (allStatements: HistoryCsvTransaction[], allCardReceipts: HistoryReceipt[]) => {
+  const { receipts: cardReceipts, statements } = withoutMatched(allCardReceipts, allStatements)
   const sorted = new Map<string, number>()
   let unsorted = 0
   statements.forEach((row) => {
     if (row.store_category) addTo(sorted, row.store_category, row.price)
     else unsorted += row.price
   })
-  let shortage = sumOf(cardReceipts, (receipt) => receipt.total_amount) - unsorted
-  if (shortage <= 0) return { sorted, unsorted: -shortage }
-
+  let shortage = sumOf(cardReceipts, (receipt) => receipt.total_amount)
   const receiptItems = new Map<string, number>()
   cardReceipts
     .flatMap((receipt) => receipt.receipt_items)
@@ -72,8 +72,12 @@ const splitStatements = (statements: HistoryCsvTransaction[], cardReceipts: Hist
   }
   const names = [...sorted.keys()]
   names.forEach((name) => take(name, receiptItems.get(name) ?? 0))
+  // 返金で未分類がマイナスのときは、その分もほかのカテゴリから引いて合計を合わせる
+  const fromUnsorted = Math.min(shortage, unsorted)
+  unsorted -= fromUnsorted
+  shortage -= fromUnsorted
   names.sort((a, b) => (sorted.get(b) ?? 0) - (sorted.get(a) ?? 0)).forEach((name) => take(name, Infinity))
-  return { sorted, unsorted: 0 }
+  return { sorted, unsorted }
 }
 
 /**
