@@ -79,7 +79,7 @@ const splitStatements = (statements: HistoryCsvTransaction[], cardReceipts: Hist
 /**
  * 1か月分の支出をまとめる（docs/spec-spending-totals.md）。
  * キャッシュレスのレシートとカード明細は同じ買い物を含むので、合計の大きいほうだけを数える。
- * 明細のほうが多い分は、支払い先のカテゴリに足す。未分類なら「レシートのないカード払い」にする。
+ * 明細のほうが多い分は、支払い先のカテゴリに足す。決まらない分は「未分類」にする。
  * 集計に「入れない」にした行は、品目も含めて除く。
  */
 export const getMonthlyStats = (
@@ -131,7 +131,7 @@ export const getMonthlyStats = (
     categories: [...categoryMap].map(([name, value]) => withPayees({ name, value }, name)).sort(byValue),
     uncategorized: [
       { name: '消費税・調整額', value: receiptTotal - itemTotal },
-      withPayees({ name: 'レシートのないカード払い', value: unsorted }, null),
+      withPayees({ name: '未分類', value: unsorted }, null),
     ].filter((row) => row.value !== 0),
     stores: stores.rows(),
     hasUnsorted: usesStatements && statements.some((row) => row.store_category === undefined),

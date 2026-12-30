@@ -42,7 +42,7 @@ assert.equal(both.total, 8840)
 assert.deepEqual(both.categories, [{ name: '日用品', value: 2300 }, { name: '食費', value: 1500 }])
 assert.deepEqual(values(both.uncategorized), [
   { name: '消費税・調整額', value: 40 },
-  { name: 'レシートのないカード払い', value: 5000 },
+  { name: '未分類', value: 5000 },
 ])
 assert.deepEqual(both.stores.map((row) => row.name), ['電力', 'SUPER', '八百屋', '雑貨店'])
 
@@ -61,7 +61,7 @@ const chosen = stats(
 )
 assert.equal(chosen.total, 300 + 3000 + 5000)
 assert.deepEqual(chosen.categories, [{ name: '日用品', value: 2300 }, { name: '食費', value: 1000 }])
-assert.deepEqual(values(chosen.uncategorized), [{ name: 'レシートのないカード払い', value: 5000 }])
+assert.deepEqual(values(chosen.uncategorized), [{ name: '未分類', value: 5000 }])
 assert.deepEqual(chosen.stores.map((row) => row.name), ['電力', 'SUPER', '雑貨店'])
 
 // 明細だけの月、記録のない月
@@ -82,7 +82,7 @@ assert.deepEqual(values(sorted.categories), [
 ])
 assert.deepEqual(sorted.uncategorized, [
   { name: '消費税・調整額', value: 40 },
-  { name: 'レシートのないカード払い', value: 500, payees: [{ name: 'SUPER', value: 3500, count: 1, canCategorize: true }] },
+  { name: '未分類', value: 500, payees: [{ name: 'SUPER', value: 3500, count: 1, canCategorize: true }] },
 ])
 assert.deepEqual(sorted.categories[0].payees?.map((row) => row.name), ['電力', 'ガス'])
 assert.equal(sorted.categories[2].payees, undefined)
