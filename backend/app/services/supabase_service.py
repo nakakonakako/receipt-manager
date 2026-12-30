@@ -282,13 +282,10 @@ class SupabaseService:
                     date = receipt.get("date")
                     store = receipt.get("store_name")
                     items = items_by_receipt[receipt["id"]]
-                    include = receipt.get("include_in_totals")
-                    is_card = (
-                        receipt.get("payment_method") == "cashless" and include is None
-                    )
+                    is_card = receipt.get("payment_method") == "cashless"
                     # 文字数の上限を使いすぎないよう、必要な行だけに目印を付ける
                     mark = ["card"] if is_card else []
-                    if include is False:
+                    if receipt.get("include_in_totals") is False:
                         mark = ["not_counted"]
                     else:
                         totals = card_receipt_totals if is_card else other_totals
@@ -336,13 +333,9 @@ class SupabaseService:
                 csv_rows = csv_query.execute().data or []
                 for row in csv_rows:
                     month = (row.get("date") or "")[:7]
-                    include = row.get("include_in_totals")
                     mark = []
-                    if include is False:
+                    if row.get("include_in_totals") is False:
                         mark = ["not_counted"]
-                    elif include is True:
-                        mark = ["separate"]
-                        other_totals[month] += row.get("price") or 0
                     else:
                         statement_totals[month] += row.get("price") or 0
                     append_row(

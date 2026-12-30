@@ -497,13 +497,11 @@ class S106ApiInputLimitTests(unittest.TestCase):
             receipts=[
                 receipt("a", 500, "cash", False),
                 receipt("b", 3000, "cashless", None),
-                receipt("c", 200, "cashless", True),
             ],
             receipt_items=[],
             csv_transactions=[
                 statement("x", 4000, None),
                 statement("y", 9000, False),
-                statement("z", 70, True),
             ],
         )
         rows = service.get_all_data(data_type="all", period="all").splitlines()
@@ -512,13 +510,11 @@ class S106ApiInputLimitTests(unittest.TestCase):
             [
                 "2026-10-01,a,合計,500,not_counted",
                 "2026-10-01,b,合計,3000,card",
-                "2026-10-01,c,合計,200",
                 "2026-10-02,x,キャッシュレス決済,4000",
                 "2026-10-02,y,キャッシュレス決済,9000,not_counted",
-                "2026-10-02,z,キャッシュレス決済,70,separate",
                 "",
                 "month,total_spending",
-                "2026-10,4270",
+                "2026-10,4000",
             ],
         )
 

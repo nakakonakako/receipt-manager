@@ -167,11 +167,7 @@ export const ReceiptEditor: React.FC<ReceiptEditorProps> = ({
               <span className={fieldLabel}>支払い方法</span>
               <select
                 value={paymentMethod}
-                onChange={(e) => {
-                  setPaymentMethod(e.target.value)
-                  // 自動の数え方は支払い方法で変わるので、選び直してもらう
-                  setIncludeInTotals(null)
-                }}
+                onChange={(e) => setPaymentMethod(e.target.value)}
                 className="rm-field h-11 w-full px-2 sm:h-10 sm:px-3"
               >
                 <option value="unknown">不明</option>

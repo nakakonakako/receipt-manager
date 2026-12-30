@@ -1,20 +1,19 @@
 import React from 'react'
 
 interface IncludeInTotalsSelectProps {
-  /** null は自動。決まりは docs/spec-spending-totals.md */
-  value: boolean | null
-  onChange: (value: boolean | null) => void
+  /** false は集計に入れない。それ以外（null）は入れる。決まりは docs/spec-spending-totals.md */
+  value: boolean | null | undefined
+  onChange: (value: false | null) => void
 }
 
-/** 支出の集計に数えるかを1件ずつ選ぶ欄 */
+/** 支出の集計に入れるかを1件ずつ選ぶ欄 */
 export const IncludeInTotalsSelect: React.FC<IncludeInTotalsSelectProps> = ({ value, onChange }) => (
   <select
-    value={value === null ? 'auto' : value ? 'include' : 'exclude'}
-    onChange={(e) => onChange(e.target.value === 'auto' ? null : e.target.value === 'include')}
+    value={value === false ? 'exclude' : 'include'}
+    onChange={(e) => onChange(e.target.value === 'exclude' ? false : null)}
     className="rm-field h-11 w-full px-2 sm:h-10 sm:px-3"
   >
-    <option value="auto">自動</option>
-    <option value="include">必ず数える</option>
-    <option value="exclude">数えない</option>
+    <option value="include">入れる</option>
+    <option value="exclude">入れない</option>
   </select>
 )

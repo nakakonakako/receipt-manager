@@ -17,7 +17,7 @@ const HistoryActionIcon: React.FC<{ action: 'edit' | 'delete' }> = ({
   return <Icon aria-hidden="true" className="h-5 w-5 sm:h-4 sm:w-4" />
 }
 
-/** 編集で「数えない」にした行の目印 */
+/** 編集で集計に「入れない」にした行の目印 */
 const NotCountedLabel: React.FC = () => (
   <span className="shrink-0 text-xs text-[var(--rm-text-muted)]">集計外</span>
 )

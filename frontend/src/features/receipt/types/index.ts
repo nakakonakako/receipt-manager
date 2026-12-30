@@ -12,7 +12,7 @@ export interface Receipt {
   items: ReceiptItem[]
   total_amount: number
   payment_method: string
-  /** 集計に数えるか。null は自動。登録済みのレシートを直すときだけ使う */
+  /** 集計に入れないとき false。登録済みのレシートを直すときだけ使う */
   include_in_totals?: boolean | null
   /** 品目の金額に上乗せされた消費税（外税）。読み取り直後だけあり、保存はしない */
   tax_amount?: number

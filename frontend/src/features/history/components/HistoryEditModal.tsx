@@ -108,7 +108,7 @@ export const HistoryEditModal: React.FC<HistoryEditModalProps> = ({
               <label className="col-span-full w-36">
                 <span className={fieldLabel}>集計</span>
                 <IncludeInTotalsSelect
-                  value={csvTarget.include_in_totals ?? null}
+                  value={csvTarget.include_in_totals}
                   onChange={(value) => setEditTarget({ ...csvTarget, include_in_totals: value })}
                 />
               </label>
