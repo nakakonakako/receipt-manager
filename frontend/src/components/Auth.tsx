@@ -41,6 +41,15 @@ export const Auth: React.FC = () => {
         >
           {isLoading ? '処理中...' : 'Googleでログイン'}
         </Button>
+        <p className="mt-6 text-left text-xs leading-5 text-[var(--rm-text-secondary)]">
+          記録はデータベースに保存し、レシートの読み取りなどにGoogleのAIを使います。
+        </p>
+        <a
+          href="/privacy"
+          className="inline-flex min-h-11 items-center text-sm text-[var(--rm-primary)] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--rm-focus)]"
+        >
+          プライバシーポリシー
+        </a>
       </div>
     </div>
   )

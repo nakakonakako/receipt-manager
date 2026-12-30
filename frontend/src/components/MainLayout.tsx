@@ -6,6 +6,7 @@ import {
   LogOut,
   MessageSquareText,
   ReceiptText,
+  ShieldCheck,
   SquarePlus,
   type LucideIcon,
 } from 'lucide-react'
@@ -77,6 +78,15 @@ const AccountMenu: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
       {isOpen && (
         <div className="absolute right-0 top-12 z-50 w-64 rounded-[var(--rm-radius-panel)] border border-[var(--rm-border-subtle)] bg-[var(--rm-surface)] p-2 shadow-[var(--rm-shadow-popover)]">
           <p className="truncate px-2 py-2 text-sm text-[var(--rm-text-secondary)]">{email}</p>
+          <a
+            href="/privacy"
+            target="_blank"
+            rel="noreferrer"
+            className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-sm font-semibold text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-[var(--rm-focus)]"
+          >
+            <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+            プライバシーポリシー
+          </a>
           <button
             type="button"
             onClick={onLogout}
@@ -135,6 +145,15 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ email, onLogout }) => {
           <p className="truncate px-3 py-1 text-xs text-[var(--rm-text-muted)]" title={email}>
             {email}
           </p>
+          <a
+            href="/privacy"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-1 flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold text-[var(--rm-text-secondary)] hover:bg-[var(--rm-surface-muted)] hover:text-[var(--rm-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+          >
+            <ShieldCheck aria-hidden="true" className="h-5 w-5" />
+            プライバシーポリシー
+          </a>
           <button
             type="button"
             onClick={onLogout}
