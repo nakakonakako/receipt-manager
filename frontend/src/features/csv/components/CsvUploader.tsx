@@ -209,6 +209,9 @@ export const CsvWorkspace: React.FC<CsvPartProps> = ({ csv }) => {
     csvText,
     isAnalyzing,
     parsedData,
+    registeredRows,
+    hasResult,
+    handleIncludeRegistered,
     isSaving,
     isWaiting,
     waitTime,
@@ -233,7 +236,7 @@ export const CsvWorkspace: React.FC<CsvPartProps> = ({ csv }) => {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {csvText && parsedData.length === 0 && (
+      {csvText && !hasResult && (
         <CsvAnalysisForm
           csvText={csvText}
           presets={presets}
@@ -246,10 +249,12 @@ export const CsvWorkspace: React.FC<CsvPartProps> = ({ csv }) => {
         />
       )}
 
-      {parsedData.length > 0 && (
+      {hasResult && (
         <CsvEditorTable
           csvText={csvText}
           parsedData={parsedData}
+          registeredRows={registeredRows}
+          onIncludeRegistered={handleIncludeRegistered}
           onDataChange={handleDataChange}
           onDeleteRow={handleDeleteRow}
           isSaving={isSaving}

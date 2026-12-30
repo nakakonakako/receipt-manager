@@ -32,6 +32,18 @@ describe('demo sample data', () => {
 })
 
 describe('demo API', () => {
+  it('finds statements that are already registered, by count', async () => {
+    const { api } = setup()
+    const { transactions } = (await api.post('/analyze_csv', { csv_text: createSampleCsv(new Date()) })).data
+    const find = async (rows: unknown[]): Promise<boolean[]> =>
+      (await api.post('/registered_csv_rows', { transactions: rows })).data.registered
+    assert.deepEqual(await find(transactions), [false, false, false, false, false])
+    await api.post('/save_csv', { transactions })
+    // 同じ買い物が2回あり、登録済みが1件なら、もう1件は新しい
+    assert.deepEqual(await find([...transactions, transactions[0]]), [true, true, true, true, true, false])
+    assert.deepEqual(await find([{ ...transactions[0], price: 1 }]), [false])
+  })
+
   it('reads, saves, edits, and deletes a receipt in memory', async () => {
     const { api } = setup()
     const load = async () => (await api.get(`/transactions?month=${month}`)).data.receipts

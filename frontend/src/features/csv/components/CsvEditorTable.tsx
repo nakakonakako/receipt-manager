@@ -14,6 +14,8 @@ const rowGrid =
 export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
   csvText,
   parsedData,
+  registeredRows,
+  onIncludeRegistered,
   onDataChange,
   onDeleteRow,
   isSaving,
@@ -39,8 +41,11 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <p role="status" className="text-sm text-[var(--rm-text-secondary)]">
-        <span className="font-bold text-[var(--rm-text-primary)]">{parsedData.length.toLocaleString()}件</span>
+        <span className="font-bold text-[var(--rm-text-primary)]">
+          {(parsedData.length + registeredRows.length).toLocaleString()}件
+        </span>
         を読み取りました
+        {registeredRows.length > 0 && `（うち${registeredRows.length.toLocaleString()}件は登録済み）`}
       </p>
 
       <details className="rounded-md border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)]">
@@ -52,6 +57,34 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
         </pre>
       </details>
 
+      {registeredRows.length > 0 && (
+        <details className="rounded-md border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-subtle)]">
+          <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-[var(--rm-text-secondary)]">
+            登録済みの{registeredRows.length.toLocaleString()}件は保存しません
+          </summary>
+          <ul className="max-h-72 divide-y divide-[var(--rm-border-subtle)] overflow-y-auto border-t border-[var(--rm-border-subtle)] px-3">
+            {registeredRows.map((row, i) => (
+              <li key={i} className="flex flex-wrap items-center gap-x-3 py-1.5 text-sm">
+                <span className="min-w-0 basis-full break-words sm:order-2 sm:flex-1 sm:basis-0">{row.store}</span>
+                <span className="rm-amount text-[var(--rm-text-secondary)] sm:order-1">{row.date.replaceAll('-', '/')}</span>
+                <span className="rm-amount ml-auto font-semibold sm:order-3">¥{row.price.toLocaleString()}</span>
+                <button
+                  type="button"
+                  onClick={() => onIncludeRegistered(i)}
+                  disabled={isSaving}
+                  aria-label={`${row.date} ${row.store}を保存に戻す`}
+                  className="min-h-11 rounded-md px-2 font-semibold text-[var(--rm-primary)] hover:bg-[var(--rm-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)] sm:order-4 sm:min-h-9"
+                >
+                  保存に戻す
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {parsedData.length > 0 && (
+      <>
       {/* スマホは1件を2段（店名 / 日付と金額）にして、店名と金額が切れないようにする */}
       <div className="flex-1 lg:min-h-48 lg:overflow-y-auto lg:rounded-lg lg:border lg:border-[var(--rm-border-subtle)]">
         <div
@@ -95,6 +128,8 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
           ))}
         </ul>
       </div>
+      </>
+      )}
 
       {isSaving && (
         <div
@@ -121,8 +156,8 @@ export const CsvEditorTable: React.FC<CsvEditorTableProps> = ({
         <Button variant="secondary" onClick={onReset} disabled={isSaving}>
           やり直す
         </Button>
-        <Button variant="primary" onClick={handleSave} disabled={isSaving}>
-          {isSaving ? '保存しています…' : `${parsedData.length.toLocaleString()}件を保存する`}
+        <Button variant="primary" onClick={handleSave} disabled={isSaving || parsedData.length === 0}>
+          {isSaving ? '保存しています…' : parsedData.length === 0 ? '新しい明細はありません' : `${parsedData.length.toLocaleString()}件を保存する`}
         </Button>
       </div>
     </div>

@@ -165,7 +165,7 @@ export const RegisterPage: React.FC<{ onOpenHistory?: () => void }> = ({ onOpenH
   // 取り込み画面を開いたときと結果が出たときは、前の画面のスクロール位置を引き継がず上端から見せる
   const csvCardRef = useRef<HTMLDivElement>(null)
   const isCsvFlow = flow === 'csv'
-  const hasCsvResult = csv.parsedData.length > 0
+  const hasCsvResult = csv.hasResult
   useEffect(() => {
     if (isCsvFlow) csvCardRef.current?.scrollIntoView({ block: 'start' })
   }, [isCsvFlow, hasCsvResult])

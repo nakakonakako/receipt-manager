@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useEffectEvent } from 'react'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { analyzeCsv, saveCsv } from '../api/csvApi'
+import { analyzeCsv, findRegisteredRows, saveCsv } from '../api/csvApi'
 import { csvAnalysisErrorMessage } from '../utils/csvAnalysisError'
 import { csvHeaderSignature, findMatchingPreset, toRequestMapping, withSourceHeader } from '../utils/presetMatch'
 import {
@@ -42,6 +42,9 @@ export const useCsvUploader = () => {
   const [csvText, setCsvText] = useState<string>('')
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false)
   const [parsedData, setParsedData] = useState<EditingTransaction[]>([])
+  const [registeredRows, setRegisteredRows] = useState<EditingTransaction[]>([])
+  // 登録済みかを確かめられていないとき true。次に保存する前に確かめ直す
+  const needsRegisteredCheckRef = useRef(false)
 
   const [isSaving, setIsSaving] = useState<boolean>(false)
   const [isWaiting, setIsWaiting] = useState<boolean>(false)
@@ -163,7 +166,16 @@ export const useCsvUploader = () => {
         return
       }
 
-      setParsedData(result.transactions)
+      // 確かめられなくても内容は見せ、保存する前に確かめ直す
+      const registered = await findRegisteredRows(result.transactions, headers).catch((error: unknown) => {
+        console.error('登録済みの明細を確認できませんでした:', error)
+        return null
+      })
+      if (importIdRef.current !== importId) return
+
+      needsRegisteredCheckRef.current = registered === null
+      setParsedData(result.transactions.filter((_, i) => !registered?.[i]))
+      setRegisteredRows(result.transactions.filter((_, i) => registered?.[i]))
       setCurrentMapping(result.mapping)
 
       if (selectedPresetId) {
@@ -308,10 +320,18 @@ export const useCsvUploader = () => {
     setParsedData(newData)
   }
 
+  /** 登録済みとして外した明細を、保存する明細に戻す */
+  const handleIncludeRegistered = (index: number) => {
+    setParsedData([registeredRows[index], ...parsedData])
+    setRegisteredRows(registeredRows.filter((_, i) => i !== index))
+  }
+
   const handleReset = () => {
     importIdRef.current += 1
+    needsRegisteredCheckRef.current = false
     setIsAnalyzing(false)
     setParsedData([])
+    setRegisteredRows([])
     setCsvText('')
     setCurrentMapping(null)
     if (fileInputRef.current) fileInputRef.current.value = ''
@@ -327,6 +347,30 @@ export const useCsvUploader = () => {
       ...row,
       price: row.price === '' ? 0 : row.price,
     }))
+
+    if (needsRegisteredCheckRef.current) {
+      try {
+        const registered = await findRegisteredRows(finalData, headers)
+        needsRegisteredCheckRef.current = false
+        const count = registered.filter(Boolean).length
+        if (count > 0) {
+          setParsedData(parsedData.filter((_, i) => !registered[i]))
+          setRegisteredRows([...registeredRows, ...parsedData.filter((_, i) => registered[i])])
+          setIsSaving(false)
+          toast.info(
+            count === finalData.length
+              ? 'すべて登録済みでした'
+              : `登録済みの${count.toLocaleString()}件を外しました。残りを確認して保存してください。`
+          )
+          return
+        }
+      } catch (error) {
+        console.error('登録済みの明細を確認できませんでした:', error)
+        setIsSaving(false)
+        toast.error('保存できませんでした。通信状態を確認して、もう一度保存してください。')
+        return
+      }
+    }
 
     const monthGroups = groupTransactionsByMonth(finalData)
     setProgress({ current: 0, total: monthGroups.length })
@@ -358,6 +402,8 @@ export const useCsvUploader = () => {
               ? `${currentIdx}か月分は保存しました。残った明細を、時間をおいてもう一度保存してください。`
               : '保存できませんでした。通信状態を確認して、もう一度保存してください。'
           )
+          // 応答が届かなかっただけで、保存は済んでいることがある
+          needsRegisteredCheckRef.current = true
           setParsedData((rows) => withoutSavedMonths(rows, monthGroups.slice(0, currentIdx)))
           break
         }
@@ -389,6 +435,8 @@ export const useCsvUploader = () => {
     csvText,
     isAnalyzing,
     parsedData,
+    registeredRows,
+    hasResult: parsedData.length + registeredRows.length > 0,
     isSaving,
     isWaiting,
     waitTime,
@@ -413,6 +461,7 @@ export const useCsvUploader = () => {
     updatePreset,
     handleDataChange,
     handleDeleteRow,
+    handleIncludeRegistered,
     handleReset,
     handleSaveClick,
   }

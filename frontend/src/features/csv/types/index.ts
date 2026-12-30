@@ -49,6 +49,9 @@ export interface CsvAnalysisFormProps {
 export interface CsvEditorTableProps {
   csvText: string
   parsedData: EditingTransaction[]
+  /** すでに登録されていて、保存から外した明細 */
+  registeredRows: EditingTransaction[]
+  onIncludeRegistered: (index: number) => void
   onDataChange: (
     index: number,
     field: keyof ParsedTransaction,
