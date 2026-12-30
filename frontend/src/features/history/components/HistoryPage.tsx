@@ -303,7 +303,10 @@ export const HistoryPage: React.FC = () => {
                       onClick={() => selectReceipt(receipt.id)}
                       aria-label={`${receipt.store_name}の明細`}
                       aria-expanded={expandedReceiptId === receipt.id}
-                      className="absolute inset-0 cursor-pointer hover:bg-[var(--rm-surface-subtle)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+                      // 選択中の行は、下の青い背景が隠れないようホバーの色を付けない
+                      className={`absolute inset-0 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rm-focus)] ${
+                        expandedReceiptId === receipt.id ? '' : 'hover:bg-[var(--rm-surface-subtle)]'
+                      }`}
                     />
                     <span className="pointer-events-none relative justify-self-start rm-amount text-sm text-[var(--rm-text-muted)] sm:order-1 sm:shrink-0">
                       {receipt.date}
