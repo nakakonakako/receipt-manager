@@ -92,7 +92,8 @@ const MethodSection: React.FC<MethodSectionProps> = ({
           <div className={`mb-3.5 xl:mb-0 ${layout === 'beside' ? 'xl:hidden 2xl:block' : ''}`}>
             <h2 className="text-lg font-bold text-[var(--rm-text-primary)]">{title}</h2>
             {/* 2つの説明を同じ場所に置き、入れ替わっても高さが変わらないようにする。
-                レシートの紙送りのように、前の文が上へ抜けるのと同時に次の文が下から入る。速さは枠線の色とそろえる */}
+                レシートの紙送りのように、前の文が上へ抜けるのと同時に次の文が下から入る。速さは枠線の色とそろえ、
+                途中で色が切り替わって見えないよう文字色は変えない */}
             <div className="mt-0.5 grid overflow-hidden text-sm leading-relaxed [word-break:auto-phrase]">
               <p
                 className={`col-start-1 row-start-1 text-[var(--rm-text-secondary)] ${
@@ -106,7 +107,7 @@ const MethodSection: React.FC<MethodSectionProps> = ({
               {hoverDescription && (
                 <p
                   aria-hidden="true"
-                  className="col-start-1 row-start-1 hidden translate-y-full text-[var(--rm-primary)] transition-transform duration-200 group-hover:translate-y-0 group-has-focus-visible:translate-y-0 group-data-held:translate-y-0 lg:block"
+                  className="col-start-1 row-start-1 hidden translate-y-full text-[var(--rm-text-secondary)] transition-transform duration-200 group-hover:translate-y-0 group-has-focus-visible:translate-y-0 group-data-held:translate-y-0 lg:block"
                 >
                   {hoverDescription}
                 </p>
