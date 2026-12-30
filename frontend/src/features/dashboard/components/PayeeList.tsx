@@ -27,29 +27,31 @@ export const PayeeList: React.FC<{ payees: StoreRow[]; category: string | null }
   }
 
   return (
-    <ul className="mt-3 divide-y divide-[var(--rm-border-subtle)] rounded-md bg-[var(--rm-surface-subtle)] px-3">
+    <ul className="pl-3">
       {payees.map((payee) => (
-        <li key={payee.name} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
-          <span className="min-w-0 basis-full break-words text-sm sm:flex-1 sm:basis-0">{payee.name}</span>
+        <li key={payee.name} className="flex min-h-11 items-center gap-x-2 text-sm sm:min-h-9">
+          <span className="min-w-0 break-words text-[var(--rm-text-secondary)]">{payee.name}</span>
           {payee.canCategorize && (
-            <select
-              aria-label={`${payee.name}のカテゴリ`}
-              value={category ?? ''}
-              disabled={savingStore !== null}
-              onChange={(e) => void save(payee.name, e.target.value)}
-              className="rm-field h-11 w-36 px-2 text-sm sm:h-9"
-            >
-              <option value="">未分類</option>
-              {MAIN_CATEGORIES.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
+            // 行になじむよう見た目は文字だけにし、選択欄を透明にして重ねる
+            <span className="relative shrink-0 rounded-md px-2 py-3 text-xs font-semibold text-[var(--rm-primary)] hover:bg-[var(--rm-surface-muted)] focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-[var(--rm-focus)] sm:py-1.5">
+              変更
+              <select
+                aria-label={`${payee.name}のカテゴリ`}
+                value={category ?? ''}
+                disabled={savingStore !== null}
+                onChange={(e) => void save(payee.name, e.target.value)}
+                className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0"
+              >
+                <option value="">未分類</option>
+                {MAIN_CATEGORIES.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </span>
           )}
-          <span className="rm-amount ml-auto min-w-20 text-right text-sm font-semibold">
-            ¥{payee.value.toLocaleString()}
-          </span>
+          <span className="rm-amount ml-auto shrink-0 pl-2 text-right">¥{payee.value.toLocaleString()}</span>
         </li>
       ))}
     </ul>

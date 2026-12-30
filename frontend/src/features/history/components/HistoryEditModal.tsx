@@ -3,7 +3,7 @@ import React from 'react'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { IncludeInTotalsSelect } from '@/components/IncludeInTotalsSelect'
+import { IncludeInTotalsCheckbox } from '@/components/IncludeInTotalsCheckbox'
 import { DateInput } from '@/components/ui/DateInput'
 import { ReceiptEditor } from '@/features/receipt/components/ReceiptEditor'
 import type { Receipt } from '@/features/receipt/types'
@@ -97,21 +97,20 @@ export const HistoryEditModal: React.FC<HistoryEditModalProps> = ({
                   className="w-full text-right"
                 />
               </label>
-              <label className="col-span-full">
-                <span className={fieldLabel}>支払い先</span>
-                <Input
-                  value={csvTarget.store}
-                  onChange={(e) => setEditTarget({ ...csvTarget, store: e.target.value })}
-                  className="w-full"
-                />
-              </label>
-              <label className="col-span-full w-36">
-                <span className={fieldLabel}>集計</span>
-                <IncludeInTotalsSelect
+              <div className="col-span-full flex gap-4">
+                <label className="min-w-0 flex-1">
+                  <span className={fieldLabel}>支払い先</span>
+                  <Input
+                    value={csvTarget.store}
+                    onChange={(e) => setEditTarget({ ...csvTarget, store: e.target.value })}
+                    className="w-full"
+                  />
+                </label>
+                <IncludeInTotalsCheckbox
                   value={csvTarget.include_in_totals}
                   onChange={(value) => setEditTarget({ ...csvTarget, include_in_totals: value })}
                 />
-              </label>
+              </div>
             </div>
             <div className="flex shrink-0 justify-end gap-3 border-t border-[var(--rm-border-subtle)] px-4 py-3 sm:px-6">
               <Button variant="secondary" onClick={onClose} disabled={isSaving}>
