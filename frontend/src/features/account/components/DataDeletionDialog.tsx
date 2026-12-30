@@ -22,7 +22,7 @@ const TARGETS: Record<Target, TargetDefinition> = {
     rpc: 'delete_my_receipt_data',
     title: 'AI家計簿のデータ',
     description:
-      'レシート、カード明細、保存した明細の形式、AIチャットの履歴を削除します。アカウントと「単価メモ」のデータは残ります。',
+      'レシート、カード明細、保存した明細の形式、AIチャットの履歴を削除します。アカウントは残り、そのまま使えます。',
     button: 'データを削除する',
     confirmTitle: 'データをすべて削除しますか？',
     confirmMessage: 'AI家計簿に記録したデータがすべて消えます。元に戻せません。',
@@ -32,10 +32,10 @@ const TARGETS: Record<Target, TargetDefinition> = {
     rpc: 'delete_my_account',
     title: 'アカウント',
     description:
-      'アカウントと、AI家計簿・「単価メモ」のデータをすべて削除します。2つのアプリは同じアカウントを使っています。',
+      'アカウントと、記録したデータをすべて削除します。',
     button: 'アカウントを削除する',
     confirmTitle: 'アカウントを削除しますか？',
-    confirmMessage: 'AI家計簿と「単価メモ」の両方のデータが消えます。元に戻せません。',
+    confirmMessage: 'アカウントと、記録したデータがすべて消えます。元に戻せません。',
     done: 'アカウントを削除しました',
   },
 }
@@ -139,6 +139,20 @@ export const DataDeletionDialog: React.FC<DataDeletionDialogProps> = ({
           message={
             <>
               <p>{TARGETS[target].confirmMessage}</p>
+              {target === 'account' && (
+                <p className="mt-3">
+                  別のアプリ「
+                  <a
+                    href="https://memo.avantgardechan.com/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-sm text-[var(--rm-primary)] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rm-focus)]"
+                  >
+                    単価メモ
+                  </a>
+                  」（商品の単価を記録するアプリ）も使っている場合は、そちらのデータも消えます。
+                </p>
+              )}
               {hasFailed && (
                 <p role="alert" className="mt-3 text-[var(--rm-danger)]">
                   削除できませんでした。時間をおいて、もう一度お試しください。
