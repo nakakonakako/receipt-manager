@@ -1,5 +1,7 @@
 # docs
 
+開発用の文書の索引。アプリの紹介はルートの [README.md](../README.md) にある。
+
 プロダクト仕様・設計メモ。**本リポジトリは機能 A（レシート管理）**。
 
 機能追加・削除や方針変更があったら、まず [project-overview.md](./project-overview.md) を更新する。詳細設計は `spec-*.md` 等に切り出す。
